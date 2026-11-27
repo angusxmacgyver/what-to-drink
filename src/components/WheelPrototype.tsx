@@ -104,7 +104,7 @@ function tint(color: string, intensity: number): CSSProperties {
     : { fill: "var(--line)", opacity: 0.35 };
 }
 
-function ReferenceWheel({ levels }: { levels: FamilyLevel[] }) {
+function ReferenceWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
   return (
     <>
       {levels.map((fam, i) => {
@@ -115,19 +115,24 @@ function ReferenceWheel({ levels }: { levels: FamilyLevel[] }) {
           <g key={fam.name}>
             <path d={band(R_FAM[0], R_FAM[1], a0, a1)} style={tint(fam.color, fam.intensity)} />
             {fam.subgroups.map((sub, j) => {
+              if (!dense && sub.intensity <= 0) return null;
               const sa0 = a0 + (45 * j) / n;
               const sa1 = a0 + (45 * (j + 1)) / n;
               const m = sub.descriptors.length;
               return (
                 <g key={sub.name}>
-                  <path d={band(R_SUB[0], R_SUB[1], sa0, sa1)} style={tint(fam.color, sub.intensity)} />
-                  {sub.descriptors.map((d, k) => (
-                    <path
-                      key={d.name}
-                      d={band(R_DESC[0], R_DESC[1], sa0 + ((sa1 - sa0) * k) / m, sa0 + ((sa1 - sa0) * (k + 1)) / m)}
-                      style={tint(fam.color, d.intensity)}
-                    />
-                  ))}
+                  {dense || sub.intensity > 0 ? (
+                    <path d={band(R_SUB[0], R_SUB[1], sa0, sa1)} style={tint(fam.color, sub.intensity)} />
+                  ) : null}
+                  {sub.descriptors.map((d, k) =>
+                    dense ? (
+                      <path
+                        key={d.name}
+                        d={band(R_DESC[0], R_DESC[1], sa0 + ((sa1 - sa0) * k) / m, sa0 + ((sa1 - sa0) * (k + 1)) / m)}
+                        style={tint(fam.color, d.intensity)}
+                      />
+                    ) : null,
+                  )}
                 </g>
               );
             })}
@@ -143,11 +148,11 @@ const petalId = (name: string) => `petal-${lower(name).replace(/[^a-z0-9]+/g, "-
 /** Petal length and layer strength use a curve so that weak and strong read apart. */
 const curve = (x: number) => Math.pow(x, 0.6);
 
-function PetalWheel({ levels }: { levels: FamilyLevel[] }) {
+function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
   return (
     <>
       <defs>
-        {levels.map((fam) => (
+        {levels.filter((fam) => fam.intensity > 0).map((fam) => (
           <radialGradient
             key={fam.name}
             id={petalId(fam.name)}
@@ -198,7 +203,7 @@ function PetalWheel({ levels }: { levels: FamilyLevel[] }) {
               );
             })}
 
-            {lit ? (
+            {lit && dense ? (
               <text
                 transform={`rotate(${flip ? mid + 180 : mid} ${C} ${C})`}
                 x={flip ? C - labelR : C + labelR}
@@ -217,6 +222,7 @@ function PetalWheel({ levels }: { levels: FamilyLevel[] }) {
               return sub.descriptors.map((d, k) => {
                 const dm = sa0 + ((sa1 - sa0) * (k + 0.5)) / m;
                 const [x, y] = polar(R_DOT, dm);
+                if (!dense) return null;
                 return d.intensity > 0 ? (
                   <circle
                     key={`${sub.name}|${d.name}`}
@@ -291,11 +297,13 @@ export function PrototypeWheel({
   const bottle = detailBottle(bottles);
   const levels = wheelLevels(wheel, bottle);
   if (!levels.some((f) => f.intensity > 0)) return null;
+  // The list draws every collapsed row at once, so a small wheel stops at subgroups and skips descriptors.
+  const dense = size === "detail";
   const drawn =
     variant === "reference" ? (
-      <ReferenceWheel levels={levels} />
+      <ReferenceWheel levels={levels} dense={dense} />
     ) : variant === "petals" ? (
-      <PetalWheel levels={levels} />
+      <PetalWheel levels={levels} dense={dense} />
     ) : (
       <WedgeWheel levels={levels} />
     );
