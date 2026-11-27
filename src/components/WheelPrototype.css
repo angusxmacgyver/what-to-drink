@@ -13,12 +13,13 @@
 }
 
 .ww-mini {
-  width: 52px;
+  width: 76px;
+  flex: none;
 }
 
 .ww-detail {
-  width: min(100%, 300px);
-  margin: 12px auto;
+  width: min(100%, 340px);
+  margin: 12px 0;
 }
 
 .ww-terms {
@@ -83,6 +84,30 @@
   fill: #1d1a14;
   stroke: rgba(255, 255, 255, 0.75);
   stroke-width: 2.5px;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+/* Wheel beside the chips in a collapsed row. */
+.row-flavors.with-wheel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.row-flavors.with-wheel > .flavors {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Ring variant: the Family name on the rim. */
+.ww-rim-label {
+  font: 700 8.5px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 2px;
   paint-order: stroke;
   pointer-events: none;
 }

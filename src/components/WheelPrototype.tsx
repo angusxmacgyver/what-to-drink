@@ -2,20 +2,19 @@
 //
 // Three variants on the Library route, switched with ?variant=reference|petals|wedges
 // or the bottom bar (dev builds only). Each draws one bottle's wheel in the list row
-// (mini) and in the opened detail (detail, with text beneath).
+// (mini) and in the opened detail. The wheel sits beside the shipped chips, never in place of them.
 //
 // Intensity is a STAND-IN: the workbook has no strengths, so a term's intensity is
 // how many of the bottle's own terms sit under it, relative to the strongest in the bottle.
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Bottle, WheelFamily } from "../types";
-import { wheelColorClass } from "../lib/colors";
 import { detailBottle } from "../lib/library";
 import "./WheelPrototype.css";
 
 export type WheelVariant = "reference" | "petals" | "wedges";
 
 const VARIANTS: { key: WheelVariant; label: string }[] = [
-  { key: "reference", label: "A · Reference rings" },
+  { key: "reference", label: "A · Rings + data" },
   { key: "petals", label: "B · Petals" },
   { key: "wedges", label: "C · Family wedges" },
 ];
@@ -75,9 +74,9 @@ export function wheelLevels(wheel: WheelFamily[], bottle: Terms): FamilyLevel[] 
 // Geometry in a 260 box. Subgroups sit innermost, descriptors in the middle band,
 // families on the outer rim, as in the reference picture.
 const C = 130;
-const R_SUB: [number, number] = [16, 58];
-const R_DESC: [number, number] = [58, 108];
-const R_FAM: [number, number] = [108, 124];
+const R_SUB: [number, number] = [16, 56];
+const R_DESC: [number, number] = [60, 106];
+const R_FAM: [number, number] = [110, 124];
 const R_PETAL_MIN = 18;
 const R_PETAL_MAX = 104;
 const R_DOT = 116;
@@ -104,38 +103,81 @@ function tint(color: string, intensity: number): CSSProperties {
     : { fill: "var(--line)", opacity: 0.35 };
 }
 
-function ReferenceWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
+const MIN_LIT_DEGREES = 1.8;
+
+/** A lit subgroup is never so short it vanishes: its bar starts at a quarter of the ring. */
+const subHeight = (intensity: number) => R_SUB[0] + (R_SUB[1] - R_SUB[0]) * (0.25 + 0.75 * curve(intensity));
+
+function RimLabel({ name, a0, a1, dim }: { name: string; a0: number; a1: number; dim: boolean }) {
+  const mid = a0 + 22.5;
+  const lower_half = Math.sin((mid * Math.PI) / 180) > 0; // run the text the readable way up
+  const r = (R_FAM[0] + R_FAM[1]) / 2;
+  const [sx, sy] = polar(r, lower_half ? a1 : a0);
+  const [ex, ey] = polar(r, lower_half ? a0 : a1);
+  const id = `rim-${lower(name).replace(/[^a-z0-9]+/g, "-")}`;
+  return (
+    <>
+      <path id={id} d={`M${sx},${sy} A${r},${r} 0 0 ${lower_half ? 0 : 1} ${ex},${ey}`} fill="none" />
+      <text className="ww-rim-label" dominantBaseline="central" style={{ opacity: dim ? 0.7 : 1 }}>
+        <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
+          {name}
+        </textPath>
+      </text>
+    </>
+  );
+}
+
+/**
+ * The whole wheel, always: every Family, Subgroup, and Descriptor is drawn dimmed in its
+ * Family's color, so the wheel reads as a wheel. What the bottle has sits on top, lit.
+ * The rim lights by Family strength, a lit Subgroup is a bar whose height is its strength,
+ * and a lit Descriptor fills its slice. Each Family is a few merged paths, not one per term,
+ * so a list of hundreds of small wheels stays light.
+ */
+function RingWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
   return (
     <>
       {levels.map((fam, i) => {
         const a0 = familyStart(i);
         const a1 = a0 + 45;
         const n = fam.subgroups.length;
+        const color = `var(--wheel-${lower(fam.color)})`;
+        const span = (j: number): [number, number] => [a0 + (45 * j) / n, a0 + (45 * (j + 1)) / n];
+
+        const base = [
+          band(R_FAM[0], R_FAM[1], a0, a1),
+          ...fam.subgroups.map((_, j) => band(R_SUB[0], R_SUB[1], ...span(j))),
+          band(R_DESC[0], R_DESC[1], a0, a1),
+        ].join(" ");
+
+        const litSubgroups = fam.subgroups
+          .flatMap((sub, j) => (sub.intensity > 0 ? [band(R_SUB[0], subHeight(sub.intensity), ...span(j))] : []))
+          .join(" ");
+
+        const litDescriptors = fam.subgroups
+          .flatMap((sub, j) => {
+            const [sa0, sa1] = span(j);
+            const m = sub.descriptors.length;
+            return sub.descriptors.flatMap((d, k) => {
+              if (d.intensity <= 0) return [];
+              // A slice can be a degree wide, so a lit one is widened to stay visible.
+              const slot = (sa1 - sa0) / m;
+              const centre = sa0 + slot * (k + 0.5);
+              const half = Math.max(slot, MIN_LIT_DEGREES) / 2;
+              return [band(R_DESC[0], R_DESC[1], centre - half, centre + half)];
+            });
+          })
+          .join(" ");
+
         return (
           <g key={fam.name}>
-            <path d={band(R_FAM[0], R_FAM[1], a0, a1)} style={tint(fam.color, fam.intensity)} />
-            {fam.subgroups.map((sub, j) => {
-              if (!dense && sub.intensity <= 0) return null;
-              const sa0 = a0 + (45 * j) / n;
-              const sa1 = a0 + (45 * (j + 1)) / n;
-              const m = sub.descriptors.length;
-              return (
-                <g key={sub.name}>
-                  {dense || sub.intensity > 0 ? (
-                    <path d={band(R_SUB[0], R_SUB[1], sa0, sa1)} style={tint(fam.color, sub.intensity)} />
-                  ) : null}
-                  {sub.descriptors.map((d, k) =>
-                    dense ? (
-                      <path
-                        key={d.name}
-                        d={band(R_DESC[0], R_DESC[1], sa0 + ((sa1 - sa0) * k) / m, sa0 + ((sa1 - sa0) * (k + 1)) / m)}
-                        style={tint(fam.color, d.intensity)}
-                      />
-                    ) : null,
-                  )}
-                </g>
-              );
-            })}
+            <path d={base} style={{ fill: color, opacity: 0.2 }} stroke="rgba(128,128,128,0.4)" strokeWidth={dense ? 0.8 : 1.6} />
+            {fam.intensity > 0 ? (
+              <path d={band(R_FAM[0], R_FAM[1], a0, a1)} style={{ fill: color, opacity: 0.55 + 0.45 * fam.intensity }} />
+            ) : null}
+            {litSubgroups ? <path d={litSubgroups} style={{ fill: color, opacity: 0.95 }} /> : null}
+            {litDescriptors ? <path d={litDescriptors} style={{ fill: color, opacity: 0.95 }} /> : null}
+            {dense ? <RimLabel name={fam.name} a0={a0} a1={a1} dim={fam.intensity <= 0} /> : null}
           </g>
         );
       })}
@@ -256,33 +298,6 @@ function WedgeWheel({ levels }: { levels: FamilyLevel[] }) {
   );
 }
 
-function TermList({ levels }: { levels: FamilyLevel[] }) {
-  return (
-    <dl className="ww-terms">
-      {levels
-        .filter((f) => f.intensity > 0)
-        .map((fam) => (
-          <div key={fam.name} className={wheelColorClass(fam.color)}>
-            <dt>
-              <strong>{fam.name}</strong> <span className="ww-share">{Math.round(fam.intensity * 100)}%</span>
-            </dt>
-            {fam.subgroups
-              .filter((s) => s.intensity > 0)
-              .map((sub) => {
-                const lit = sub.descriptors.filter((d) => d.intensity > 0).map((d) => d.name);
-                return (
-                  <dd key={sub.name}>
-                    {sub.name}
-                    {lit.length ? `: ${lit.join(", ")}` : ""}
-                  </dd>
-                );
-              })}
-          </div>
-        ))}
-    </dl>
-  );
-}
-
 export function PrototypeWheel({
   wheel,
   bottles,
@@ -301,7 +316,7 @@ export function PrototypeWheel({
   const dense = size === "detail";
   const drawn =
     variant === "reference" ? (
-      <ReferenceWheel levels={levels} dense={dense} />
+      <RingWheel levels={levels} dense={dense} />
     ) : variant === "petals" ? (
       <PetalWheel levels={levels} dense={dense} />
     ) : (
@@ -312,7 +327,6 @@ export function PrototypeWheel({
       <svg viewBox="0 0 260 260" role="img" aria-label={`Flavor Wheel for ${bottle.bottling}`}>
         {drawn}
       </svg>
-      {size === "detail" ? <TermList levels={levels} /> : null}
     </div>
   );
 }

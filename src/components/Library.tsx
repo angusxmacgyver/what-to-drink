@@ -173,14 +173,9 @@ export function ExpressionDetail({
   return (
     <div className={landed ? "detail landed" : "detail"}>
       <BottleFields bottle={shown} />
-      {variant ? (
-        <PrototypeWheel wheel={wheel} bottles={bottles} size="detail" variant={variant} />
-      ) : (
-        <>
-          <WheelFamilies wheel={wheel} bottles={bottles} />
-          {groupedFlavors ? <WheelClusters wheel={wheel} bottles={bottles} onClick={onFlavorsClick} /> : null}
-        </>
-      )}
+      {variant ? <PrototypeWheel wheel={wheel} bottles={bottles} size="detail" variant={variant} /> : null}
+      <WheelFamilies wheel={wheel} bottles={bottles} />
+      {groupedFlavors ? <WheelClusters wheel={wheel} bottles={bottles} onClick={onFlavorsClick} /> : null}
       {bottles.length > 1 ? (
         <ul className="bottle-splits">
           {bottles.map((bottle) => (
@@ -294,12 +289,9 @@ function DistillerySection({
                   {...actions}
                 />
               ) : (
-                <div className="row-flavors" onClick={() => onToggle(row.bottleKey)}>
-                  {variant ? (
-                    <PrototypeWheel wheel={wheel} bottles={row.bottles} size="mini" variant={variant} />
-                  ) : (
-                    <WheelClusters wheel={wheel} bottles={row.bottles} onClick={() => onToggle(row.bottleKey)} />
-                  )}
+                <div className={variant ? "row-flavors with-wheel" : "row-flavors"} onClick={() => onToggle(row.bottleKey)}>
+                  {variant ? <PrototypeWheel wheel={wheel} bottles={row.bottles} size="mini" variant={variant} /> : null}
+                  <WheelClusters wheel={wheel} bottles={row.bottles} onClick={() => onToggle(row.bottleKey)} />
                 </div>
               )}
             </article>
