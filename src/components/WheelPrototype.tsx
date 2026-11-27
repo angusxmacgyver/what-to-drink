@@ -138,38 +138,97 @@ function ReferenceWheel({ levels }: { levels: FamilyLevel[] }) {
   );
 }
 
+const petalId = (name: string) => `petal-${lower(name).replace(/[^a-z0-9]+/g, "-")}`;
+
+/** Petal length and layer strength use a curve so that weak and strong read apart. */
+const curve = (x: number) => Math.pow(x, 0.6);
+
 function PetalWheel({ levels }: { levels: FamilyLevel[] }) {
   return (
     <>
+      <defs>
+        {levels.map((fam) => (
+          <radialGradient
+            key={fam.name}
+            id={petalId(fam.name)}
+            gradientUnits="userSpaceOnUse"
+            cx={C}
+            cy={C}
+            r={R_PETAL_MAX}
+          >
+            <stop offset="0" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 0.3 }} />
+            <stop offset="1" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 1 }} />
+          </radialGradient>
+        ))}
+      </defs>
+
+      {/* Scale guides: the hub and the outer edge of a full petal. */}
+      <circle cx={C} cy={C} r={R_PETAL_MIN - 1} style={{ fill: "var(--line)", opacity: 0.4 }} />
+      <circle cx={C} cy={C} r={R_PETAL_MAX} fill="none" style={{ stroke: "var(--line)", opacity: 0.3 }} strokeDasharray="2 3" />
+
       {levels.map((fam, i) => {
         const a0 = familyStart(i);
         const a1 = a0 + 45;
-        const outer = fam.intensity > 0 ? R_PETAL_MIN + (R_PETAL_MAX - R_PETAL_MIN) * fam.intensity : 30;
+        const mid = a0 + 22.5;
+        const lit = fam.intensity > 0;
+        const outer = lit ? R_PETAL_MIN + (R_PETAL_MAX - R_PETAL_MIN) * curve(fam.intensity) : 30;
         const n = fam.subgroups.length;
+        const flip = Math.cos((mid * Math.PI) / 180) < 0;
+        const labelR = R_PETAL_MIN + 6;
         return (
           <g key={fam.name}>
-            <path d={band(R_PETAL_MIN, outer, a0, a1)} style={tint(fam.color, fam.intensity * 0.6)} />
+            <path
+              d={band(R_PETAL_MIN, outer, a0, a1)}
+              style={lit ? { fill: `url(#${petalId(fam.name)})`, opacity: 0.45 + 0.55 * fam.intensity } : { fill: "var(--line)", opacity: 0.25 }}
+              stroke="rgba(0,0,0,0.25)"
+              strokeWidth={0.8}
+            />
+
             {fam.subgroups.map((sub, j) => {
+              if (sub.intensity <= 0) return null;
               const sa0 = a0 + (45 * j) / n;
               const sa1 = a0 + (45 * (j + 1)) / n;
-              const r = R_PETAL_MIN + Math.max(1, (outer - R_PETAL_MIN) * sub.intensity);
-              return <path key={sub.name} d={band(R_PETAL_MIN, r, sa0, sa1)} style={tint(fam.color, sub.intensity)} />;
+              const r = R_PETAL_MIN + (outer - R_PETAL_MIN) * curve(sub.intensity);
+              return (
+                <path
+                  key={sub.name}
+                  d={band(R_PETAL_MIN, r, sa0, sa1)}
+                  style={{ fill: `var(--wheel-${lower(fam.color)})`, opacity: 0.35 + 0.65 * sub.intensity }}
+                />
+              );
             })}
+
+            {lit ? (
+              <text
+                transform={`rotate(${flip ? mid + 180 : mid} ${C} ${C})`}
+                x={flip ? C - labelR : C + labelR}
+                y={C + 3}
+                textAnchor={flip ? "end" : "start"}
+                className="ww-family-label"
+              >
+                {fam.name}
+              </text>
+            ) : null}
+
             {fam.subgroups.flatMap((sub, j) => {
               const sa0 = a0 + (45 * j) / n;
               const sa1 = a0 + (45 * (j + 1)) / n;
               const m = sub.descriptors.length;
               return sub.descriptors.map((d, k) => {
-                const mid = sa0 + ((sa1 - sa0) * (k + 0.5)) / m;
-                const [x, y] = polar(R_DOT, mid);
-                return (
+                const dm = sa0 + ((sa1 - sa0) * (k + 0.5)) / m;
+                const [x, y] = polar(R_DOT, dm);
+                return d.intensity > 0 ? (
                   <circle
                     key={`${sub.name}|${d.name}`}
                     cx={x}
                     cy={y}
-                    r={d.intensity > 0 ? 3.2 : 1.6}
-                    style={d.intensity > 0 ? { fill: `var(--wheel-${lower(fam.color)})` } : { fill: "var(--line)" }}
+                    r={4.4}
+                    style={{ fill: `var(--wheel-${lower(fam.color)})` }}
+                    stroke="rgba(255,255,255,0.8)"
+                    strokeWidth={0.8}
                   />
+                ) : (
+                  <circle key={`${sub.name}|${d.name}`} cx={x} cy={y} r={1.5} style={{ fill: "var(--line)" }} />
                 );
               });
             })}

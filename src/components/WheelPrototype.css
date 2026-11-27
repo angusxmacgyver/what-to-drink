@@ -76,3 +76,13 @@
   outline: 2px solid #fff;
   border-radius: 4px;
 }
+
+/* Petal variant: the family name only, with a light halo so it reads on any petal. */
+.ww-family-label {
+  font: 700 9px/1 system-ui, sans-serif;
+  fill: #1d1a14;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2.5px;
+  paint-order: stroke;
+  pointer-events: none;
+}
