@@ -1,0 +1,78 @@
+/* PROTOTYPE — throwaway. See WheelPrototype.tsx. */
+
+.ww {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ww svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ww-mini {
+  width: 52px;
+}
+
+.ww-detail {
+  width: min(100%, 300px);
+  margin: 12px auto;
+}
+
+.ww-terms {
+  margin: 10px 0 0;
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ww-terms > div {
+  margin-bottom: 6px;
+}
+
+.ww-terms dt strong {
+  color: var(--family-color, var(--ink));
+}
+
+.ww-terms dd {
+  margin: 0 0 0 12px;
+  color: var(--muted);
+}
+
+.ww-share {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ww-switcher {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+  font: 600 13px/1 system-ui, sans-serif;
+}
+
+.ww-switcher button {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px 8px;
+}
+
+.ww-switcher button:focus-visible {
+  outline: 2px solid #fff;
+  border-radius: 4px;
+}

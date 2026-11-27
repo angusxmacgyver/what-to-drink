@@ -21,6 +21,7 @@ import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
 import { WheelClusters, WheelFamilies } from "./WheelTerms";
+import { PrototypeWheel, useWheelVariant } from "./WheelPrototype"; // PROTOTYPE
 
 type Props = {
   bottles: Bottle[];
@@ -168,11 +169,18 @@ export function ExpressionDetail({
   landed?: boolean;
 }) {
   const shown = detailBottle(bottles);
+  const variant = useWheelVariant(); // PROTOTYPE
   return (
     <div className={landed ? "detail landed" : "detail"}>
       <BottleFields bottle={shown} />
-      <WheelFamilies wheel={wheel} bottles={bottles} />
-      {groupedFlavors ? <WheelClusters wheel={wheel} bottles={bottles} onClick={onFlavorsClick} /> : null}
+      {variant ? (
+        <PrototypeWheel wheel={wheel} bottles={bottles} size="detail" variant={variant} />
+      ) : (
+        <>
+          <WheelFamilies wheel={wheel} bottles={bottles} />
+          {groupedFlavors ? <WheelClusters wheel={wheel} bottles={bottles} onClick={onFlavorsClick} /> : null}
+        </>
+      )}
       {bottles.length > 1 ? (
         <ul className="bottle-splits">
           {bottles.map((bottle) => (
@@ -214,6 +222,7 @@ function DistillerySection({
   pulseKey: string | null;
   landedKey: string | null;
 }) {
+  const variant = useWheelVariant(); // PROTOTYPE
   return (
     <section className="distillery-group">
       <DistilleryHeader
@@ -285,8 +294,12 @@ function DistillerySection({
                   {...actions}
                 />
               ) : (
-                <div className="row-flavors">
-                  <WheelClusters wheel={wheel} bottles={row.bottles} onClick={() => onToggle(row.bottleKey)} />
+                <div className="row-flavors" onClick={() => onToggle(row.bottleKey)}>
+                  {variant ? (
+                    <PrototypeWheel wheel={wheel} bottles={row.bottles} size="mini" variant={variant} />
+                  ) : (
+                    <WheelClusters wheel={wheel} bottles={row.bottles} onClick={() => onToggle(row.bottleKey)} />
+                  )}
                 </div>
               )}
             </article>
