@@ -324,6 +324,44 @@ describe("Flavor Wheel terms", () => {
   });
 });
 
+describe("Wheel picture on a collapsed list row", () => {
+  const library = (bottleList: Bottle[], wheelList: WheelFamily[] = wheel) => (
+    <Library bottles={bottleList} wheel={wheelList} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+  );
+  const pictures = (html: string) => html.match(/aria-label="Flavor Wheel"/g) ?? [];
+
+  it("shows the wheel after the row's Characteristics", () => {
+    const html = renderToStaticMarkup(library([tasted]));
+    expect(html.indexOf('aria-label="Flavor Wheel"')).toBeGreaterThan(html.indexOf(">Characteristics<"));
+  });
+
+  it("shows one wheel for an expression with several bottles", () => {
+    expect(pictures(renderToStaticMarkup(library([tasted, closedBottle])))).toHaveLength(1);
+  });
+
+  it("shows a wheel for a bottle with no wheel terms", () => {
+    expect(pictures(renderToStaticMarkup(library([openBottle])))).toHaveLength(1);
+  });
+
+  it("shows no wheel when no Flavor Wheel has been imported", () => {
+    expect(pictures(renderToStaticMarkup(library([tasted], [])))).toHaveLength(0);
+  });
+
+  it("opens the row when the wheel is clicked", async () => {
+    render(library([tasted]));
+    const row = screen.getByRole("button", { name: /Spectacular/ });
+    await userEvent.click(screen.getByRole("img", { name: "Flavor Wheel" }));
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("gives a grid card its Family dots and no wheel", async () => {
+    render(library([tasted]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(screen.queryByRole("img", { name: "Flavor Wheel" })).toBeNull();
+    expect(document.querySelector(".family-dot")).not.toBeNull();
+  });
+});
+
 describe("library card", () => {
   it("keeps the full name on the card", () => {
     const [row] = groupLibrary([openBottle, closedBottle]);
