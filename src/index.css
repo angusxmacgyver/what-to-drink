@@ -727,9 +727,38 @@ nav button.on,
 }
 
 .row-main:hover,
-.row:not(.open):has(.row-flavors:hover) .row-main,
-.row:not(.open):has(.row-main:hover, .row-flavors:hover) .row-flavors {
+.row:not(.open):has(.row-flavors:hover, .row-wheel:hover) .row-main,
+.row:not(.open):has(.row-main:hover, .row-flavors:hover, .row-wheel:hover) .row-flavors,
+.row:not(.open):has(.row-main:hover, .row-flavors:hover, .row-wheel:hover) .row-wheel {
   background: var(--row-hover);
+}
+
+/* A collapsed row with a Flavor Wheel: title and characteristics on the left, the wheel on the right, centered on the whole row. */
+.row.with-wheel:not(.open) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.row.with-wheel:not(.open) > .row-main,
+.row.with-wheel:not(.open) > .row-flavors {
+  grid-column: 1;
+}
+
+.row-wheel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 8px 4px 8px 14px;
+  cursor: pointer;
+}
+
+.row-wheel .wheel-picture {
+  display: block;
+  width: 76px;
+  height: 76px;
 }
 
 .list-head:hover {

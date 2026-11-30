@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { WheelFamily } from "../types";
-import { dropUnder, familyOptions, keptUnder, placeTerm, placeTerms, scopedOptions, subgroupClusters } from "./wheel";
+import {
+  dropUnder,
+  familyOptions,
+  familyStrengths,
+  keptUnder,
+  placeTerm,
+  placeTerms,
+  scopedOptions,
+  subgroupClusters,
+} from "./wheel";
 
 const wheel: WheelFamily[] = [
   {
@@ -138,5 +147,72 @@ describe("subgroupClusters", () => {
 
   it("gives a bottle with only Families, or no terms, no clusters", () => {
     expect(subgroupClusters(wheel, [{ ...terms([], []), wheelFamilies: ["Fruity"] }])).toEqual([]);
+  });
+});
+
+describe("familyStrengths", () => {
+  const terms = (families: string[], subgroups: string[] = [], descriptors: string[] = []) => ({
+    wheelFamilies: families,
+    wheelSubgroups: subgroups,
+    wheelDescriptors: descriptors,
+  });
+  const strengthOf = (list: ReturnType<typeof familyStrengths>, name: string) => list.find((f) => f.name === name)!;
+  const citric = (descriptors: string[]): WheelFamily[] => [
+    { name: "Fruity", color: "Orange", subgroups: [{ name: "Citric", descriptors }] },
+  ];
+
+  it("gives a listed-only Subgroup half a share of its Family, split across the Family's Subgroups", () => {
+    const fruity = strengthOf(familyStrengths(wheel, terms([], ["Citric"])), "Fruity");
+    expect(fruity).toEqual({ name: "Fruity", color: "Orange", lit: true, strength: 0.25 });
+  });
+
+  it("raises a Subgroup's weight with each Descriptor under it, reaching full at 3 Descriptors and not beyond", () => {
+    const strength = (descriptors: string[]) =>
+      strengthOf(familyStrengths(citric(["a", "b", "c", "d"]), terms([], ["Citric"], descriptors)), "Fruity").strength;
+    expect(strength([])).toBeCloseTo(0.5);
+    expect(strength(["a"])).toBeCloseTo(0.5 + 0.5 / 3);
+    expect(strength(["a", "b"])).toBeCloseTo(0.5 + (0.5 * 2) / 3);
+    expect(strength(["a", "b", "c"])).toBeCloseTo(1);
+    expect(strength(["a", "b", "c", "d"])).toBeCloseTo(1);
+  });
+
+  it("lights a Subgroup and its Family from a Descriptor alone, even when neither is listed", () => {
+    const fruity = strengthOf(familyStrengths(wheel, terms([], [], ["orange"])), "Fruity");
+    expect(fruity.lit).toBe(true);
+    expect(fruity.strength).toBeCloseTo((0.5 + 0.5 / 3) / 2);
+  });
+
+  it("gives a listed Family with no Subgroups a strength of 0.1", () => {
+    const winey: WheelFamily[] = [{ name: "Winey", color: "Red", subgroups: [] }];
+    expect(strengthOf(familyStrengths(winey, terms(["winey"])), "Winey")).toEqual({
+      name: "Winey",
+      color: "Red",
+      lit: true,
+      strength: 0.1,
+    });
+  });
+
+  it("ignores stray terms and matches letter case and surrounding spaces", () => {
+    const list = familyStrengths(wheel, terms(["  PEATY ", "Smoky"], ["smoky stuff"], ["  RAISIN "]));
+    expect(list.map((f) => f.name)).toEqual(["Fruity", "Peaty"]);
+    expect(strengthOf(list, "Peaty")).toMatchObject({ lit: true, strength: 0.1 });
+    expect(strengthOf(list, "Fruity").lit).toBe(true);
+  });
+
+  it("gives every Family unlit at 0 when the bottle has no wheel terms", () => {
+    expect(familyStrengths(wheel, terms([]))).toEqual([
+      { name: "Fruity", color: "Orange", lit: false, strength: 0 },
+      { name: "Peaty", color: "Green", lit: false, strength: 0 },
+    ]);
+  });
+
+  it("returns Families in picture order, with a Family the picture does not name last, in workbook order", () => {
+    const unordered: WheelFamily[] = [
+      { name: "Mystery", color: "Blue", subgroups: [] },
+      { name: "Peaty", color: "Green", subgroups: [] },
+      { name: "Fruity", color: "Orange", subgroups: [] },
+      { name: "Another", color: "Grey", subgroups: [] },
+    ];
+    expect(familyStrengths(unordered, terms([])).map((f) => f.name)).toEqual(["Fruity", "Peaty", "Mystery", "Another"]);
   });
 });

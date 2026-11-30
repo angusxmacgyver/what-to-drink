@@ -21,6 +21,7 @@ import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
 import { WheelClusters, WheelFamilies } from "./WheelTerms";
+import { WheelPicture } from "./WheelPicture";
 
 type Props = {
   bottles: Bottle[];
@@ -253,11 +254,14 @@ function DistillerySection({
               </Fragment>
             );
           }
+          const showWheel = !expanded && wheel.length > 0;
           return (
             <article
               key={row.bottleKey}
               id={rowId(row.bottleKey)}
-              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ")}
+              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : "", showWheel ? "with-wheel" : ""]
+                .filter(Boolean)
+                .join(" ")}
             >
               <button
                 type="button"
@@ -289,6 +293,11 @@ function DistillerySection({
                   <WheelClusters wheel={wheel} bottles={row.bottles} onClick={() => onToggle(row.bottleKey)} />
                 </div>
               )}
+              {showWheel ? (
+                <div className="row-wheel" onClick={() => onToggle(row.bottleKey)}>
+                  <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} />
+                </div>
+              ) : null}
             </article>
           );
         })}

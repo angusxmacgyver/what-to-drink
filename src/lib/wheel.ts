@@ -177,3 +177,47 @@ export function placeTerms(wheel: WheelFamily[], level: WheelLevel, terms: strin
   }
   return [...placed.values()];
 }
+
+/** The Families in the reference picture, clockwise from 12 o'clock. A Family it does not name comes after. */
+const PICTURE_ORDER = ["Cereal", "Fruity", "Floral", "Peaty", "Feinty", "Sulphury", "Woody", "Winey"];
+
+/** A Subgroup the bottle lists, or lights through a Descriptor, weighs this much before its Descriptors. Tuning knob. */
+const SUBGROUP_BASE_WEIGHT = 0.5;
+/** Lit Descriptors under a Subgroup add to its weight, reaching the full weight at this many. Tuning knob. */
+const DESCRIPTORS_FOR_FULL_WEIGHT = 3;
+/** A lit Family is never weaker than this, so a Family with no Subgroups still shows. */
+const MIN_FAMILY_STRENGTH = 0.1;
+
+export type FamilyStrength = { name: string; color: string; lit: boolean; strength: number };
+
+const normalize = (term: string) => term.trim().toLowerCase();
+
+function inPictureOrder(wheel: WheelFamily[]): WheelFamily[] {
+  const rank = (name: string) => {
+    const i = PICTURE_ORDER.findIndex((known) => sameTerm(known, name));
+    return i === -1 ? PICTURE_ORDER.length : i;
+  };
+  return [...wheel].sort((a, b) => rank(a.name) - rank(b.name));
+}
+
+/** Every Family on the wheel, in picture order, with how much of it the bottle carries. Stray terms are ignored. */
+export function familyStrengths(wheel: WheelFamily[], bottle: WheelTerms): FamilyStrength[] {
+  const families = new Set(bottle.wheelFamilies.map(normalize));
+  const subgroups = new Set(bottle.wheelSubgroups.map(normalize));
+  const descriptors = new Set(bottle.wheelDescriptors.map(normalize));
+  return inPictureOrder(wheel).map((family) => {
+    const weights = family.subgroups.map((subgroup) => {
+      const litDescriptors = subgroup.descriptors.filter((d) => descriptors.has(normalize(d))).length;
+      if (litDescriptors === 0 && !subgroups.has(normalize(subgroup.name))) return 0;
+      return SUBGROUP_BASE_WEIGHT * (1 + Math.min(litDescriptors / DESCRIPTORS_FOR_FULL_WEIGHT, 1));
+    });
+    const lit = families.has(normalize(family.name)) || weights.some((w) => w > 0);
+    const average = family.subgroups.length ? weights.reduce((sum, w) => sum + w, 0) / family.subgroups.length : 0;
+    return {
+      name: family.name,
+      color: family.color,
+      lit,
+      strength: lit ? Math.max(MIN_FAMILY_STRENGTH, average) : 0,
+    };
+  });
+}

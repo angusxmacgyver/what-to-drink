@@ -72,6 +72,14 @@ _Avoid_: Orphan, missing Family
 What in a workbook does not fit its Flavor Wheel, such as stray terms and missing parents, shown before an import is saved. It never stops an import.
 _Avoid_: Dry run, validation, wheel errors
 
+**Wheel picture**:
+The drawing of a bottle's Flavor Wheel, with every Family drawn and each Family the bottle carries filled out from the hub by its Family strength. A Family the bottle does not carry is drawn faded, and a bottle with no wheel terms shows a wheel with no Family lit. It is not the fancy wheel.
+_Avoid_: Flavor wheel picture, fancy wheel, radar, chart
+
+**Family strength**:
+How much of a Family a bottle carries, from 0 to 1. It averages the weights of the Family's Subgroups: a Subgroup the bottle lists, or has a Descriptor under, weighs half, and each of its Descriptors the bottle has adds to that, up to full at three. A Family the bottle lists, or has a lit Subgroup in, is at least 0.1.
+_Avoid_: Intensity, score, weight
+
 ## Choosing bottles
 
 **Library filters**:
