@@ -79,7 +79,6 @@ const R_DESC: [number, number] = [60, 106];
 const R_FAM: [number, number] = [110, 124];
 const R_PETAL_MIN = 18;
 const R_PETAL_MAX = 104;
-const R_DOT = 116;
 
 function polar(r: number, deg: number): [number, number] {
   const a = (deg * Math.PI) / 180;
@@ -108,17 +107,31 @@ const MIN_LIT_DEGREES = 1.8;
 /** A lit subgroup is never so short it vanishes: its bar starts at a quarter of the ring. */
 const subHeight = (intensity: number) => R_SUB[0] + (R_SUB[1] - R_SUB[0]) * (0.25 + 0.75 * curve(intensity));
 
-function RimLabel({ name, a0, a1, dim }: { name: string; a0: number; a1: number; dim: boolean }) {
+function RimLabel({
+  name,
+  a0,
+  a1,
+  radius,
+  className,
+  dim,
+}: {
+  name: string;
+  a0: number;
+  a1: number;
+  radius: number;
+  className: string;
+  dim: boolean;
+}) {
   const mid = a0 + 22.5;
   const lower_half = Math.sin((mid * Math.PI) / 180) > 0; // run the text the readable way up
-  const r = (R_FAM[0] + R_FAM[1]) / 2;
+  const r = radius;
   const [sx, sy] = polar(r, lower_half ? a1 : a0);
   const [ex, ey] = polar(r, lower_half ? a0 : a1);
   const id = `rim-${lower(name).replace(/[^a-z0-9]+/g, "-")}`;
   return (
     <>
       <path id={id} d={`M${sx},${sy} A${r},${r} 0 0 ${lower_half ? 0 : 1} ${ex},${ey}`} fill="none" />
-      <text className="ww-rim-label" dominantBaseline="central" style={{ opacity: dim ? 0.7 : 1 }}>
+      <text className={className} dominantBaseline="central" style={{ opacity: dim ? 0.7 : 1 }}>
         <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
           {name}
         </textPath>
@@ -177,7 +190,9 @@ function RingWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean })
             ) : null}
             {litSubgroups ? <path d={litSubgroups} style={{ fill: color, opacity: 0.95 }} /> : null}
             {litDescriptors ? <path d={litDescriptors} style={{ fill: color, opacity: 0.95 }} /> : null}
-            {dense ? <RimLabel name={fam.name} a0={a0} a1={a1} dim={fam.intensity <= 0} /> : null}
+            {dense ? (
+              <RimLabel name={fam.name} a0={a0} a1={a1} radius={(R_FAM[0] + R_FAM[1]) / 2} className="ww-rim-label" dim={fam.intensity <= 0} />
+            ) : null}
           </g>
         );
       })}
@@ -185,37 +200,20 @@ function RingWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean })
   );
 }
 
-const petalId = (name: string) => `petal-${lower(name).replace(/[^a-z0-9]+/g, "-")}`;
-
 /** Petal length and layer strength use a curve so that weak and strong read apart. */
 const curve = (x: number) => Math.pow(x, 0.6);
 
-/** Many small circles as one path, so a wheel of 241 descriptors stays a handful of nodes. */
-function dotsPath(points: [number, number][], r: number): string {
-  return points.map(([x, y]) => `M${x - r},${y} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0`).join(" ");
-}
-
 /**
  * The whole wheel is always there, dimmed in each Family's color: the full wedge with its
- * Subgroup dividers and a dot for every Descriptor. What the bottle has rides on top:
- * petal length is Family strength, a layer inside it is a Subgroup, a big dot a Descriptor.
+ * Subgroup dividers. What the bottle has rides on top. The petal is Family strength, kept
+ * light so that what sits inside it shows; each lit Subgroup is a layer whose height and
+ * depth of color are its strength, set apart from its neighbours by a divider. Subgroups
+ * tied for strongest are separate layers of the same height, not one solid block.
+ * Family names run around the outside edge, in the opened detail only.
  */
 function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
   return (
     <>
-      {dense ? (
-        <defs>
-          {levels
-            .filter((fam) => fam.intensity > 0)
-            .map((fam) => (
-              <radialGradient key={fam.name} id={petalId(fam.name)} gradientUnits="userSpaceOnUse" cx={C} cy={C} r={R_PETAL_MAX}>
-                <stop offset="0" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 0.3 }} />
-                <stop offset="1" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 1 }} />
-              </radialGradient>
-            ))}
-        </defs>
-      ) : null}
-
       {/* Scale guides: the hub and the outer edge of a full petal. */}
       <circle cx={C} cy={C} r={R_PETAL_MIN - 1} style={{ fill: "var(--line)", opacity: 0.4 }} />
       <circle cx={C} cy={C} r={R_PETAL_MAX} fill="none" style={{ stroke: "var(--line)", opacity: 0.3 }} strokeDasharray="2 3" />
@@ -223,70 +221,41 @@ function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }
       {levels.map((fam, i) => {
         const a0 = familyStart(i);
         const a1 = a0 + 45;
-        const mid = a0 + 22.5;
         const lit = fam.intensity > 0;
         const color = `var(--wheel-${lower(fam.color)})`;
         const outer = R_PETAL_MIN + (R_PETAL_MAX - R_PETAL_MIN) * curve(fam.intensity);
         const n = fam.subgroups.length;
         const span = (j: number): [number, number] => [a0 + (45 * j) / n, a0 + (45 * (j + 1)) / n];
-        const flip = Math.cos((mid * Math.PI) / 180) < 0;
-        const labelR = R_PETAL_MIN + 6;
 
         const ghost = fam.subgroups.map((_, j) => band(R_PETAL_MIN, R_PETAL_MAX, ...span(j))).join(" ");
-
-        const unlitDots: [number, number][] = [];
-        const litDots: [number, number][] = [];
-        fam.subgroups.forEach((sub, j) => {
-          const [sa0, sa1] = span(j);
-          const m = sub.descriptors.length;
-          sub.descriptors.forEach((d, k) => {
-            (d.intensity > 0 ? litDots : unlitDots).push(polar(R_DOT, sa0 + ((sa1 - sa0) * (k + 0.5)) / m));
-          });
-        });
-
-        const layers = fam.subgroups.flatMap((sub, j) =>
-          sub.intensity > 0
-            ? [{ key: sub.name, intensity: sub.intensity, d: band(R_PETAL_MIN, R_PETAL_MIN + (outer - R_PETAL_MIN) * curve(sub.intensity), ...span(j)) }]
-            : [],
-        );
 
         return (
           <g key={fam.name}>
             <path d={ghost} style={{ fill: color, opacity: 0.16 }} stroke="rgba(128,128,128,0.35)" strokeWidth={dense ? 0.7 : 1.4} />
-            <path d={dotsPath(unlitDots, 1.6)} style={{ fill: color, opacity: 0.45 }} />
 
             {lit ? (
               <path
                 d={band(R_PETAL_MIN, outer, a0, a1)}
-                style={dense ? { fill: `url(#${petalId(fam.name)})`, opacity: 0.45 + 0.55 * fam.intensity } : { fill: color, opacity: 0.5 + 0.5 * fam.intensity }}
-                stroke="rgba(0,0,0,0.25)"
+                style={{ fill: color, opacity: 0.22 + 0.2 * fam.intensity }}
+                stroke={color}
                 strokeWidth={dense ? 0.8 : 1.4}
               />
             ) : null}
 
-            {dense ? (
-              layers.map((layer) => (
-                <path key={layer.key} d={layer.d} style={{ fill: color, opacity: 0.35 + 0.65 * layer.intensity }} />
-              ))
-            ) : layers.length ? (
-              <path d={layers.map((layer) => layer.d).join(" ")} style={{ fill: color, opacity: 0.9 }} />
-            ) : null}
+            {fam.subgroups.map((sub, j) =>
+              sub.intensity > 0 ? (
+                <path
+                  key={sub.name}
+                  d={band(R_PETAL_MIN, R_PETAL_MIN + (outer - R_PETAL_MIN) * (0.2 + 0.8 * curve(sub.intensity)), ...span(j))}
+                  style={{ fill: color, opacity: 0.45 + 0.55 * sub.intensity }}
+                  stroke="rgba(255,255,255,0.85)"
+                  strokeWidth={dense ? 0.9 : 1.6}
+                />
+              ) : null,
+            )}
 
-            {litDots.length ? (
-              <path d={dotsPath(litDots, 4.4)} style={{ fill: color }} stroke="rgba(255,255,255,0.8)" strokeWidth={0.8} />
-            ) : null}
-
             {dense ? (
-              <text
-                transform={`rotate(${flip ? mid + 180 : mid} ${C} ${C})`}
-                x={flip ? C - labelR : C + labelR}
-                y={C + 3}
-                textAnchor={flip ? "end" : "start"}
-                className="ww-family-label"
-                style={{ opacity: lit ? 1 : 0.55 }}
-              >
-                {fam.name}
-              </text>
+              <RimLabel name={fam.name} a0={a0} a1={a1} radius={R_PETAL_MAX + 12} className="ww-edge-label" dim={!lit} />
             ) : null}
           </g>
         );
