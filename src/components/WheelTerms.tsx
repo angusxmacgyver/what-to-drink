@@ -1,6 +1,8 @@
 import type { Bottle, WheelFamily } from "../types";
 import { wheelColorClass } from "../lib/colors";
-import { bottleFamilies, subgroupClusters } from "../lib/wheel";
+import { detailBottle } from "../lib/library";
+import { subgroupClusters } from "../lib/wheel";
+import { WheelPicture } from "./WheelPicture";
 
 type Terms = { wheel: WheelFamily[]; bottles: Bottle[] };
 
@@ -33,21 +35,18 @@ export function WheelClusters({ wheel, bottles, onClick }: Terms & { onClick?: (
   );
 }
 
-export function WheelFamilies({ wheel, bottles }: Terms) {
-  const families = bottleFamilies(wheel, bottles);
-  if (!families.length) return null;
+/** An opened bottle's flavor: its Characteristics on the left, and the large wheel on the right. */
+export function FlavorSection({ wheel, bottles, onClick }: Terms & { onClick?: () => void }) {
   return (
-    <div className="flavors">
-      <div className="flavor-lane">
-        <span className="flavor-lane-label">Families</span>
-        <div className="flavor-lane-content">
-          {families.map((family) => (
-            <span key={family.label} className={`tag wheel-term term-family ${wheelColorClass(family.color)}`}>
-              {family.label}
-            </span>
-          ))}
-        </div>
+    <div className="detail-flavors">
+      <div className="detail-terms">
+        <WheelClusters wheel={wheel} bottles={bottles} onClick={onClick} />
       </div>
+      {wheel.length ? (
+        <div className="detail-wheel">
+          <WheelPicture wheel={wheel} bottle={detailBottle(bottles)} size="large" />
+        </div>
+      ) : null}
     </div>
   );
 }

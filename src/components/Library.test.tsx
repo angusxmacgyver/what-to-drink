@@ -310,15 +310,36 @@ describe("Flavor Wheel terms", () => {
     expect(html).toContain('class="tag wheel-term term-descriptor wheel-neutral">raisins<');
   });
 
-  it("shows a Graveyard bottle's three levels when it is opened", async () => {
+  it("shows a Graveyard bottle's Characteristics and large Flavor Wheel when it is opened, with no Families chips", async () => {
     render(<Graveyard bottles={[{ ...tasted, status: "Killed" }]} wheel={wheel} />);
     await userEvent.click(screen.getByRole("button", { name: /Ardbeg/ }));
-    expect(screen.getByText("Peaty").className).toBe("tag wheel-term term-family wheel-green");
+    expect(screen.getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
     expect(screen.getByText("Medicinal").className).toBe("flavor-cluster-label");
     expect(screen.getByText("iodine").className).toBe("tag wheel-term term-descriptor wheel-green");
+    expect(document.querySelector(".term-family")).toBeNull();
+    expect(screen.queryByText("Families")).toBeNull();
     expect(screen.queryByText("Subgroups")).toBeNull();
     expect(screen.queryByText("Flavor families")).toBeNull();
     expect(screen.queryByText("Smoke")).toBeNull();
+  });
+
+  it("names every Family on the Graveyard bottle's wheel", async () => {
+    render(<Graveyard bottles={[{ ...tasted, status: "Killed" }]} wheel={wheel} />);
+    await userEvent.click(screen.getByRole("button", { name: /Ardbeg/ }));
+    expect(screen.getByText("Peaty", { selector: "textPath" })).toBeTruthy();
+    expect(screen.getByText("Fruity", { selector: "textPath" })).toBeTruthy();
+  });
+
+  it("shows a Graveyard bottle with no wheel terms a wheel with no Family lit", async () => {
+    render(<Graveyard bottles={[{ ...openBottle, status: "Killed" }]} wheel={wheel} />);
+    await userEvent.click(screen.getByRole("button", { name: /Ardbeg/ }));
+    expect(screen.getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
+  });
+
+  it("shows no wheel for a Graveyard bottle when no Flavor Wheel has been imported", async () => {
+    render(<Graveyard bottles={[{ ...tasted, status: "Killed" }]} wheel={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Ardbeg/ }));
+    expect(screen.queryByRole("img", { name: "Flavor Wheel" })).toBeNull();
   });
 });
 

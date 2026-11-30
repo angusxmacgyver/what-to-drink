@@ -20,7 +20,7 @@ import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
-import { WheelClusters } from "./WheelTerms";
+import { FlavorSection, WheelClusters } from "./WheelTerms";
 import { WheelPicture } from "./WheelPicture";
 
 type Props = {
@@ -170,16 +170,7 @@ export function ExpressionDetail({
   return (
     <div className={landed ? "detail landed" : "detail"}>
       <BottleFields bottle={shown} />
-      <div className="detail-flavors">
-        <div className="detail-terms">
-          <WheelClusters wheel={wheel} bottles={bottles} onClick={onFlavorsClick} />
-        </div>
-        {wheel.length ? (
-          <div className="detail-wheel">
-            <WheelPicture wheel={wheel} bottle={shown} size="large" />
-          </div>
-        ) : null}
-      </div>
+      <FlavorSection wheel={wheel} bottles={bottles} onClick={onFlavorsClick} />
       {bottles.length > 1 ? (
         <ul className="bottle-splits">
           {bottles.map((bottle) => (
