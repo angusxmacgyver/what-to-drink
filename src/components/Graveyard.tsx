@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Bottle, WheelFamily } from "../types";
 import { BottleFields } from "./BottleFields";
-import { WheelClusters, WheelFamilies } from "./WheelTerms";
+import { FlavorSection } from "./WheelTerms";
 
 function formatFinished(value: string): string {
   if (!value || /unknown/i.test(value)) return "Unknown";
@@ -48,8 +48,7 @@ export function Graveyard({ bottles, wheel }: { bottles: Bottle[]; wheel: WheelF
               {expanded ? (
                 <div className="detail">
                   <BottleFields bottle={bottle} />
-                  <WheelFamilies wheel={wheel} bottles={[bottle]} />
-                  <WheelClusters wheel={wheel} bottles={[bottle]} />
+                  <FlavorSection wheel={wheel} bottles={[bottle]} />
                 </div>
               ) : null}
             </article>
