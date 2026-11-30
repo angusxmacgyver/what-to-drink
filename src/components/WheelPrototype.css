@@ -102,6 +102,37 @@
   min-width: 0;
 }
 
+/* Opened detail: characteristics fill the left, the wheel sits on the right. */
+.ww-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 12px 0;
+}
+
+.ww-detail-terms {
+  flex: 1;
+  min-width: 0;
+}
+
+.ww-detail-row .ww-detail {
+  width: 300px;
+  flex: none;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .ww-detail-row {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .ww-detail-row .ww-detail {
+    width: min(100%, 300px);
+    align-self: center;
+  }
+}
+
 /* Ring variant: the Family name on the rim. */
 .ww-rim-label {
   font: 700 8.5px/1 system-ui, sans-serif;
