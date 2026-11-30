@@ -43,6 +43,13 @@ export type FamilyLevel = {
 
 type Terms = Pick<Bottle, "wheelFamilies" | "wheelSubgroups" | "wheelDescriptors">;
 
+/** A Subgroup the bottle merely lists weighs 0.5; descriptors under it add up to 0.5 more (3 or more = full). */
+const subgroupWeight = (hits: number, listed: boolean) => {
+  const descriptors = hits - (listed ? 1 : 0);
+  if (hits === 0) return 0;
+  return 0.5 + 0.5 * Math.min(descriptors / 3, 1);
+};
+
 /** Stand-in intensity model. Every value is 0..1, 1 meaning the bottle's strongest. */
 export function wheelLevels(wheel: WheelFamily[], bottle: Terms): FamilyLevel[] {
   const fams = new Set(bottle.wheelFamilies.map(lower));
@@ -70,7 +77,7 @@ export function wheelLevels(wheel: WheelFamily[], bottle: Terms): FamilyLevel[] 
     name: f.name,
     color: f.color,
     intensity: familyHits(f) / famMax,
-    coverage: f.subgroups.filter((sub) => sub.hits > 0).length / f.subgroups.length,
+    coverage: f.subgroups.reduce((n, s) => n + subgroupWeight(s.hits, subs.has(lower(s.name))), 0) / f.subgroups.length,
     subgroups: f.subgroups.map((s) => ({
       name: s.name,
       intensity: s.hits / subMax,
@@ -218,6 +225,8 @@ const R_BAND = 124;
 const R_LABEL_TOP = 113.3; // text baseline radius: top labels read outward from here
 const R_LABEL_BOTTOM = 118.2; // bottom labels run the other way, so they read inward from here
 const MIN_FAMILY_FILL = 0.1;
+/** Tuning knob: fill radius = weight ^ FILL_EXPONENT. 1 = linear, 0.5 = area tracks weight. Adjust if it looks funky. */
+const FILL_EXPONENT = 0.5;
 
 function RadialLabel({ name, a0, a1 }: { name: string; a0: number; a1: number }) {
   const bottom = Math.sin(((a0 + 22.5) * Math.PI) / 180) > 0; // lower half runs counter-clockwise, upright
@@ -258,7 +267,7 @@ function RadialWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean 
         const a0 = familyStart(i);
         const a1 = a0 + 45;
         const lit = fam.intensity > 0;
-        const ratio = lit ? Math.max(fam.coverage, MIN_FAMILY_FILL) : 0;
+        const ratio = lit ? Math.pow(Math.max(fam.coverage, MIN_FAMILY_FILL), FILL_EXPONENT) : 0;
         const color = `var(--wheel-${lower(fam.color)})`;
         return (
           <g key={fam.name}>
@@ -305,7 +314,6 @@ export function PrototypeWheel({
 }) {
   const bottle = detailBottle(bottles);
   const levels = wheelLevels(wheel, bottle);
-  if (!levels.some((f) => f.intensity > 0)) return null;
   // The list draws every collapsed row at once, so a small wheel stops at subgroups and skips descriptors.
   const dense = size === "detail";
   const drawn =
