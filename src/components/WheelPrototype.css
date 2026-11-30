@@ -90,16 +90,32 @@
   pointer-events: none;
 }
 
-/* Wheel beside the chips in a collapsed row. */
-.row-flavors.with-wheel {
-  display: flex;
+/* Collapsed row: the wheel sits on the right, centered on the whole row (title line and chips). */
+.row.with-wheel:not(.open) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
 }
 
-.row-flavors.with-wheel > .flavors {
-  flex: 1;
-  min-width: 0;
+.row.with-wheel:not(.open) > .row-main,
+.row.with-wheel:not(.open) > .row-flavors {
+  grid-column: 1;
+}
+
+.ww-row-wheel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 8px 4px 8px 14px;
+  cursor: pointer;
+}
+
+.row.with-wheel:not(.open):hover,
+.row.with-wheel:not(.open):hover > .row-main,
+.row.with-wheel:not(.open):hover > .row-flavors {
+  background: var(--row-hover);
 }
 
 /* Opened detail: characteristics fill the left, the wheel sits on the right. */

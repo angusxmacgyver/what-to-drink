@@ -271,7 +271,7 @@ function DistillerySection({
             <article
               key={row.bottleKey}
               id={rowId(row.bottleKey)}
-              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ")}
+              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : "", variant ? "with-wheel" : ""].filter(Boolean).join(" ")}
             >
               <button
                 type="button"
@@ -299,11 +299,15 @@ function DistillerySection({
                   {...actions}
                 />
               ) : (
-                <div className={variant ? "row-flavors with-wheel" : "row-flavors"} onClick={() => onToggle(row.bottleKey)}>
+                <div className="row-flavors" onClick={() => onToggle(row.bottleKey)}>
                   <WheelClusters wheel={wheel} bottles={row.bottles} onClick={() => onToggle(row.bottleKey)} />
-                  {variant ? <PrototypeWheel wheel={wheel} bottles={row.bottles} size="mini" variant={variant} /> : null}
                 </div>
               )}
+              {variant && !expanded ? (
+                <div className="ww-row-wheel" onClick={() => onToggle(row.bottleKey)}>
+                  <PrototypeWheel wheel={wheel} bottles={row.bottles} size="mini" variant={variant} />
+                </div>
+              ) : null}
             </article>
           );
         })}
