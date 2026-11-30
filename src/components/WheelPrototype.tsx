@@ -1,6 +1,6 @@
 // PROTOTYPE — throwaway. Question: what should a bottle's Flavor Wheel look like?
 //
-// Three variants on the Library route, switched with ?variant=reference|petals|wedges
+// Three variants on the Library route, switched with ?variant=radial|reference|wedges
 // or the bottom bar (dev builds only). Each draws one bottle's wheel in the list row
 // (mini) and in the opened detail. The wheel sits beside the shipped chips, never in place of them.
 //
@@ -11,11 +11,11 @@ import type { Bottle, WheelFamily } from "../types";
 import { detailBottle } from "../lib/library";
 import "./WheelPrototype.css";
 
-export type WheelVariant = "reference" | "petals" | "wedges";
+export type WheelVariant = "radial" | "reference" | "wedges";
 
 const VARIANTS: { key: WheelVariant; label: string }[] = [
-  { key: "reference", label: "A · Rings + data" },
-  { key: "petals", label: "B · Petals" },
+  { key: "radial", label: "A · Radial fill" },
+  { key: "reference", label: "B · Rings + data" },
   { key: "wedges", label: "C · Family wedges" },
 ];
 
@@ -32,7 +32,14 @@ const rank = (name: string) => {
 
 type DescriptorLevel = { name: string; intensity: number };
 type SubgroupLevel = { name: string; intensity: number; descriptors: DescriptorLevel[] };
-export type FamilyLevel = { name: string; color: string; intensity: number; subgroups: SubgroupLevel[] };
+export type FamilyLevel = {
+  name: string;
+  color: string;
+  intensity: number;
+  /** Subgroups the bottle has, over all the Family's Subgroups: 0..1, not relative to anything else. */
+  coverage: number;
+  subgroups: SubgroupLevel[];
+};
 
 type Terms = Pick<Bottle, "wheelFamilies" | "wheelSubgroups" | "wheelDescriptors">;
 
@@ -63,6 +70,7 @@ export function wheelLevels(wheel: WheelFamily[], bottle: Terms): FamilyLevel[] 
     name: f.name,
     color: f.color,
     intensity: familyHits(f) / famMax,
+    coverage: f.subgroups.filter((sub) => sub.hits > 0).length / f.subgroups.length,
     subgroups: f.subgroups.map((s) => ({
       name: s.name,
       intensity: s.hits / subMax,
@@ -103,7 +111,6 @@ function tint(color: string, intensity: number): CSSProperties {
 }
 
 const MIN_LIT_DEGREES = 1.8;
-const LAYER_GAP = 0.6;
 
 /** A lit subgroup is never so short it vanishes: its bar starts at a quarter of the ring. */
 const subHeight = (intensity: number) => R_SUB[0] + (R_SUB[1] - R_SUB[0]) * (0.25 + 0.75 * curve(intensity));
@@ -201,72 +208,75 @@ function RingWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean })
   );
 }
 
-/** Petal length and layer strength use a curve so that weak and strong read apart. */
+/** A curve so that weak and strong Subgroups read apart in the ring variant. */
 const curve = (x: number) => Math.pow(x, 0.6);
 
-/**
- * The whole wheel is always there, dimmed in each Family's color: the full wedge with its
- * Subgroup dividers. What the bottle has rides on top. The petal is Family strength, kept
- * light so that what sits inside it shows; each lit Subgroup is a layer whose height and
- * depth of color are its strength, set apart from its neighbours by a hair of space, with no
- * outline. Subgroups tied for strongest are separate layers of the same height.
- * Family names run around the outside edge, in the opened detail only.
- */
-function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
+// Radial fill, after the Google prototype's proportions, scaled to the 260 box.
+const R_HUB = 10.6;
+const R_FIELD = 107.6; // outer edge of the field; the colored band sits beyond it
+const R_BAND = 124;
+const R_LABEL_TOP = 113.3; // text baseline radius: top labels read outward from here
+const R_LABEL_BOTTOM = 118.2; // bottom labels run the other way, so they read inward from here
+const MIN_FAMILY_FILL = 0.1;
+
+function RadialLabel({ name, a0, a1 }: { name: string; a0: number; a1: number }) {
+  const bottom = Math.sin(((a0 + 22.5) * Math.PI) / 180) > 0; // lower half runs counter-clockwise, upright
+  const r = bottom ? R_LABEL_BOTTOM : R_LABEL_TOP;
+  const [sx, sy] = polar(r, bottom ? a1 : a0);
+  const [ex, ey] = polar(r, bottom ? a0 : a1);
+  const id = `radial-label-${lower(name).replace(/[^a-z0-9]+/g, "-")}`;
   return (
     <>
-      {/* Scale guides: the hub and the outer edge of a full petal. */}
-      <circle cx={C} cy={C} r={R_PETAL_MIN - 1} style={{ fill: "var(--line)", opacity: 0.4 }} />
-      <circle cx={C} cy={C} r={R_PETAL_MAX} fill="none" style={{ stroke: "var(--line)", opacity: 0.3 }} strokeDasharray="2 3" />
+      <path id={id} d={`M${sx},${sy} A${r},${r} 0 0 ${bottom ? 0 : 1} ${ex},${ey}`} fill="none" />
+      <text className="ww-radial-label">
+        <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
+          {name}
+        </textPath>
+      </text>
+    </>
+  );
+}
 
+/**
+ * Every Family is always a soft wedge, so the whole wheel is visible. Its fill grows out from
+ * the hub by how many of the Family's Subgroups the bottle has, and deepens as it grows. The
+ * band around the edge carries the Family name, full strength once the bottle has the Family.
+ * Only white spokes divide the Families; nothing is outlined inside one.
+ */
+function RadialWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
+  const spokeWidth = dense ? 1.4 : 1.8;
+  const spokes = levels
+    .map((_, i) => {
+      const [x0, y0] = polar(R_HUB, familyStart(i));
+      const [x1, y1] = polar(R_BAND, familyStart(i));
+      return `M${x0},${y0} L${x1},${y1}`;
+    })
+    .join(" ");
+  return (
+    <>
       {levels.map((fam, i) => {
         const a0 = familyStart(i);
         const a1 = a0 + 45;
         const lit = fam.intensity > 0;
+        const ratio = lit ? Math.max(fam.coverage, MIN_FAMILY_FILL) : 0;
         const color = `var(--wheel-${lower(fam.color)})`;
-        const outer = R_PETAL_MIN + (R_PETAL_MAX - R_PETAL_MIN) * curve(fam.intensity);
-        const n = fam.subgroups.length;
-        const span = (j: number): [number, number] => [a0 + (45 * j) / n, a0 + (45 * (j + 1)) / n];
-
-        // Subgroup slices alternate in shade, so they read as slices without an outline.
-        const ghost = (parity: number) =>
-          fam.subgroups
-            .flatMap((_, j) => (j % 2 === parity ? [band(R_PETAL_MIN, R_PETAL_MAX, ...span(j))] : []))
-            .join(" ");
-
         return (
           <g key={fam.name}>
-            <path d={ghost(0)} style={{ fill: color, opacity: 0.12 }} />
-            <path d={ghost(1)} style={{ fill: color, opacity: 0.2 }} />
-
+            <path d={band(R_HUB, R_FIELD, a0, a1)} style={{ fill: color, opacity: 0.2 }} />
             {lit ? (
-              <path d={band(R_PETAL_MIN, outer, a0, a1)} style={{ fill: color, opacity: 0.22 + 0.2 * fam.intensity }} />
+              <path
+                d={band(R_HUB, R_HUB + (R_FIELD - R_HUB) * ratio, a0, a1)}
+                style={{ fill: color, opacity: 0.6 + 0.4 * ratio }}
+              />
             ) : null}
-
-            {fam.subgroups.map((sub, j) => {
-              if (sub.intensity <= 0) return null;
-              // A hair of space either side keeps tied Subgroups apart; strength is shade and height.
-              const [sa0, sa1] = span(j);
-              return (
-                <path
-                  key={sub.name}
-                  d={band(
-                    R_PETAL_MIN,
-                    R_PETAL_MIN + (outer - R_PETAL_MIN) * (0.2 + 0.8 * curve(sub.intensity)),
-                    sa0 + LAYER_GAP,
-                    sa1 - LAYER_GAP,
-                  )}
-                  style={{ fill: color, opacity: 0.45 + 0.55 * sub.intensity }}
-                />
-              );
-            })}
-
-            {dense ? (
-              <RimLabel name={fam.name} a0={a0} a1={a1} radius={R_PETAL_MAX + 7} className="ww-edge-label" dim={!lit} />
-            ) : null}
+            <path d={band(R_FIELD, R_BAND, a0, a1)} style={{ fill: color, opacity: lit ? 1 : 0.55 }} />
+            {dense ? <RadialLabel name={fam.name} a0={a0} a1={a1} /> : null}
           </g>
         );
       })}
+      <path d={spokes} fill="none" stroke="var(--card-bg)" strokeWidth={spokeWidth} />
+      <circle cx={C} cy={C} r={R_FIELD} fill="none" stroke="var(--card-bg)" strokeWidth={spokeWidth} />
+      <circle cx={C} cy={C} r={R_HUB} style={{ fill: "var(--card-bg)" }} />
     </>
   );
 }
@@ -301,8 +311,8 @@ export function PrototypeWheel({
   const drawn =
     variant === "reference" ? (
       <RingWheel levels={levels} dense={dense} />
-    ) : variant === "petals" ? (
-      <PetalWheel levels={levels} dense={dense} />
+    ) : variant === "radial" ? (
+      <RadialWheel levels={levels} dense={dense} />
     ) : (
       <WedgeWheel levels={levels} />
     );
@@ -327,7 +337,7 @@ export function useWheelVariant(): WheelVariant | null {
 
 function readVariant(): WheelVariant {
   const v = new URLSearchParams(window.location.search).get("variant");
-  return VARIANTS.some((x) => x.key === v) ? (v as WheelVariant) : "reference";
+  return VARIANTS.some((x) => x.key === v) ? (v as WheelVariant) : "radial";
 }
 
 export function WheelPrototypeRoot({ children }: { children: ReactNode }) {
