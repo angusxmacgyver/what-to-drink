@@ -20,7 +20,7 @@ import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
-import { WheelClusters, WheelFamilies } from "./WheelTerms";
+import { WheelClusters } from "./WheelTerms";
 import { WheelPicture } from "./WheelPicture";
 
 type Props = {
@@ -157,14 +157,12 @@ export function DistilleryHeader({
 export function ExpressionDetail({
   bottles,
   wheel,
-  groupedFlavors = false,
   onFlavorsClick,
   landed = false,
   ...actions
 }: Actions & {
   bottles: Bottle[];
   wheel: WheelFamily[];
-  groupedFlavors?: boolean;
   onFlavorsClick?: () => void;
   landed?: boolean;
 }) {
@@ -172,8 +170,16 @@ export function ExpressionDetail({
   return (
     <div className={landed ? "detail landed" : "detail"}>
       <BottleFields bottle={shown} />
-      <WheelFamilies wheel={wheel} bottles={bottles} />
-      {groupedFlavors ? <WheelClusters wheel={wheel} bottles={bottles} onClick={onFlavorsClick} /> : null}
+      <div className="detail-flavors">
+        <div className="detail-terms">
+          <WheelClusters wheel={wheel} bottles={bottles} onClick={onFlavorsClick} />
+        </div>
+        {wheel.length ? (
+          <div className="detail-wheel">
+            <WheelPicture wheel={wheel} bottle={shown} size="large" />
+          </div>
+        ) : null}
+      </div>
       {bottles.length > 1 ? (
         <ul className="bottle-splits">
           {bottles.map((bottle) => (
@@ -246,7 +252,6 @@ function DistillerySection({
                   <ExpressionDetail
                     bottles={row.bottles}
                     wheel={wheel}
-                    groupedFlavors
                     landed={landed}
                     {...actions}
                   />
@@ -283,7 +288,6 @@ function DistillerySection({
                 <ExpressionDetail
                   bottles={row.bottles}
                   wheel={wheel}
-                  groupedFlavors
                   onFlavorsClick={() => onToggle(row.bottleKey)}
                   landed={landed}
                   {...actions}
@@ -295,7 +299,7 @@ function DistillerySection({
               )}
               {showWheel ? (
                 <div className="row-wheel" onClick={() => onToggle(row.bottleKey)}>
-                  <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} />
+                  <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
                 </div>
               ) : null}
             </article>
