@@ -103,6 +103,7 @@ function tint(color: string, intensity: number): CSSProperties {
 }
 
 const MIN_LIT_DEGREES = 1.8;
+const LAYER_GAP = 0.6;
 
 /** A lit subgroup is never so short it vanishes: its bar starts at a quarter of the ring. */
 const subHeight = (intensity: number) => R_SUB[0] + (R_SUB[1] - R_SUB[0]) * (0.25 + 0.75 * curve(intensity));
@@ -207,8 +208,8 @@ const curve = (x: number) => Math.pow(x, 0.6);
  * The whole wheel is always there, dimmed in each Family's color: the full wedge with its
  * Subgroup dividers. What the bottle has rides on top. The petal is Family strength, kept
  * light so that what sits inside it shows; each lit Subgroup is a layer whose height and
- * depth of color are its strength, set apart from its neighbours by a divider. Subgroups
- * tied for strongest are separate layers of the same height, not one solid block.
+ * depth of color are its strength, set apart from its neighbours by a hair of space, with no
+ * outline. Subgroups tied for strongest are separate layers of the same height.
  * Family names run around the outside edge, in the opened detail only.
  */
 function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
@@ -227,35 +228,41 @@ function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }
         const n = fam.subgroups.length;
         const span = (j: number): [number, number] => [a0 + (45 * j) / n, a0 + (45 * (j + 1)) / n];
 
-        const ghost = fam.subgroups.map((_, j) => band(R_PETAL_MIN, R_PETAL_MAX, ...span(j))).join(" ");
+        // Subgroup slices alternate in shade, so they read as slices without an outline.
+        const ghost = (parity: number) =>
+          fam.subgroups
+            .flatMap((_, j) => (j % 2 === parity ? [band(R_PETAL_MIN, R_PETAL_MAX, ...span(j))] : []))
+            .join(" ");
 
         return (
           <g key={fam.name}>
-            <path d={ghost} style={{ fill: color, opacity: 0.16 }} stroke="rgba(128,128,128,0.35)" strokeWidth={dense ? 0.7 : 1.4} />
+            <path d={ghost(0)} style={{ fill: color, opacity: 0.12 }} />
+            <path d={ghost(1)} style={{ fill: color, opacity: 0.2 }} />
 
             {lit ? (
-              <path
-                d={band(R_PETAL_MIN, outer, a0, a1)}
-                style={{ fill: color, opacity: 0.22 + 0.2 * fam.intensity }}
-                stroke={color}
-                strokeWidth={dense ? 0.8 : 1.4}
-              />
+              <path d={band(R_PETAL_MIN, outer, a0, a1)} style={{ fill: color, opacity: 0.22 + 0.2 * fam.intensity }} />
             ) : null}
 
-            {fam.subgroups.map((sub, j) =>
-              sub.intensity > 0 ? (
+            {fam.subgroups.map((sub, j) => {
+              if (sub.intensity <= 0) return null;
+              // A hair of space either side keeps tied Subgroups apart; strength is shade and height.
+              const [sa0, sa1] = span(j);
+              return (
                 <path
                   key={sub.name}
-                  d={band(R_PETAL_MIN, R_PETAL_MIN + (outer - R_PETAL_MIN) * (0.2 + 0.8 * curve(sub.intensity)), ...span(j))}
+                  d={band(
+                    R_PETAL_MIN,
+                    R_PETAL_MIN + (outer - R_PETAL_MIN) * (0.2 + 0.8 * curve(sub.intensity)),
+                    sa0 + LAYER_GAP,
+                    sa1 - LAYER_GAP,
+                  )}
                   style={{ fill: color, opacity: 0.45 + 0.55 * sub.intensity }}
-                  stroke="rgba(255,255,255,0.85)"
-                  strokeWidth={dense ? 0.9 : 1.6}
                 />
-              ) : null,
-            )}
+              );
+            })}
 
             {dense ? (
-              <RimLabel name={fam.name} a0={a0} a1={a1} radius={R_PETAL_MAX + 12} className="ww-edge-label" dim={!lit} />
+              <RimLabel name={fam.name} a0={a0} a1={a1} radius={R_PETAL_MAX + 7} className="ww-edge-label" dim={!lit} />
             ) : null}
           </g>
         );
