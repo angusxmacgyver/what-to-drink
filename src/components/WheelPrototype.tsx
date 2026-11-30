@@ -190,24 +190,31 @@ const petalId = (name: string) => `petal-${lower(name).replace(/[^a-z0-9]+/g, "-
 /** Petal length and layer strength use a curve so that weak and strong read apart. */
 const curve = (x: number) => Math.pow(x, 0.6);
 
+/** Many small circles as one path, so a wheel of 241 descriptors stays a handful of nodes. */
+function dotsPath(points: [number, number][], r: number): string {
+  return points.map(([x, y]) => `M${x - r},${y} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0`).join(" ");
+}
+
+/**
+ * The whole wheel is always there, dimmed in each Family's color: the full wedge with its
+ * Subgroup dividers and a dot for every Descriptor. What the bottle has rides on top:
+ * petal length is Family strength, a layer inside it is a Subgroup, a big dot a Descriptor.
+ */
 function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }) {
   return (
     <>
-      <defs>
-        {levels.filter((fam) => fam.intensity > 0).map((fam) => (
-          <radialGradient
-            key={fam.name}
-            id={petalId(fam.name)}
-            gradientUnits="userSpaceOnUse"
-            cx={C}
-            cy={C}
-            r={R_PETAL_MAX}
-          >
-            <stop offset="0" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 0.3 }} />
-            <stop offset="1" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 1 }} />
-          </radialGradient>
-        ))}
-      </defs>
+      {dense ? (
+        <defs>
+          {levels
+            .filter((fam) => fam.intensity > 0)
+            .map((fam) => (
+              <radialGradient key={fam.name} id={petalId(fam.name)} gradientUnits="userSpaceOnUse" cx={C} cy={C} r={R_PETAL_MAX}>
+                <stop offset="0" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 0.3 }} />
+                <stop offset="1" style={{ stopColor: `var(--wheel-${lower(fam.color)})`, stopOpacity: 1 }} />
+              </radialGradient>
+            ))}
+        </defs>
+      ) : null}
 
       {/* Scale guides: the hub and the outer edge of a full petal. */}
       <circle cx={C} cy={C} r={R_PETAL_MIN - 1} style={{ fill: "var(--line)", opacity: 0.4 }} />
@@ -218,68 +225,69 @@ function PetalWheel({ levels, dense }: { levels: FamilyLevel[]; dense: boolean }
         const a1 = a0 + 45;
         const mid = a0 + 22.5;
         const lit = fam.intensity > 0;
-        const outer = lit ? R_PETAL_MIN + (R_PETAL_MAX - R_PETAL_MIN) * curve(fam.intensity) : 30;
+        const color = `var(--wheel-${lower(fam.color)})`;
+        const outer = R_PETAL_MIN + (R_PETAL_MAX - R_PETAL_MIN) * curve(fam.intensity);
         const n = fam.subgroups.length;
+        const span = (j: number): [number, number] => [a0 + (45 * j) / n, a0 + (45 * (j + 1)) / n];
         const flip = Math.cos((mid * Math.PI) / 180) < 0;
         const labelR = R_PETAL_MIN + 6;
+
+        const ghost = fam.subgroups.map((_, j) => band(R_PETAL_MIN, R_PETAL_MAX, ...span(j))).join(" ");
+
+        const unlitDots: [number, number][] = [];
+        const litDots: [number, number][] = [];
+        fam.subgroups.forEach((sub, j) => {
+          const [sa0, sa1] = span(j);
+          const m = sub.descriptors.length;
+          sub.descriptors.forEach((d, k) => {
+            (d.intensity > 0 ? litDots : unlitDots).push(polar(R_DOT, sa0 + ((sa1 - sa0) * (k + 0.5)) / m));
+          });
+        });
+
+        const layers = fam.subgroups.flatMap((sub, j) =>
+          sub.intensity > 0
+            ? [{ key: sub.name, intensity: sub.intensity, d: band(R_PETAL_MIN, R_PETAL_MIN + (outer - R_PETAL_MIN) * curve(sub.intensity), ...span(j)) }]
+            : [],
+        );
+
         return (
           <g key={fam.name}>
-            <path
-              d={band(R_PETAL_MIN, outer, a0, a1)}
-              style={lit ? { fill: `url(#${petalId(fam.name)})`, opacity: 0.45 + 0.55 * fam.intensity } : { fill: "var(--line)", opacity: 0.25 }}
-              stroke="rgba(0,0,0,0.25)"
-              strokeWidth={0.8}
-            />
+            <path d={ghost} style={{ fill: color, opacity: 0.16 }} stroke="rgba(128,128,128,0.35)" strokeWidth={dense ? 0.7 : 1.4} />
+            <path d={dotsPath(unlitDots, 1.6)} style={{ fill: color, opacity: 0.45 }} />
 
-            {fam.subgroups.map((sub, j) => {
-              if (sub.intensity <= 0) return null;
-              const sa0 = a0 + (45 * j) / n;
-              const sa1 = a0 + (45 * (j + 1)) / n;
-              const r = R_PETAL_MIN + (outer - R_PETAL_MIN) * curve(sub.intensity);
-              return (
-                <path
-                  key={sub.name}
-                  d={band(R_PETAL_MIN, r, sa0, sa1)}
-                  style={{ fill: `var(--wheel-${lower(fam.color)})`, opacity: 0.35 + 0.65 * sub.intensity }}
-                />
-              );
-            })}
+            {lit ? (
+              <path
+                d={band(R_PETAL_MIN, outer, a0, a1)}
+                style={dense ? { fill: `url(#${petalId(fam.name)})`, opacity: 0.45 + 0.55 * fam.intensity } : { fill: color, opacity: 0.5 + 0.5 * fam.intensity }}
+                stroke="rgba(0,0,0,0.25)"
+                strokeWidth={dense ? 0.8 : 1.4}
+              />
+            ) : null}
 
-            {lit && dense ? (
+            {dense ? (
+              layers.map((layer) => (
+                <path key={layer.key} d={layer.d} style={{ fill: color, opacity: 0.35 + 0.65 * layer.intensity }} />
+              ))
+            ) : layers.length ? (
+              <path d={layers.map((layer) => layer.d).join(" ")} style={{ fill: color, opacity: 0.9 }} />
+            ) : null}
+
+            {litDots.length ? (
+              <path d={dotsPath(litDots, 4.4)} style={{ fill: color }} stroke="rgba(255,255,255,0.8)" strokeWidth={0.8} />
+            ) : null}
+
+            {dense ? (
               <text
                 transform={`rotate(${flip ? mid + 180 : mid} ${C} ${C})`}
                 x={flip ? C - labelR : C + labelR}
                 y={C + 3}
                 textAnchor={flip ? "end" : "start"}
                 className="ww-family-label"
+                style={{ opacity: lit ? 1 : 0.55 }}
               >
                 {fam.name}
               </text>
             ) : null}
-
-            {fam.subgroups.flatMap((sub, j) => {
-              const sa0 = a0 + (45 * j) / n;
-              const sa1 = a0 + (45 * (j + 1)) / n;
-              const m = sub.descriptors.length;
-              return sub.descriptors.map((d, k) => {
-                const dm = sa0 + ((sa1 - sa0) * (k + 0.5)) / m;
-                const [x, y] = polar(R_DOT, dm);
-                if (!dense) return null;
-                return d.intensity > 0 ? (
-                  <circle
-                    key={`${sub.name}|${d.name}`}
-                    cx={x}
-                    cy={y}
-                    r={4.4}
-                    style={{ fill: `var(--wheel-${lower(fam.color)})` }}
-                    stroke="rgba(255,255,255,0.8)"
-                    strokeWidth={0.8}
-                  />
-                ) : (
-                  <circle key={`${sub.name}|${d.name}`} cx={x} cy={y} r={1.5} style={{ fill: "var(--line)" }} />
-                );
-              });
-            })}
           </g>
         );
       })}
