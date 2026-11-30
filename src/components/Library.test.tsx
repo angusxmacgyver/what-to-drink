@@ -159,13 +159,13 @@ describe("expression detail", () => {
   });
 
   it("no longer shows Flavor Families or Sub-Characteristics", () => {
-    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} groupedFlavors owner={false} />);
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner={false} />);
     expect(html).not.toContain("Smoke");
     expect(html).not.toContain("Honey");
   });
 
   it("groups grid characteristics by Subgroup, in the Family's color", () => {
-    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} groupedFlavors owner={false} />);
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
     expect(html).toContain(">Characteristics<");
     expect(html).toContain('class="flavor-cluster wheel-green" role="group" aria-label="Medicinal"');
     expect(html).toContain('<span class="flavor-cluster-label">Medicinal</span>');
@@ -239,28 +239,27 @@ const tasted = bottle({
 });
 
 describe("Flavor Wheel terms", () => {
-  it("lists Families, Subgroups, and Descriptors in their Family's color, as the Wheel Glossary writes them", () => {
-    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} groupedFlavors owner={false} />);
-    expect(html).toContain(">Families<");
-    expect(html).toContain('class="tag wheel-term term-family wheel-green">Peaty<');
+  it("lists Subgroups and Descriptors in their Family's color, as the Wheel Glossary writes them, with no Families chips", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
+    expect(html).not.toContain(">Families<");
+    expect(html).not.toContain("term-family");
     expect(html).toContain('<span class="flavor-cluster-label">Medicinal</span>');
     expect(html).toContain('class="tag wheel-term term-descriptor wheel-green">iodine<');
   });
 
   it("shows Subgroups and Descriptors only in the characteristics, not again in their own lanes", () => {
-    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} groupedFlavors owner={false} />);
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
     expect(html).not.toContain(">Subgroups<");
     expect(html).not.toContain(">Descriptors<");
     expect(html.match(/>iodine</g)).toHaveLength(1);
-    expect(html.indexOf(">Families<")).toBeLessThan(html.indexOf(">Characteristics<"));
   });
 
   it("gathers the terms of every bottle of the expression", () => {
     const backup = { ...closedBottle, wheelFamilies: ["Fruity"], wheelDescriptors: ["orange"] };
     const html = renderToStaticMarkup(
-      <ExpressionDetail bottles={[backup, tasted]} wheel={wheel} groupedFlavors owner={false} />,
+      <ExpressionDetail bottles={[backup, tasted]} wheel={wheel} owner={false} />,
     );
-    expect(html).toContain('wheel-orange">Fruity<');
+    expect(html).toContain('<span class="flavor-cluster-label">Citric</span>');
     expect(html).toContain('wheel-orange">orange<');
     expect(html).toContain('wheel-green">iodine<');
   });
@@ -272,8 +271,7 @@ describe("Flavor Wheel terms", () => {
     const title = html.indexOf("<strong><em>Spectacular</em></strong>");
     expect(title).toBeGreaterThan(-1);
     expect(html.indexOf("bottle-fields")).toBeGreaterThan(title);
-    expect(html.indexOf(">Families<")).toBeGreaterThan(html.indexOf("bottle-fields"));
-    expect(html.indexOf(">Characteristics<")).toBeGreaterThan(html.indexOf(">Families<"));
+    expect(html.indexOf(">Characteristics<")).toBeGreaterThan(html.indexOf("bottle-fields"));
     expect(html.match(/>Characteristics</g)).toHaveLength(1);
   });
 
@@ -321,6 +319,50 @@ describe("Flavor Wheel terms", () => {
     expect(screen.queryByText("Subgroups")).toBeNull();
     expect(screen.queryByText("Flavor families")).toBeNull();
     expect(screen.queryByText("Smoke")).toBeNull();
+  });
+});
+
+describe("opened detail's large Flavor Wheel", () => {
+  const library = (bottleList: Bottle[], pick: Bottle | null = null) => (
+    <Library bottles={bottleList} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={pick} onPick={() => {}} owner={false} />
+  );
+
+  it("shows the wheel to the right of the Characteristics, and no Families chips", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
+    expect(html).toContain('aria-label="Flavor Wheel"');
+    expect(html.indexOf(">Characteristics<")).toBeLessThan(html.indexOf('aria-label="Flavor Wheel"'));
+    expect(html).not.toContain(">Families<");
+  });
+
+  it("names every Family around the wheel's edge, and only in the opened detail", () => {
+    const detail = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
+    expect(detail).toContain(">Fruity</textPath>");
+    expect(detail).toContain(">Peaty</textPath>");
+    expect(renderToStaticMarkup(library([tasted]))).not.toContain("textPath");
+  });
+
+  it("draws one wheel for an expression with several bottles", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted, closedBottle]} wheel={wheel} owner={false} />);
+    expect(html.match(/aria-label="Flavor Wheel"/g)).toHaveLength(1);
+  });
+
+  it("shows no wheel when no Flavor Wheel has been imported", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={[]} owner={false} />);
+    expect(html).not.toContain("Flavor Wheel");
+  });
+
+  it("shows the same wheel for the Pick's opened bottle", () => {
+    const html = renderToStaticMarkup(library([tasted], tasted));
+    expect(html.match(/aria-label="Flavor Wheel"/g)).toHaveLength(1);
+    expect(html).not.toContain(">Families<");
+  });
+
+  it("shows the wheel when a grid card is opened", async () => {
+    render(library([tasted]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(screen.queryByRole("img", { name: "Flavor Wheel" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Spectacular/ }));
+    expect(screen.getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
   });
 });
 

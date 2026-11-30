@@ -1137,6 +1137,53 @@ nav button.on,
 
 .detail .flavors { margin-top: 12px; }
 
+/* Opened detail: characteristics fill the left, the large wheel sits on the right. */
+.detail-flavors {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.detail-terms {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-wheel {
+  width: 300px;
+  flex: none;
+}
+
+.detail-wheel .wheel-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The Family name, white, curved inside the outer band of the large wheel. */
+.wheel-picture-label {
+  font: 800 6.6px/1 system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.25);
+  stroke-width: 0.5px;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .detail-flavors {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .detail-wheel {
+    width: min(100%, 300px);
+    align-self: center;
+  }
+}
+
 .theme-toggle,
 .lock-toggle {
   background: var(--chip);
