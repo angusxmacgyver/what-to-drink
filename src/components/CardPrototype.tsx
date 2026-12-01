@@ -44,15 +44,15 @@ const NAMES: Record<CardVariant, string> = {
 type State = { variant: CardVariant; width: CardWidth; stock: StockPlace };
 
 function readUrl(): State {
-  if (typeof window === "undefined") return { variant: "current", width: "auto", stock: "wrap" };
+  if (typeof window === "undefined") return { variant: "current", width: "auto", stock: "title" };
   const params = new URLSearchParams(window.location.search);
   const variant = (params.get("card") ?? "current") as CardVariant;
   const width = (params.get("cardw") ?? "auto") as CardWidth;
-  const stock = (params.get("stock") ?? "wrap") as StockPlace;
+  const stock = (params.get("stock") ?? "title") as StockPlace;
   return {
     variant: CARD_VARIANTS.includes(variant) ? variant : "current",
     width: CARD_WIDTHS.includes(width) ? width : "auto",
-    stock: STOCK_PLACES.includes(stock) ? stock : "wrap",
+    stock: STOCK_PLACES.includes(stock) ? stock : "title",
   };
 }
 

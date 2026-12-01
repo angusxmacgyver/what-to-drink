@@ -53,17 +53,18 @@ html[data-card="a"][data-cardw="auto"] .library-grid {
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto auto;
   grid-template-areas:
     "origin wheel"
     "facts  wheel";
   column-gap: 10px;
-  align-items: stretch;
-  flex: 1;
+  row-gap: 2px;
+  align-items: start;
 }
+/* Origin and facts stack directly under the name; the wheel hangs on the right, centered on both lines. */
 .pcard-origin { grid-area: origin; align-self: start; }
-.pcard-facts { grid-area: facts; align-self: end; margin-top: 0; width: auto; flex-wrap: wrap; row-gap: 2px; }
-.pcard-wheel { grid-area: wheel; display: flex; align-items: center; justify-content: flex-end; }
+.pcard-facts { grid-area: facts; align-self: start; margin-top: 0; width: auto; flex-wrap: wrap; row-gap: 2px; }
+.pcard-wheel { grid-area: wheel; display: flex; align-items: center; justify-content: flex-end; align-self: center; }
 .pcard-wheel .wheel-picture { display: block; width: 76px; height: 76px; }
 .pcard-nowrap { white-space: nowrap; }
 .pcard-facts .stock { margin-left: 0; }
