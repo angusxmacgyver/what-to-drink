@@ -22,6 +22,7 @@ import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
 import { FlavorSection, WheelClusters } from "./WheelTerms";
 import { WheelPicture } from "./WheelPicture";
+import { ProtoCard, useCardVariant } from "./CardPrototype"; // PROTOTYPE: remove
 
 type Props = {
   bottles: Bottle[];
@@ -91,11 +92,16 @@ export function LibraryCard({
   cardId?: string;
   showDistillery?: boolean;
 }) {
+  const proto = useCardVariant(); // PROTOTYPE: remove
   const shown = detailBottle(row.bottles);
   const families = bottleFamilies(wheel, row.bottles);
   const origin = originLabel(shown.region, shown.country);
   const name = `${row.distillery} ${row.bottling}`;
   const place = where || "not tagged yet";
+  if (proto.variant !== "current") {
+    // PROTOTYPE: remove
+    return <ProtoCard row={row} wheel={wheel} expanded={expanded} onToggle={onToggle} picked={picked} pulsing={pulsing} where={where} cardId={cardId} />;
+  }
   const classes = ["library-card", expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""]
     .filter(Boolean)
     .join(" ");

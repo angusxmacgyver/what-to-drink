@@ -1,0 +1,95 @@
+/* PROTOTYPE, throwaway. Never merge. See CardPrototype.tsx. */
+
+/* ---- floating bar ---- */
+.card-proto-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+  justify-content: center;
+  background: #111;
+  color: #fff;
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font: 600 13px/1.2 system-ui, sans-serif;
+}
+.card-proto-bar button {
+  background: #333;
+  color: #fff;
+  border: 1px solid #555;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.card-proto-bar button[aria-pressed="true"] { background: #f5b301; color: #111; border-color: #f5b301; }
+.card-proto-label { min-width: 150px; text-align: center; }
+.card-proto-sep { width: 1px; height: 18px; background: #555; }
+.card-proto-widths { display: flex; align-items: center; gap: 5px; color: #bbb; font-weight: 500; }
+
+/* ---- width control: force the grid's column width, left-aligned ---- */
+html[data-cardw="220"] .library-grid { grid-template-columns: repeat(auto-fill, 220px); }
+html[data-cardw="260"] .library-grid { grid-template-columns: repeat(auto-fill, 260px); }
+html[data-cardw="300"] .library-grid { grid-template-columns: repeat(auto-fill, 300px); }
+html[data-cardw="330"] .library-grid { grid-template-columns: repeat(auto-fill, 330px); }
+
+/* ---- A: raise the grid's minimum (only in auto width) ---- */
+html[data-card="a"][data-cardw="auto"] .library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+/* ---- the new card, shared by a to d ---- */
+.pcard { container-type: inline-size; }
+
+/* Title full width; below it a two-column block: origin top, facts bottom, wheel spanning on the right. */
+.pcard-body {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    "origin wheel"
+    "facts  wheel";
+  column-gap: 10px;
+  align-items: stretch;
+  flex: 1;
+}
+.pcard-origin { grid-area: origin; align-self: start; }
+.pcard-facts { grid-area: facts; align-self: end; margin-top: 0; width: auto; flex-wrap: wrap; row-gap: 2px; }
+.pcard-wheel { grid-area: wheel; display: flex; align-items: center; justify-content: flex-end; }
+.pcard-wheel .wheel-picture { display: block; width: 76px; height: 76px; }
+.pcard-nowrap { white-space: nowrap; }
+.pcard-facts .stock { margin-left: 0; }
+.pcard-facts .stock::before { content: ""; }
+
+/* The wheel's spokes and hub take the card's own background, not the page's --card-bg. */
+.pcard { --card-bg: var(--bg-2); }
+
+/* ---- A: facts do not wrap (the wider minimum is meant to make room) ---- */
+.pcard-a .pcard-facts { flex-wrap: nowrap; }
+
+/* ---- B: facts wrap, nothing else changes (already the shared behavior) ---- */
+
+/* ---- C: the wheel shrinks on narrow cards ---- */
+@container (max-width: 250px) {
+  .pcard-c .pcard-wheel .wheel-picture { width: 56px; height: 56px; }
+}
+
+/* ---- D: on narrow cards the facts drop to a full-width row under the wheel block ---- */
+@container (max-width: 250px) {
+  .pcard-d .pcard-body {
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "origin wheel"
+      "facts  facts";
+  }
+  .pcard-d .pcard-origin { align-self: center; }
+  .pcard-d .pcard-facts { align-self: start; margin-top: 4px; }
+}
