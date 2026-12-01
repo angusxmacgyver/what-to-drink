@@ -9,6 +9,11 @@
 //   b        minimum stays 220px; the Age/ABV line and ×N wrap.
 //   c        minimum stays 220px; the wheel shrinks to 56px on narrow cards, facts wrap.
 //   d        minimum stays 220px; on narrow cards the facts drop to a full-width row under the wheel.
+// Round 2: variant c won. A second axis, ?stock=, compares where the ×N count sits on it:
+//   wrap   in the facts line, wrapping to its own row when it does not fit (what shipped in the prototype).
+//   under  centered under the wheel, in the right column.
+//   badge  a pill overlapping the wheel's bottom-right corner.
+//   title  at the top-right, on the title's line.
 // The bar's card-width control forces the grid's column width (220/260/300/330) so a phone or tablet
 // case can be judged without resizing the window. ?cardw= keeps it in the URL.
 //
@@ -23,6 +28,8 @@ import "./CardPrototype.css";
 
 export const CARD_VARIANTS = ["current", "a", "b", "c", "d"] as const;
 export type CardVariant = (typeof CARD_VARIANTS)[number];
+export const STOCK_PLACES = ["wrap", "under", "badge", "title"] as const;
+export type StockPlace = (typeof STOCK_PLACES)[number];
 export const CARD_WIDTHS = ["auto", "220", "260", "300", "330"] as const;
 export type CardWidth = (typeof CARD_WIDTHS)[number];
 
@@ -34,16 +41,18 @@ const NAMES: Record<CardVariant, string> = {
   d: "Min 220px, facts drop under",
 };
 
-type State = { variant: CardVariant; width: CardWidth };
+type State = { variant: CardVariant; width: CardWidth; stock: StockPlace };
 
 function readUrl(): State {
-  if (typeof window === "undefined") return { variant: "current", width: "auto" };
+  if (typeof window === "undefined") return { variant: "current", width: "auto", stock: "wrap" };
   const params = new URLSearchParams(window.location.search);
   const variant = (params.get("card") ?? "current") as CardVariant;
   const width = (params.get("cardw") ?? "auto") as CardWidth;
+  const stock = (params.get("stock") ?? "wrap") as StockPlace;
   return {
     variant: CARD_VARIANTS.includes(variant) ? variant : "current",
     width: CARD_WIDTHS.includes(width) ? width : "auto",
+    stock: STOCK_PLACES.includes(stock) ? stock : "wrap",
   };
 }
 
@@ -53,6 +62,7 @@ const listeners = new Set<() => void>();
 function apply() {
   document.documentElement.dataset.card = state.variant;
   document.documentElement.dataset.cardw = state.width;
+  document.documentElement.dataset.stock = state.stock;
 }
 
 function set(next: Partial<State>) {
@@ -60,6 +70,7 @@ function set(next: Partial<State>) {
   const params = new URLSearchParams(window.location.search);
   params.set("card", state.variant);
   params.set("cardw", state.width);
+  params.set("stock", state.stock);
   window.history.replaceState(null, "", `${window.location.pathname}?${params}${window.location.hash}`);
   apply();
   listeners.forEach((fn) => fn());
@@ -79,7 +90,7 @@ export const cardPrototypeRequested = () =>
   typeof window !== "undefined" && new URLSearchParams(window.location.search).has("card");
 
 export function CardPrototypeBar() {
-  const { variant, width } = useCardVariant();
+  const { variant, width, stock } = useCardVariant();
   useEffect(() => {
     apply();
     const onKey = (event: KeyboardEvent) => {
@@ -114,6 +125,15 @@ export function CardPrototypeBar() {
           </button>
         ))}
       </span>
+      <span className="card-proto-sep" />
+      <span className="card-proto-widths">
+        ×N
+        {STOCK_PLACES.map((place) => (
+          <button key={place} type="button" aria-pressed={stock === place} onClick={() => set({ stock: place })}>
+            {place}
+          </button>
+        ))}
+      </span>
     </div>
   );
 }
@@ -138,14 +158,17 @@ export function ProtoCard({
   where?: string;
   cardId?: string;
 }) {
-  const { variant } = useCardVariant();
+  const { variant, stock } = useCardVariant();
   const shown = detailBottle(row.bottles);
   const origin = originLabel(shown.region, shown.country);
   const name = `${row.distillery} ${row.bottling}`;
   const place = where || "not tagged yet";
-  const classes = ["library-card", "pcard", `pcard-${variant}`, expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""]
+  const classes = ["library-card", "pcard", `pcard-${variant}`, `pcard-stock-${stock}`, expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""]
     .filter(Boolean)
     .join(" ");
+  // Under and badge need a wheel to sit against; with none, the count falls back to the facts line.
+  const countAt: StockPlace = row.stock > 1 && (stock === "under" || stock === "badge") && !wheel.length ? "wrap" : stock;
+  const count = row.stock > 1 ? <span className="stock">×{row.stock}</span> : null;
   const [age, abv] = [`Age: ${row.ageLabel}`, `ABV: ${row.abvLabel}`];
   return (
     <button
@@ -158,18 +181,26 @@ export function ProtoCard({
       onClick={onToggle}
     >
       {picked ? <span className="your-dram">Your dram</span> : null}
-      <em className="card-expression">{row.bottling}</em>
+      {countAt === "title" && count ? (
+        <span className="pcard-titlerow">
+          <em className="card-expression">{row.bottling}</em>
+          {count}
+        </span>
+      ) : (
+        <em className="card-expression">{row.bottling}</em>
+      )}
       {picked ? <span className="card-where">Bottle is at: {place}</span> : null}
       <span className="pcard-body">
         {origin ? <span className="card-origin pcard-origin">{origin}</span> : null}
         <span className="card-facts pcard-facts">
           <span className="pcard-nowrap">{age} |</span>
           <span className="pcard-nowrap">{abv}</span>
-          {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
+          {countAt === "wrap" ? count : null}
         </span>
         {wheel.length ? (
           <span className="pcard-wheel">
             <WheelPicture wheel={wheel} bottle={shown} size="small" />
+            {countAt === "under" || countAt === "badge" ? count : null}
           </span>
         ) : null}
       </span>

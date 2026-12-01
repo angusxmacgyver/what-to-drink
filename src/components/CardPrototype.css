@@ -93,3 +93,24 @@ html[data-card="a"][data-cardw="auto"] .library-grid {
   .pcard-d .pcard-origin { align-self: center; }
   .pcard-d .pcard-facts { align-self: start; margin-top: 4px; }
 }
+
+/* ---- round 2: where the ×N count sits (variant c is the base) ---- */
+/* under: centered beneath the wheel, in the right column */
+.pcard-stock-under .pcard-wheel {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* badge: a pill on the wheel's bottom-right corner */
+.pcard-stock-badge .pcard-wheel { position: relative; }
+.pcard-stock-badge .pcard-wheel .stock {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  box-shadow: 0 0 0 2px var(--bg-2);
+}
+/* title: top-right, on the title's line */
+.pcard-titlerow { display: flex; align-items: flex-start; gap: 8px; width: 100%; }
+.pcard-titlerow .card-expression { flex: 1; min-width: 0; }
+.pcard-titlerow .stock { flex: none; margin-left: 0; }
