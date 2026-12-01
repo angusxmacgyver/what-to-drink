@@ -192,7 +192,8 @@ export type FamilyStrength = { name: string; color: string; lit: boolean; streng
 
 const normalize = (term: string) => term.trim().toLowerCase();
 
-function inPictureOrder(wheel: WheelFamily[]): WheelFamily[] {
+/** The wheel's Families in picture order. A Family the picture does not name comes last, in workbook order. */
+export function inPictureOrder(wheel: WheelFamily[]): WheelFamily[] {
   const rank = (name: string) => {
     const i = PICTURE_ORDER.findIndex((known) => sameTerm(known, name));
     return i === -1 ? PICTURE_ORDER.length : i;

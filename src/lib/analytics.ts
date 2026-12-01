@@ -1,5 +1,5 @@
 import type { Age, Bottle, Catalog, WheelFamily } from "../types";
-import { placeTerm, sameTerm } from "./wheel";
+import { inPictureOrder, placeTerm, sameTerm } from "./wheel";
 
 export type Entry = { label: string; count: number };
 export type RadarSpoke = { label: string; color: string; cellar: number; open: number };
@@ -63,7 +63,7 @@ function carriesFamily(wheel: WheelFamily[], bottle: Bottle): boolean {
   return bottle.wheelFamilies.some((term) => placeTerm(wheel, "family", term).family !== null);
 }
 
-/** One spoke per Family, in wheel order. Shares are among bottles that carry a Family. */
+/** One spoke per Family, in picture order. Shares are among bottles that carry a Family. */
 export function flavorRadar(wheel: WheelFamily[], bottles: Bottle[]): RadarSpoke[] {
   const tagged = bottles.filter((bottle) => carriesFamily(wheel, bottle));
   const open = tagged.filter((bottle) => bottle.status === "Open");
@@ -72,7 +72,7 @@ export function flavorRadar(wheel: WheelFamily[], bottles: Bottle[]): RadarSpoke
     const count = list.filter((bottle) => bottle.wheelFamilies.some((term) => sameTerm(term, family))).length;
     return count / list.length;
   };
-  return wheel.map((family) => ({
+  return inPictureOrder(wheel).map((family) => ({
     label: family.name,
     color: family.color,
     cellar: share(tagged, family.name),
