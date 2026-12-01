@@ -4,10 +4,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Bottle, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
-import { groupLibrary } from "../lib/library";
+import { detailBottle, groupLibrary } from "../lib/library";
 import { BottleFields } from "./BottleFields";
 import { Graveyard } from "./Graveyard";
 import { ExpressionDetail, Library, LibraryCard } from "./Library";
+import { WheelPicture } from "./WheelPicture";
 
 function bottle(overrides: Partial<Bottle>): Bottle {
   return {
@@ -378,12 +379,12 @@ describe("opened detail's large Flavor Wheel", () => {
     expect(html).not.toContain(">Families<");
   });
 
-  it("shows the wheel when a grid card is opened", async () => {
+  it("keeps a grid card's small wheel when it is opened, and adds the large one", async () => {
     render(library([tasted]));
     await userEvent.click(screen.getByRole("button", { name: "Grid" }));
-    expect(screen.queryByRole("img", { name: "Flavor Wheel" })).toBeNull();
+    expect(screen.getAllByRole("img", { name: "Flavor Wheel" })).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: /Spectacular/ }));
-    expect(screen.getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: "Flavor Wheel" })).toHaveLength(2);
   });
 });
 
@@ -417,11 +418,82 @@ describe("Wheel picture on a collapsed list row", () => {
     expect(row.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("gives a grid card its Family dots and no wheel", async () => {
+});
+
+describe("Wheel picture on a grid card", () => {
+  const card = (bottleList: Bottle[], wheelList: WheelFamily[] = wheel, picked = false) => {
+    const [row] = groupLibrary(bottleList);
+    return renderToStaticMarkup(
+      <LibraryCard row={row} wheel={wheelList} expanded={false} onToggle={() => {}} picked={picked} where="Bar" showDistillery={false} />,
+    );
+  };
+  const pictures = (html: string) => html.match(/aria-label="Flavor Wheel"/g) ?? [];
+  const library = (bottleList: Bottle[]) => (
+    <Library bottles={bottleList} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+  );
+
+  it("shows the wheel where the Family dots were, and no Family dots", () => {
+    const html = card([tasted]);
+    expect(pictures(html)).toHaveLength(1);
+    expect(html).not.toContain("family-dot");
+    expect(html).not.toContain("card-swatches");
+  });
+
+  it("draws the wheel from the bottle the card shows, the open one", () => {
+    const closedWithTerms = { ...closedBottle, wheelFamilies: ["Fruity"] };
+    const html = card([closedWithTerms, tasted]);
+    expect(detailBottle([closedWithTerms, tasted])).toBe(tasted);
+    expect(html).toContain(renderToStaticMarkup(<WheelPicture wheel={wheel} bottle={tasted} size="small" />));
+    expect(html).not.toContain(renderToStaticMarkup(<WheelPicture wheel={wheel} bottle={closedWithTerms} size="small" />));
+  });
+
+  it("shows one wheel for an expression with several bottles", () => {
+    expect(pictures(card([tasted, closedBottle]))).toHaveLength(1);
+  });
+
+  it("shows a faded wheel for a bottle with no wheel terms", () => {
+    expect(pictures(card([openBottle]))).toHaveLength(1);
+  });
+
+  it("shows no wheel and no gap when no Flavor Wheel has been imported", () => {
+    const html = card([tasted], []);
+    expect(pictures(html)).toHaveLength(0);
+    expect(html).not.toContain("card-wheel");
+  });
+
+  it("puts ×N on the title's line, with a wheel", () => {
+    const html = card([openBottle, closedBottle]);
+    expect(html).toContain('<span class="card-titlerow"><em class="card-expression">Spectacular</em><span class="stock">×2</span></span>');
+  });
+
+  it("puts ×N on the title's line, with no wheel", () => {
+    const html = card([openBottle, closedBottle], []);
+    expect(html).toContain('<span class="card-titlerow"><em class="card-expression">Spectacular</em><span class="stock">×2</span></span>');
+  });
+
+  it("gives a picked card 'Your dram' above the title and 'Bottle is at' below it", () => {
+    const html = card([tasted], wheel, true);
+    const dram = html.indexOf('<span class="your-dram">Your dram</span>');
+    const title = html.indexOf('<em class="card-expression">');
+    const where = html.indexOf('<span class="card-where">Bottle is at: Bar</span>');
+    expect(dram).toBeGreaterThan(-1);
+    expect(title).toBeGreaterThan(dram);
+    expect(where).toBeGreaterThan(title);
+  });
+
+  it("opens the card when its wheel is clicked", async () => {
     render(library([tasted]));
     await userEvent.click(screen.getByRole("button", { name: "Grid" }));
-    expect(screen.queryByRole("img", { name: "Flavor Wheel" })).toBeNull();
-    expect(document.querySelector(".family-dot")).not.toBeNull();
+    const cardButton = screen.getByRole("button", { name: /Spectacular/ });
+    await userEvent.click(screen.getByRole("img", { name: "Flavor Wheel" }));
+    expect(cardButton.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("shows the grid card's wheel with no Family dots in the grid", async () => {
+    render(library([tasted]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(screen.getAllByRole("img", { name: "Flavor Wheel" })).toHaveLength(1);
+    expect(document.querySelector(".family-dot")).toBeNull();
   });
 });
 
@@ -432,15 +504,14 @@ describe("library card", () => {
     expect(html).toContain('aria-label="Ardbeg Spectacular"');
     expect(html).toContain('title="Ardbeg Spectacular"');
     expect(html).toContain(">×2<");
-    expect(html).toContain("Age: NAS | ABV: 46%");
+    expect(html).toContain("Age: NAS |");
+    expect(html).toContain("ABV: 46%");
   });
 
-  it("shows a swatch for each of the expression's Families in its color", () => {
+  it("draws no Family swatches, only the Wheel picture", () => {
     const [row] = groupLibrary([tasted, { ...closedBottle, wheelFamilies: ["Fruity", "Peaty"] }]);
     const html = renderToStaticMarkup(<LibraryCard row={row} wheel={wheel} expanded={false} onToggle={() => {}} />);
-    expect([...html.matchAll(/class="family-dot ([^"]+)" title="([^"]+)"/g)].map((m) => [m[1], m[2]])).toEqual([
-      ["wheel-green", "Peaty"],
-      ["wheel-orange", "Fruity"],
-    ]);
+    expect(html).not.toContain("family-dot");
+    expect(html).toContain('aria-label="Flavor Wheel"');
   });
 });
