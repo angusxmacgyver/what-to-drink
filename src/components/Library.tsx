@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Bottle, FilterState, WheelFamily } from "../types";
-import { smwsThemeClass, wheelColorClass } from "../lib/colors";
+import { smwsThemeClass } from "../lib/colors";
 import { FANCY_PICKER_URL, stageFancyPool, stageFancyVisit } from "../lib/fancy";
 import {
   detailBottle,
@@ -13,7 +13,6 @@ import {
   type LibraryRow,
 } from "../lib/library";
 import { choosePour, leadBottle, prefersReducedMotion, revealCard, settlePick } from "../lib/pour";
-import { bottleFamilies } from "../lib/wheel";
 import { mostConstrainingChip } from "../lib/recovery";
 import { loadLibraryLayout, saveLibraryLayout, type LibraryLayout } from "../lib/store";
 import { AppliedTray } from "./AppliedTray";
@@ -92,7 +91,6 @@ export function LibraryCard({
   showDistillery?: boolean;
 }) {
   const shown = detailBottle(row.bottles);
-  const families = bottleFamilies(wheel, row.bottles);
   const origin = originLabel(shown.region, shown.country);
   const name = `${row.distillery} ${row.bottling}`;
   const place = where || "not tagged yet";
@@ -111,21 +109,24 @@ export function LibraryCard({
     >
       {picked ? <span className="your-dram">Your dram</span> : null}
       {showDistillery ? <strong className="card-distillery">{row.distillery}</strong> : null}
-      <em className="card-expression">{row.bottling}</em>
-      {picked ? <span className="card-where">Bottle is at: {place}</span> : null}
-      {origin ? <span className="card-origin">{origin}</span> : null}
-      {families.length ? (
-        <span className="card-swatches">
-          {families.map((family) => (
-            <span key={family.label} className={`family-dot ${wheelColorClass(family.color)}`} title={family.label} />
-          ))}
-        </span>
-      ) : null}
-      <span className="card-facts">
-        <span>
-          Age: {row.ageLabel} | ABV: {row.abvLabel}
-        </span>
+      <span className="card-titlerow">
+        <em className="card-expression">{row.bottling}</em>
         {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
+      </span>
+      {picked ? <span className="card-where">Bottle is at: {place}</span> : null}
+      <span className="card-body">
+        <span className="card-text">
+          {origin ? <span className="card-origin">{origin}</span> : null}
+          <span className="card-facts">
+            <span className="card-fact">Age: {row.ageLabel} |</span>
+            <span className="card-fact">ABV: {row.abvLabel}</span>
+          </span>
+        </span>
+        {wheel.length ? (
+          <span className="card-wheel">
+            <WheelPicture wheel={wheel} bottle={shown} size="small" />
+          </span>
+        ) : null}
       </span>
     </button>
   );
