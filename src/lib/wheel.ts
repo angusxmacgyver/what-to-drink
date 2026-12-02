@@ -48,10 +48,6 @@ export type SubgroupCluster = { subgroup: string; color: string; descriptors: st
 
 type WheelTerms = Pick<Bottle, "wheelFamilies" | "wheelSubgroups" | "wheelDescriptors">;
 
-export function bottleFamilies(wheel: WheelFamily[], bottles: Pick<Bottle, "wheelFamilies">[]): PlacedTerm[] {
-  return placeTerms(wheel, "family", bottles.flatMap((b) => b.wheelFamilies));
-}
-
 const OTHER = "Other";
 
 /** A Descriptor shows under its wheel Subgroup even when the bottle does not list that Subgroup. */
