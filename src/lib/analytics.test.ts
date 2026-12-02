@@ -132,12 +132,22 @@ describe("flavorRadar", () => {
     bottle({ status: "Open", wheelFamilies: ["Smoky"], flavorFamilies: ["Smoke"] }),
   ];
 
-  it("uses each Family on the wheel as an axis, in wheel order and in its color", () => {
+  it("uses each Family on the wheel as an axis, in its color", () => {
     expect(flavorRadar(wheel, bottles).map(({ label, color }) => ({ label, color }))).toEqual([
       { label: "Fruity", color: "Orange" },
       { label: "Peaty", color: "Green" },
       { label: "Sweet", color: "Yellow" },
     ]);
+  });
+
+  it("draws the spokes in picture order, with a Family the picture does not name last, in workbook order", () => {
+    const workbook: WheelFamily[] = [
+      { name: "Winey", color: "Red", subgroups: [] },
+      { name: "Mystery", color: "Blue", subgroups: [] },
+      { name: "Peaty", color: "Green", subgroups: [] },
+      { name: "Fruity", color: "Orange", subgroups: [] },
+    ];
+    expect(flavorRadar(workbook, []).map(({ label }) => label)).toEqual(["Fruity", "Peaty", "Winey", "Mystery"]);
   });
 
   it("shares are among bottles that carry a Family, so an untasted bottle or a stray Family does not shrink them", () => {

@@ -55,6 +55,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **1 Dec 2026:** The Analytics flavor radar draws its Family spokes in the Wheel picture's order, clockwise from the top, with a Family the picture does not name last, so each Family sits where it does on the Wheel picture. ([#72](https://github.com/angusxmacgyver/what-to-drink/issues/72))
 - **1 Dec 2026:** A Library grid card shows a Wheel picture on its right in place of its Family dots, 76px wide and 56px at 250px or narrower, with the title across the card, ×N on the title's line, and a picked card's "Your dram" and "Bottle is at" lines across its full width. ([#76](https://github.com/angusxmacgyver/what-to-drink/issues/76))
 - **30 Nov 2026:** An opened Graveyard bottle shows its Characteristics on the left and a large Wheel picture on the right, with each Family's name curved along the wheel's edge, and no Families chips, the same flavor section as an opened Library expression. ([#71](https://github.com/angusxmacgyver/what-to-drink/issues/71))
 - **30 Nov 2026:** An opened Library expression, in the list, the grid, and the Pick, shows its Characteristics on the left and a large Wheel picture on the right, with each Family's name curved along the wheel's edge, and no Families chips; on a narrow screen the wheel stacks above the Characteristics. ([#70](https://github.com/angusxmacgyver/what-to-drink/issues/70))
