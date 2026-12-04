@@ -16,6 +16,14 @@ _Avoid_: Spare, extra, stock
 A particular whisky — the producer and the bottling — shared by every bottle of it.
 _Avoid_: Product, SKU, bottling
 
+**Place**:
+A building where a cellar keeps bottles, named by its owner. Naming a new Place in an Import Template creates it. This cellar's two Places are the House and the Apartment.
+_Avoid_: Site, building, venue
+
+**Location**:
+Where a bottle sits inside its Place, such as a cabinet or a shelf.
+_Avoid_: Place, spot, position
+
 **House**:
 The place a bottle is kept when it is not at the apartment.
 _Avoid_: Home
@@ -43,6 +51,10 @@ The Society's own account of how a Society bottle moved between casks. It is sho
 _Avoid_: Secondary cask, finish
 
 ## Flavor
+
+**Profile**:
+A bottle's overall character, as one value from a fixed list such as Peated or Spicy & Sweet. The Flavor Wheel gives the detail. A bottle with no tasting notes has no Profile.
+_Avoid_: Theme, SMWS Theme, style
 
 **Flavor Wheel**:
 The vocabulary for how a bottle tastes, in three levels: Family, Subgroup, and Descriptor, as in Fruity, Citric, orange. It is not the fancy wheel. A bottle with none recorded has not been tasted for it yet.
@@ -151,3 +163,13 @@ _Avoid_: Date emptied
 **Revive**:
 Returning a graveyard bottle to the Library as an open bottle. A kill shot that finished it becomes an ordinary dram.
 _Avoid_: Undo kill, restore
+
+## Bringing in a cellar
+
+**Import Template**:
+The workbook a cellar is written into before it is imported: open bottles, closed bottles, and the graveyard on their own tabs, with the Flavor Wheel and the Profiles alongside for reference.
+_Avoid_: Import sheet, inventory file
+
+**Research Guide**:
+The instructions an owner gives an AI agent to fill in an Import Template from verified sources. Anything it cannot prove for the exact release stays blank.
+_Avoid_: Lookup prompt, whisky lookup
