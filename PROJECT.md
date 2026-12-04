@@ -2,7 +2,7 @@
 
 **How to use this document.** This is the whole build. Drop it into a new chat with: `This is the structure of the project. We are on Milestone N of 6. Continue from there.` Treat earlier milestones as done unless the repo shows otherwise. Update **Current milestone** in this file when a milestone’s Done when is met.
 
-**Current milestone:** 6 of 6 (Remote editing). Scoped and decided, not yet implemented — see Milestone 6 for the full plan (storage, owner access, merge-import, backups). Milestones 1–5 are done; Milestone 5 (Color-coded flavor families) finished across three PRs. The first version of the app is listed under **Done**. The roadmap was renumbered from 1.
+**Current milestone:** 6 of 7 (Remote editing). Milestone 7 (Friends' Instances) is scoped and decided; it starts after 6. Vocabulary is in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/). Scoped and decided, not yet implemented — see Milestone 6 for the full plan (storage, owner access, merge-import, backups). Milestones 1–5 are done; Milestone 5 (Color-coded flavor families) finished across three PRs. The first version of the app is listed under **Done**. The roadmap was renumbered from 1.
 
 **Living copy:** this file.
 
@@ -256,7 +256,15 @@ Migrate the catalog into Cloudflare D1, served by a Worker script (`main` in `wr
 **New feature: database export.**
 
 - A manual "Export database" action (same idea as today's Download JSON, now reading from D1).
-- Plus an automatic backup: a weekly Cloudflare Worker Cron Trigger, and also triggered by a manual export, writing a timestamped snapshot to Cloudflare R2 — picked over committing back to git, since every push to `main` deploys, and a scheduled commit would trigger a weekly production redeploy for no code change. Keep the last 10 backups; prune the oldest on write.
+- ~~Plus an automatic weekly R2 backup.~~ Dropped: no R2 and no cron. Instead, an in-app reminder appears when no export has happened for 30 days. See [ADR 0004](docs/adr/0004-no-r2-or-scheduled-backups.md).
+
+**Built for any Instance, not just Max's** (from the Milestone 7 planning; see [ADR 0001](docs/adr/0001-cellar-data-lives-in-each-instance.md)–[0003](docs/adr/0003-each-instance-hosts-on-its-own-cloudflare.md)):
+
+- `wrangler.toml` declares the D1 binding with **no** `database_id`, and the first deploy creates the database. Nothing account-specific goes in tracked files.
+- The app creates and upgrades its own tables when it starts. There are no migration commands in the deploy step.
+- A first-run setup screen saves the cellar name and **Places** to D1. The PIN is a Cloudflare secret, and Owner actions stay locked until it's set.
+- `atApartment` becomes `place`: a list of any length per Instance, exactly one per Bottle. Pick a Dram skips the "where are you?" step when there's only one Place, and The Library shows a Place filter only when there are several.
+- `data/bottles.json` leaves the repo and is replaced by an example cellar. Max's cellar reaches D1 through the new Import Template (Milestone 7).
 
 **Still open (small, resolve during implementation):** exact placement/interaction of the PIN prompt under the lock glyph (e.g. a popover vs. an inline field).
 
@@ -267,6 +275,27 @@ npx wrangler d1 create what-to-drink
 npx wrangler d1 execute what-to-drink --file=./schema.sql
 # bind database_id in wrangler.toml, redeploy
 ```
+
+### Milestone 7 — Friends' Instances
+
+Let friends fork Upstream and run their own Instance, for their own cellar, without any technical knowledge, while Max keeps developing on `main`. Decided in a grilling session; vocabulary in [CONTEXT.md](CONTEXT.md), decisions in [docs/adr/](docs/adr/). Depends on Milestone 6.
+
+**Distribution** ([ADR 0002](docs/adr/0002-friends-fork-and-never-edit-files.md), [0003](docs/adr/0003-each-instance-hosts-on-its-own-cloudflare.md)). Friends fork the repo and update with GitHub's "Sync fork". They never edit a file. Each friend hosts on their own free Cloudflare account, connected to their fork through Workers Builds. `main` stays deployable, with work done on branches and merged by PR. There is no stable branch.
+
+**Import Template** ([ADR 0005](docs/adr/0005-one-import-template.md)). One sheet with one row per Bottle and a Status column, plus a Glossary sheet. Required and optional columns are listed in the ADR. Import is strict, and an unknown Place prompts "add it?". "Theme" is renamed **Profile**. The legacy multi-sheet ingest and the SMWS mapping are deleted once Max's own cellar has gone through the template. Max is the first user.
+
+**Research Guide** ([ADR 0006](docs/adr/0006-tags-need-evidence-not-caps.md)). `research/whisky-lookup.md`, which a friend attaches to a Claude chat along with their partly filled template. It's built from Max's current `whiskylookup.md` (**waiting on Max's updated version**), with these changes:
+- Remove the personal wording and the Excel formatting rules.
+- Read allowed terms from the Glossary sheet.
+- For SMWS bottles, SMWS is the first source, and Bottling becomes "code + US name".
+- Every tag is justified with quoted evidence in the reply, with no number cap.
+- Citations go in the reply, never in cells.
+
+**README.** Browser-only, with screenshots and no terminal: fork, connect to Cloudflare, set the PIN secret, open the site, complete setup, then fill the template, research it and import it. It includes a "something went wrong" fallback for creating the D1 database by hand. **Done when:** a fresh fork deploys to a fresh Cloudflare account by following the README word for word.
+
+**Taking part.** Friends report problems and request features through GitHub Issues. A feature-request issue template applies `needs-triage` automatically. PRs are welcome but not expected. The license stays AGPL-3.0.
+
+**Follow-up ticket: fix the Glossary.** Write down the canonical Profiles (adapted SMWS profiles), the 11 Families and the Sub-Characteristics under each Family, as one source used by the app, the template's Glossary sheet and the Research Guide. Old imports may break.
 
 ---
 
