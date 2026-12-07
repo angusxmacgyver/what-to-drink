@@ -59,9 +59,9 @@ describe("mostConstrainingChip", () => {
       ...Array.from({ length: 3 }, (_, index) => bottle({ id: `house-${index}`, wheelFamilies: ["Smoke"] })),
       bottle({ id: "apartment-smoke", atApartment: true, wheelFamilies: ["Smoke"] }),
     ];
-    const showing = (filters: FilterState) => bottles.filter((b) => matchesFilters(b, filters, true)).length;
+    const showing = (filters: FilterState) => bottles.filter((b) => matchesFilters(b, filters)).length;
     const filters = { ...emptyFilters(), place: "apartment" as const, families: ["Smoke", "Sweet"] };
-    expect(mostConstrainingChip(filters, showing)).toBe("family\nSweet");
+    expect(mostConstrainingChip(filters, showing)).toBe("place");
     expect(mostConstrainingChip(emptyFilters(), showing)).toBeNull();
   });
 });

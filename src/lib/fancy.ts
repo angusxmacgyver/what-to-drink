@@ -15,7 +15,6 @@ export type FancyPoolPayload = {
 
 export type FancyVisit = {
   filters: FilterState;
-  exact: boolean;
   favorLastThird: boolean;
 };
 
@@ -36,10 +35,11 @@ export function consumeFancyReturn(): { visit: FancyVisit; bottleId: string | nu
   sessionStorage.removeItem(FANCY_RESULT_KEY);
   try {
     const visit = rawVisit ? JSON.parse(rawVisit) : null;
-    if (visit?.version !== 1 || typeof visit.filters !== "object" || typeof visit.exact !== "boolean") return null;
+    if (visit?.version !== 1 || typeof visit.filters !== "object") return null;
     const result = rawResult ? JSON.parse(rawResult) : null;
     const bottleId = result?.version === 1 && typeof result.bottleId === "string" ? result.bottleId : null;
-    // A visit staged before Country left the filters (#54) may still carry it.
+    // A visit staged before Country left the filters (#54) may still carry it. One staged before Match exactly
+    // left (#85) carries an `exact` flag, which is never read.
     const { countries: _retired, ...filters } = visit.filters;
     return {
       visit: {
@@ -48,7 +48,6 @@ export function consumeFancyReturn(): { visit: FancyVisit; bottleId: string | nu
           ...filters,
           descriptors: Array.isArray(filters.descriptors) ? filters.descriptors : [],
         },
-        exact: visit.exact,
         favorLastThird: visit.favorLastThird === true,
       },
       bottleId,

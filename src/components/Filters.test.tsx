@@ -42,7 +42,7 @@ const bottles = [
 
 function statusChips(filters: FilterState): string[] {
   const html = renderToStaticMarkup(
-    <Filters bottles={bottles} wheel={[]} filters={filters} onChange={() => {}} exact={false} showStatus showGeo />,
+    <Filters bottles={bottles} wheel={[]} filters={filters} onChange={() => {}} showStatus showGeo />,
   );
   const section = html.slice(html.indexOf(">Status<"), html.indexOf(">SMWS Theme<"));
   return [...section.matchAll(/aria-pressed="(true|false)">([^<]+)<span class="option-count">(\d+)</g)].map(
@@ -64,7 +64,7 @@ describe("Status filters", () => {
 describe("Geography filters", () => {
   it("filters by Region only, with no Country section", () => {
     const html = renderToStaticMarkup(
-      <Filters bottles={bottles} wheel={[]} filters={emptyFilters()} onChange={() => {}} exact={false} showStatus showGeo />,
+      <Filters bottles={bottles} wheel={[]} filters={emptyFilters()} onChange={() => {}} showStatus showGeo />,
     );
     expect(html).toContain(">Region<");
     expect(html).not.toContain(">Country<");

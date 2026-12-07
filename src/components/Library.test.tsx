@@ -82,7 +82,7 @@ beforeEach(() => {
 describe("Library layout", () => {
   it("defaults to a list grouped by distillery with section counts", () => {
     const html = renderToStaticMarkup(
-      <Library bottles={bottles} wheel={[]} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
+      <Library bottles={bottles} wheel={[]} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
     expect(html).toContain('aria-pressed="true">List');
     expect(html).toContain('aria-pressed="false">Grid');
@@ -104,7 +104,7 @@ describe("Library layout", () => {
 
   it("shows a shared filter on the page and keeps the controls in the drawer", () => {
     const html = renderToStaticMarkup(
-      <Library bottles={bottles} wheel={[]} filters={{ ...emptyFilters(), regions: ["Japan"] }} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
+      <Library bottles={bottles} wheel={[]} filters={{ ...emptyFilters(), regions: ["Japan"] }} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
     expect(html).toContain("filters-badge");
     expect(html).toContain(">1<");
@@ -117,7 +117,7 @@ describe("Library layout", () => {
   it("opens a grouped grid with full accessible names and no repeated maker labels", () => {
     localStorage.setItem("what-to-drink-library-layout", "grid");
     const html = renderToStaticMarkup(
-      <Library bottles={bottles} wheel={[]} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
+      <Library bottles={bottles} wheel={[]} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
     expect(html).toContain('aria-pressed="true">Grid');
     expect(html).not.toContain('class="list"');
@@ -258,7 +258,7 @@ describe("Flavor Wheel terms", () => {
 
   it("puts an opened list row's details between its title and its characteristics, shown once", () => {
     const html = renderToStaticMarkup(
-      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={tasted} onPick={() => {}} owner={false} />,
+      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={tasted} onPick={() => {}} owner={false} />,
     );
     const title = html.indexOf("<strong><em>Spectacular</em></strong>");
     expect(title).toBeGreaterThan(-1);
@@ -269,14 +269,14 @@ describe("Flavor Wheel terms", () => {
 
   it("puts an opened list row's owner actions after its characteristics", () => {
     const html = renderToStaticMarkup(
-      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={tasted} onPick={() => {}} owner onEdit={() => {}} />,
+      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={tasted} onPick={() => {}} owner onEdit={() => {}} />,
     );
     expect(html.indexOf(">Edit<")).toBeGreaterThan(html.indexOf(">Characteristics<"));
   });
 
   it("opens and closes a list row from its characteristics", async () => {
     render(
-      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
+      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
     const row = screen.getByRole("button", { name: /Spectacular/ });
     await userEvent.click(screen.getByText("iodine"));
@@ -292,7 +292,7 @@ describe("Flavor Wheel terms", () => {
 
   it("shows each list row's Subgroups with their Descriptors in the Family's color, strays last and neutral", () => {
     const html = renderToStaticMarkup(
-      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
+      <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
     const clusters = [...html.matchAll(/class="flavor-cluster ([^"]+)"[^>]*><span class="flavor-cluster-label">([^<]+)</g)];
     expect(clusters.map((m) => [m[1], m[2]])).toEqual([
@@ -336,7 +336,7 @@ describe("Flavor Wheel terms", () => {
 
 describe("opened detail's large Flavor Wheel", () => {
   const library = (bottleList: Bottle[], pick: Bottle | null = null) => (
-    <Library bottles={bottleList} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={pick} onPick={() => {}} owner={false} />
+    <Library bottles={bottleList} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={pick} onPick={() => {}} owner={false} />
   );
 
   it("shows the wheel to the right of the Characteristics, and no Families chips", () => {
@@ -380,7 +380,7 @@ describe("opened detail's large Flavor Wheel", () => {
 
 describe("Wheel picture on a collapsed list row", () => {
   const library = (bottleList: Bottle[], wheelList: WheelFamily[] = wheel) => (
-    <Library bottles={bottleList} wheel={wheelList} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+    <Library bottles={bottleList} wheel={wheelList} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
   );
   const pictures = (html: string) => html.match(/aria-label="Flavor Wheel"/g) ?? [];
 
@@ -419,7 +419,7 @@ describe("Wheel picture on a grid card", () => {
   };
   const pictures = (html: string) => html.match(/aria-label="Flavor Wheel"/g) ?? [];
   const library = (bottleList: Bottle[]) => (
-    <Library bottles={bottleList} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+    <Library bottles={bottleList} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
   );
 
   it("shows the wheel where the Family dots were, and no Family dots", () => {

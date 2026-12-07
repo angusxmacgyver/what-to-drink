@@ -160,58 +160,21 @@ describe("one visit: the Library filters", () => {
     expect(libraryCountsText()).toBe("5 expressions · 5 bottles");
   });
 
-  it("Match exactly requires every Library choice, stays out of Undo last and off the page, and resets on reload", async () => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn().mockImplementation((query: string) => ({
-        matches: query.includes("prefers-reduced-motion"),
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      })),
-    );
+  it("has no Match exactly switch, so choices within a category are always alternatives", async () => {
     const user = userEvent.setup();
-    const mounted = render(<App />);
+    render(<App />);
 
     await goLibrary(user);
     await openFilters(user);
-    const exactly = () => filterDrawer().getByRole("checkbox", { name: "Match exactly" });
-    expect(exactly()).not.toBeChecked();
-    await user.click(exactly());
-    expect(exactly()).toBeChecked();
-    expect(filterDrawer().getByRole("button", { name: "Undo last" })).toBeDisabled();
+    expect(filterDrawer().queryByRole("checkbox", { name: "Match exactly" })).toBeNull();
 
     await pickFlavorFamily(user, "Smoke");
-    await pickFlavorFamily(user, "Sweet");
-    expect(libraryCountsText()).toBe("1 expressions · 1 bottles");
-    await user.click(exactly());
-    await user.click(exactly());
-
-    await user.click(filterDrawer().getByRole("button", { name: "Undo last" }));
     expect(libraryCountsText()).toBe("4 expressions · 4 bottles");
-    expect(exactly()).toBeChecked();
-
-    await user.click(filterDrawer().getByRole("button", { name: /^Open/, pressed: false }));
-    await user.click(filterDrawer().getByRole("button", { name: /^Closed/, pressed: false }));
-    expect(libraryCountsText()).toBe("0 expressions · 0 bottles");
-    await user.click(filterDrawer().getByRole("button", { name: "Undo last" }));
-    expect(libraryCountsText()).toBe("3 expressions · 3 bottles");
-
-    await closeFilters(user);
-    expect(libraryPanel().queryByText(/Match exactly/)).toBeNull();
-
-    await user.click(topNav().getByRole("button", { name: "Graveyard" }));
-    await goLibrary(user);
-    await openFilters(user);
-    expect(exactly()).toBeChecked();
-
-    mounted.unmount();
-    render(<App />);
-    await goLibrary(user);
-    await openFilters(user);
-    expect(exactly()).not.toBeChecked();
+    await pickFlavorFamily(user, "Sweet");
+    expect(libraryCountsText()).toBe("5 expressions · 5 bottles");
   });
 
-  it("counts each Library drawer option, dropping as filters are added and following Match exactly", async () => {
+  it("counts each Library drawer option, dropping as filters are added", async () => {
     const user = userEvent.setup();
     render(<App />);
     const count = (name: string) =>
@@ -229,11 +192,6 @@ describe("one visit: the Library filters", () => {
     expect(libraryCountsText()).toBe("3 expressions · 3 bottles");
     expect(count("Sweet")).toBe("2");
     expect(count("Closed")).toBe("1");
-
-    await user.click(filterDrawer().getByRole("checkbox", { name: "Match exactly" }));
-    expect(count("Sweet")).toBe("1");
-    expect(count("Open")).toBe("2");
-    expect(count("Smoke")).toBe("3");
   });
 
   it("says when nothing matches, flags the most constraining filter, and offers Undo last on the Library page", async () => {
@@ -250,7 +208,6 @@ describe("one visit: the Library filters", () => {
 
     await goLibrary(user);
     await openFilters(user);
-    await user.click(filterDrawer().getByRole("checkbox", { name: "Match exactly" }));
     await user.click(filterDrawer().getByRole("button", { name: /^Closed/ }));
     await pickFlavorFamily(user, "Sweet");
     expect(filterDrawer().getByRole("button", { name: "Remove Closed" })).toHaveTextContent("Most constraining");
@@ -574,7 +531,6 @@ describe("Pick from the Library drawer", () => {
 
       await openFilters(user);
       await pickFlavorFamily(user, "Smoke");
-      await user.click(filterDrawer().getByRole("checkbox", { name: "Match exactly" }));
       await user.click(filterDrawer().getByRole("checkbox", { name: "I feel fancy" }));
       await user.click(filterDrawer().getByRole("button", { name: "Pick from 3" }));
 
@@ -583,12 +539,16 @@ describe("Pick from the Library drawer", () => {
       expect(pool.bottles.map((b: { id: string }) => b.id)).toEqual(["house-smoke", "house-both", "house-closed"]);
       const visit = JSON.parse(sessionStorage.getItem("what-to-drink-fancy-visit")!);
       expect(visit.filters.families).toEqual(["Smoke"]);
-      expect(visit.exact).toBe(true);
+      expect(visit).not.toHaveProperty("exact");
       expect(libraryPanel().queryByText(/^Your dram · Bottle is at:/)).toBeNull();
     });
 
     function returnFromWheel(landedId: string | null) {
-      stageFancyVisit({ filters: { ...emptyFilters(), place: "apartment", families: ["Smoke"] }, exact: true, favorLastThird: false });
+      // Staged as an older build did, with the retired Match exactly switch on.
+      sessionStorage.setItem(
+        "what-to-drink-fancy-visit",
+        JSON.stringify({ version: 1, filters: { ...emptyFilters(), place: "apartment", families: ["Smoke"] }, exact: true, favorLastThird: false }),
+      );
       if (landedId) sessionStorage.setItem("what-to-drink-fancy-result", JSON.stringify({ version: 1, bottleId: landedId }));
     }
 
@@ -602,7 +562,7 @@ describe("Pick from the Library drawer", () => {
       expect(libraryPanel().getByRole("button", { name: "Remove Smoke" })).toBeTruthy();
       await openFilters(user);
       expect(filterDrawer().getByRole("button", { name: /^Apartment/, pressed: true })).toBeTruthy();
-      expect(filterDrawer().getByRole("checkbox", { name: "Match exactly" })).toBeChecked();
+      expect(filterDrawer().queryByRole("checkbox", { name: "Match exactly" })).toBeNull();
     });
 
     it("leads a landed closed bottle to the opened bottle of the same expression", async () => {
@@ -617,7 +577,7 @@ describe("Pick from the Library drawer", () => {
           ],
         }),
       );
-      stageFancyVisit({ filters: { ...emptyFilters(), search: "Pair" }, exact: false, favorLastThird: false });
+      stageFancyVisit({ filters: { ...emptyFilters(), search: "Pair" }, favorLastThird: false });
       sessionStorage.setItem("what-to-drink-fancy-result", JSON.stringify({ version: 1, bottleId: "pair-closed" }));
       render(<App />);
 

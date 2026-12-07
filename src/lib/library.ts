@@ -105,18 +105,12 @@ export function groupDistilleries(rows: LibraryRow[]): DistilleryGroup[] {
   return groups;
 }
 
-function matchesTags(selected: string[], tags: string[], exact: boolean): boolean {
-  if (selected.length === 0) return true;
-  if (exact) return selected.every((tag) => tags.includes(tag));
-  return selected.some((tag) => tags.includes(tag));
+function inList(selected: string[], value: string): boolean {
+  return selected.length === 0 || selected.includes(value);
 }
 
-function inList(selected: string[], value: string, exact = false): boolean {
-  return matchesTags(selected, [value], exact);
-}
-
-export function matchesStatus(bottle: Bottle, statuses: string[], exact = false): boolean {
-  return inList(statuses, bottle.status, exact);
+export function matchesStatus(bottle: Bottle, statuses: string[]): boolean {
+  return inList(statuses, bottle.status);
 }
 
 function matchesAge(bottle: Bottle, filters: FilterState): boolean {
@@ -125,14 +119,14 @@ function matchesAge(bottle: Bottle, filters: FilterState): boolean {
   return matchesAgeRange(bottle.age, from, to, filters.includeNas);
 }
 
-export function matchesFilters(bottle: Bottle, filters: FilterState, exact = false): boolean {
+export function matchesFilters(bottle: Bottle, filters: FilterState): boolean {
   if (filters.place === "apartment" && !bottle.atApartment) return false;
   if (filters.place === "house" && bottle.atApartment) return false;
-  if (!matchesStatus(bottle, filters.statuses, exact)) return false;
+  if (!matchesStatus(bottle, filters.statuses)) return false;
   if (filters.lastThird && !bottle.lastThird) return false;
-  if (!inList(filters.distilleries, bottle.distillery, exact)) return false;
-  if (!inList(filters.themes, bottle.theme, exact)) return false;
-  if (!inList(filters.regions, bottle.region, exact)) return false;
+  if (!inList(filters.distilleries, bottle.distillery)) return false;
+  if (!inList(filters.themes, bottle.theme)) return false;
+  if (!inList(filters.regions, bottle.region)) return false;
   if (!matchesAge(bottle, filters)) return false;
 
   if (filters.abvMin || filters.abvMax) {
@@ -141,9 +135,9 @@ export function matchesFilters(bottle: Bottle, filters: FilterState, exact = fal
     if (!matchesAbvRange(bottle.abv, from, to)) return false;
   }
 
-  if (!matchesWheelTerms(filters.families, bottle.wheelFamilies, exact)) return false;
-  if (!matchesWheelTerms(filters.subs, bottle.wheelSubgroups, exact)) return false;
-  if (!matchesWheelTerms(filters.descriptors ?? [], bottle.wheelDescriptors, exact)) return false;
+  if (!matchesWheelTerms(filters.families, bottle.wheelFamilies)) return false;
+  if (!matchesWheelTerms(filters.subs, bottle.wheelSubgroups)) return false;
+  if (!matchesWheelTerms(filters.descriptors ?? [], bottle.wheelDescriptors)) return false;
 
   if (filters.search.trim()) {
     const q = filters.search.trim().toLowerCase();
@@ -209,22 +203,20 @@ function valuesForFacet(bottle: Bottle, facet: CountFacet): string[] {
 
 /**
  * How many of the given bottles would show each option if that option were the facet's only pick.
- * Under Match exactly an option joins the current picks instead, except Place, which holds one value.
  */
 export function optionCounts(
   candidates: Bottle[],
   filters: FilterState,
   facet: CountFacet,
   options: readonly string[],
-  exact = false,
 ): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const option of options) counts[option] = 0;
   const wanted = new Set(options);
   const wheelFacet = facet === "family" || facet === "sub" || facet === "descriptor";
-  const narrowed = exact && facet !== "place" ? filters : withoutFacet(filters, facet);
+  const narrowed = withoutFacet(filters, facet);
   for (const bottle of candidates) {
-    if (!matchesFilters(bottle, narrowed, exact)) continue;
+    if (!matchesFilters(bottle, narrowed)) continue;
     for (const value of valuesForFacet(bottle, facet)) {
       const option = wheelFacet ? optionSpelling(options, value) : wanted.has(value) ? value : undefined;
       if (option !== undefined) counts[option] += 1;

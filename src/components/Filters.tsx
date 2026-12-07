@@ -12,7 +12,6 @@ type Props = {
   wheel: WheelFamily[];
   filters: FilterState;
   onChange: (next: FilterState) => void;
-  exact: boolean;
   showGeo?: boolean;
   showSearch?: boolean;
   showStatus?: boolean;
@@ -27,7 +26,6 @@ export function Filters({
   wheel,
   filters,
   onChange,
-  exact,
   showGeo = false,
   showSearch = true,
   showStatus = false,
@@ -47,10 +45,10 @@ export function Filters({
   const set = (patch: Partial<FilterState>) => onChange({ ...filters, ...patch });
   const colorFor = (level: WheelLevel) => (term: string) => wheelTermClass(wheel, level, term);
 
-  const counts = (facet: CountFacet, options: string[]) => optionCounts(bottles, filters, facet, options, exact);
+  const counts = (facet: CountFacet, options: string[]) => optionCounts(bottles, filters, facet, options);
   const placeCounts = counts("place", ["house", "apartment"]);
 
-  const others = (axis: "age" | "abv") => bottles.filter((b) => matchesFilters(b, withoutRange(filters, axis), exact));
+  const others = (axis: "age" | "abv") => bottles.filter((b) => matchesFilters(b, withoutRange(filters, axis)));
   const ageSource = others("age");
   const ages = ageSource.map((b) => b.age).filter((a): a is number => typeof a === "number");
   const abvs = abvHistogramValues(others("abv").map((b) => b.abv));

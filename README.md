@@ -55,6 +55,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **7 Dec 2026:** The Library drawer drops its Match exactly switch, so choices within one Library filter category are always alternatives and categories still combine; a fancy round-trip staged with Match exactly on is restored with the switch ignored. ([#85](https://github.com/angusxmacgyver/what-to-drink/issues/85))
 - **6 Dec 2026:** The Library drawer drops its Country filter and keeps Region, which already names the country; a bottle still shows its Country on the card and in its detail, and a Country pick from a fancy round-trip in progress is ignored. ([#54](https://github.com/angusxmacgyver/what-to-drink/issues/54))
 - **6 Dec 2026:** Flavor Families and Sub-Characteristics leave the app, so bottles carry only their Families, Subgroups, and Descriptors from the Flavor Wheel; an older bottles.json still loads and its old fields are dropped, the Analytics peat donut and headline count the Peaty Family, and the fancy wheel shows a bottle's Families. ([#62](https://github.com/angusxmacgyver/what-to-drink/issues/62))
 - **2 Dec 2026:** The Analytics flavor radar draws its Family spokes in the Wheel picture's order, clockwise from the top, with a Family the picture does not name last, so each Family sits where it does on the Wheel picture. ([#72](https://github.com/angusxmacgyver/what-to-drink/issues/72))

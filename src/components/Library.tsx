@@ -29,8 +29,6 @@ type Props = {
   onFilters: (next: FilterState) => void;
   onUndo: () => void;
   canUndo: boolean;
-  exact: boolean;
-  onExact: (next: boolean) => void;
   favorLastThird: boolean;
   onFavorLastThird: (next: boolean) => void;
   pick: Bottle | null;
@@ -309,8 +307,6 @@ export function Library({
   onFilters,
   onUndo,
   canUndo,
-  exact,
-  onExact,
   favorLastThird,
   onFavorLastThird,
   pick,
@@ -326,7 +322,7 @@ export function Library({
   const [layout, setLayout] = useState<LibraryLayout>(() => loadLibraryLayout());
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersButton = useRef<HTMLButtonElement>(null);
-  const showing = (next: FilterState) => bottles.filter((b) => matchesFilters(b, next, exact));
+  const showing = (next: FilterState) => bottles.filter((b) => matchesFilters(b, next));
   const filtered = showing(filters);
   const rows = groupLibrary(filtered);
   const groups = groupDistilleries(rows);
@@ -370,7 +366,7 @@ export function Library({
   const makePick = () => {
     if (fancyArmed) {
       stageFancyPool(pool, favorLastThird);
-      stageFancyVisit({ filters, exact, favorLastThird });
+      stageFancyVisit({ filters, favorLastThird });
       flushSync(() => setFancyArmed(false));
       window.location.assign(FANCY_PICKER_URL);
       return;
@@ -535,11 +531,7 @@ export function Library({
             filtersButton.current?.focus();
           }}
         >
-          <label className="fancy-mode">
-            <input type="checkbox" checked={exact} onChange={(event) => onExact(event.currentTarget.checked)} />
-            <span>Match exactly</span>
-          </label>
-          <Filters bottles={bottles} wheel={wheel} filters={filters} onChange={onFilters} exact={exact} showStatus showGeo />
+          <Filters bottles={bottles} wheel={wheel} filters={filters} onChange={onFilters} showStatus showGeo />
         </FilterDrawer>
       ) : null}
     </section>

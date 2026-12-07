@@ -8,10 +8,9 @@ export type PlacedTerm = { label: string; family: string | null; color: string }
 export const sameTerm = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** A picked wheel term matches a bottle term ignoring letter case and surrounding spaces. */
-export function matchesWheelTerms(selected: string[], tags: string[], exact: boolean): boolean {
+export function matchesWheelTerms(selected: string[], tags: string[]): boolean {
   if (selected.length === 0) return true;
-  const has = (term: string) => tags.some((tag) => sameTerm(tag, term));
-  return exact ? selected.every(has) : selected.some(has);
+  return selected.some((term) => tags.some((tag) => sameTerm(tag, term)));
 }
 
 /** The option list's spelling for a bottle term, when they are the same term. */

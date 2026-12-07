@@ -66,11 +66,6 @@ describe("matchesStatus", () => {
     expect(matchesStatus(bottle({ status: "Closed" }), ["Open"])).toBe(false);
     expect(matchesStatus(bottle({ status: "Closed" }), ["Open", "Closed"])).toBe(true);
   });
-
-  it("matches nothing for two statuses under Match exactly", () => {
-    expect(matchesStatus(bottle({ status: "Open" }), ["Open", "Closed"], true)).toBe(false);
-    expect(matchesStatus(bottle({ status: "Open" }), ["Open"], true)).toBe(true);
-  });
 });
 
 describe("matchesFilters place", () => {
@@ -215,45 +210,30 @@ describe("matchesFilters last third", () => {
   it("combines with another filter, so Islay plus Last third is last-third Islay bottles", () => {
     const filters = { ...emptyFilters(), regions: ["Islay"], lastThird: true };
     expect(all.filter((b) => matchesFilters(b, filters))).toEqual([islayLow]);
-    expect(all.filter((b) => matchesFilters(b, filters, true))).toEqual([islayLow]);
   });
 
   it("narrows a picked status instead of standing in for one", () => {
     const closed = bottle({ status: "Closed" });
     const open = { ...emptyFilters(), statuses: ["Open"], lastThird: true };
     expect([...all, closed].filter((b) => matchesFilters(b, open))).toEqual([islayLow, speysideLow]);
-    expect([...all, closed].filter((b) => matchesFilters(b, open, true))).toEqual([islayLow, speysideLow]);
     expect([...all, closed].filter((b) => matchesFilters(b, { ...open, statuses: ["Closed"] }))).toEqual([]);
   });
 });
 
-describe("matchesFilters exact", () => {
+describe("matchesFilters alternatives", () => {
   const smoky = bottle({ distillery: "Ardbeg", abv: 55, wheelFamilies: ["Smoke"] });
   const fruity = bottle({ distillery: "Ardbeg", abv: 55, wheelFamilies: ["Fruit (Fresh)"] });
   const both = bottle({ distillery: "Ardbeg", abv: 46, wheelFamilies: ["Smoke", "Fruit (Fresh)"] });
   const other = bottle({ distillery: "Lagavulin", abv: 55, wheelFamilies: ["Smoke"] });
 
-  it("treats choices within a category as alternatives when off", () => {
+  it("treats choices within a category as alternatives", () => {
     const filters = { ...emptyFilters(), families: ["Smoke", "Fruit (Fresh)"], distilleries: ["Ardbeg", "Lagavulin"] };
-    expect([smoky, fruity, both, other].filter((b) => matchesFilters(b, filters, false))).toEqual([
+    expect([smoky, fruity, both, other].filter((b) => matchesFilters(b, filters))).toEqual([
       smoky,
       fruity,
       both,
       other,
     ]);
-  });
-
-  it("requires every selected choice when on", () => {
-    const families = { ...emptyFilters(), families: ["Smoke", "Fruit (Fresh)"] };
-    expect([smoky, fruity, both, other].filter((b) => matchesFilters(b, families, true))).toEqual([both]);
-
-    const combined = { ...emptyFilters(), distilleries: ["Ardbeg"], families: ["Smoke"], abvMin: "48" };
-    expect([smoky, fruity, both, other].filter((b) => matchesFilters(b, combined, true))).toEqual([smoky]);
-  });
-
-  it("matches nothing for two choices in a one-value category when on", () => {
-    const filters = { ...emptyFilters(), distilleries: ["Ardbeg", "Lagavulin"] };
-    expect([smoky, other].filter((b) => matchesFilters(b, filters, true))).toEqual([]);
   });
 });
 
@@ -289,40 +269,22 @@ describe("optionCounts", () => {
     ).toEqual({ Islay: 4, Speyside: 0 });
   });
 
-  it("counts Descriptors from the bottles, and under Match exactly counts what adding one would leave", () => {
+  it("counts Descriptors from the bottles", () => {
     const orange = bottle({ wheelDescriptors: ["orange"] });
     const both = bottle({ wheelDescriptors: ["orange", "iodine"] });
     const iodine = bottle({ wheelDescriptors: ["iodine"] });
     const picked = { ...emptyFilters(), descriptors: ["orange"] };
     const all = [orange, both, iodine];
-    expect(optionCounts(all, picked, "descriptor", ["orange", "iodine"], false)).toEqual({ orange: 2, iodine: 2 });
-    expect(optionCounts(all, picked, "descriptor", ["orange", "iodine"], true)).toEqual({ orange: 2, iodine: 1 });
+    expect(optionCounts(all, picked, "descriptor", ["orange", "iodine"])).toEqual({ orange: 2, iodine: 2 });
     expect(optionCounts([bottle({ wheelFamilies: ["peaty"] })], emptyFilters(), "family", ["Peaty"])).toEqual({ Peaty: 1 });
-  });
-
-  it("counts what adding an option would leave under Match exactly", () => {
-    const smoky = bottle({ distillery: "Ardbeg", region: "Islay", wheelFamilies: ["Smoke"] });
-    const both = bottle({ distillery: "Ardbeg", region: "Islay", wheelFamilies: ["Smoke", "Sweet"] });
-    const sweet = bottle({ distillery: "Glenfiddich", region: "Speyside", wheelFamilies: ["Sweet"] });
-    const all = [smoky, both, sweet];
-    const smoke = { ...emptyFilters(), families: ["Smoke"] };
-    expect(optionCounts(all, smoke, "family", ["Smoke", "Sweet"], true)).toEqual({ Smoke: 2, Sweet: 1 });
-    expect(optionCounts(all, smoke, "family", ["Smoke", "Sweet"], false)).toEqual({ Smoke: 2, Sweet: 2 });
-
-    const twoDistilleries = { ...emptyFilters(), distilleries: ["Ardbeg", "Glenfiddich"] };
-    expect(optionCounts(all, twoDistilleries, "distillery", ["Ardbeg", "Glenfiddich"], true)).toEqual({
-      Ardbeg: 0,
-      Glenfiddich: 0,
-    });
-    expect(optionCounts(all, twoDistilleries, "region", ["Islay", "Speyside"], true)).toEqual({ Islay: 0, Speyside: 0 });
   });
 
   it("counts within the chosen Place, and counts each Place as a replacement", () => {
     const house = bottle({ region: "Islay" });
     const apartment = bottle({ region: "Islay", atApartment: true });
     const atHouse = { ...emptyFilters(), place: "house" as const };
-    expect(optionCounts([house, apartment], atHouse, "region", ["Islay"], false)).toEqual({ Islay: 1 });
-    expect(optionCounts([house, apartment], atHouse, "place", ["house", "apartment"], true)).toEqual({
+    expect(optionCounts([house, apartment], atHouse, "region", ["Islay"])).toEqual({ Islay: 1 });
+    expect(optionCounts([house, apartment], atHouse, "place", ["house", "apartment"])).toEqual({
       house: 1,
       apartment: 1,
     });
@@ -331,12 +293,8 @@ describe("optionCounts", () => {
   it("counts the last-third bottles the other filters leave, whether or not Last third is on", () => {
     const { all } = lastThirdCellar();
     const islay = { ...emptyFilters(), regions: ["Islay"] };
-    for (const exact of [false, true]) {
-      expect(optionCounts(all, islay, "lastThird", ["Last third"], exact)).toEqual({ "Last third": 1 });
-      expect(optionCounts(all, { ...islay, lastThird: true }, "lastThird", ["Last third"], exact)).toEqual({
-        "Last third": 1,
-      });
-    }
+    expect(optionCounts(all, islay, "lastThird", ["Last third"])).toEqual({ "Last third": 1 });
+    expect(optionCounts(all, { ...islay, lastThird: true }, "lastThird", ["Last third"])).toEqual({ "Last third": 1 });
     expect(optionCounts(all, emptyFilters(), "lastThird", ["Last third"])).toEqual({ "Last third": 2 });
   });
 
@@ -344,8 +302,7 @@ describe("optionCounts", () => {
     const open = bottle({ status: "Open" });
     const closed = bottle({ status: "Closed" });
     const onlyOpen = { ...emptyFilters(), statuses: ["Open"] };
-    expect(optionCounts([open, closed], onlyOpen, "status", ["Open", "Closed"], false)).toEqual({ Open: 1, Closed: 1 });
-    expect(optionCounts([open, closed], onlyOpen, "status", ["Open", "Closed"], true)).toEqual({ Open: 1, Closed: 0 });
+    expect(optionCounts([open, closed], onlyOpen, "status", ["Open", "Closed"])).toEqual({ Open: 1, Closed: 1 });
   });
 });
 
@@ -390,13 +347,11 @@ describe("matchesFilters wheel", () => {
   });
   const all = [fruity, peaty, both];
 
-  it("matches a Family, Subgroup, or Descriptor as alternatives, and every one of them when Match exactly is on", () => {
+  it("matches a Family, Subgroup, or Descriptor as alternatives", () => {
     const families = { ...emptyFilters(), families: ["Fruity", "Peaty"] };
     expect(all.filter((b) => matchesFilters(b, families))).toEqual(all);
-    expect(all.filter((b) => matchesFilters(b, families, true))).toEqual([both]);
     expect(all.filter((b) => matchesFilters(b, { ...emptyFilters(), subs: ["Citric"] }))).toEqual([fruity, both]);
     expect(all.filter((b) => matchesFilters(b, { ...emptyFilters(), descriptors: ["iodine"] }))).toEqual([peaty, both]);
-    expect(all.filter((b) => matchesFilters(b, { ...emptyFilters(), descriptors: ["orange", "iodine"] }, true))).toEqual([both]);
     expect(matchesFilters(bottle({ wheelFamilies: ["peaty"] }), { ...emptyFilters(), families: ["Peaty"] })).toBe(true);
   });
 

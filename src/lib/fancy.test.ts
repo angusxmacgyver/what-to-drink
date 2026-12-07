@@ -52,7 +52,6 @@ describe("the fancy round trip", () => {
 
   const visit = {
     filters: { ...emptyFilters(), place: "apartment" as const, families: ["Smoke"] },
-    exact: true,
     favorLastThird: true,
   };
 
@@ -71,7 +70,7 @@ describe("the fancy round trip", () => {
   });
 
   it("reads a visit staged without Favor last third as having it off", () => {
-    stored.set("what-to-drink-fancy-visit", JSON.stringify({ version: 1, filters: visit.filters, exact: true }));
+    stored.set("what-to-drink-fancy-visit", JSON.stringify({ version: 1, filters: visit.filters }));
 
     expect(consumeFancyReturn()?.visit.favorLastThird).toBe(false);
   });
@@ -79,10 +78,25 @@ describe("the fancy round trip", () => {
   it("restores a visit staged with a Country filter, ignoring the retired field", () => {
     stored.set(
       "what-to-drink-fancy-visit",
-      JSON.stringify({ version: 1, filters: { ...visit.filters, countries: ["Scotland"] }, exact: true, favorLastThird: true }),
+      JSON.stringify({ version: 1, filters: { ...visit.filters, countries: ["Scotland"] }, favorLastThird: true }),
     );
 
     expect(consumeFancyReturn()).toEqual({ visit, bottleId: null });
+  });
+
+  it("restores a visit staged with Match exactly, ignoring the retired switch", () => {
+    stored.set(
+      "what-to-drink-fancy-visit",
+      JSON.stringify({ version: 1, filters: visit.filters, exact: true, favorLastThird: true }),
+    );
+
+    expect(consumeFancyReturn()).toEqual({ visit, bottleId: null });
+  });
+
+  it("stages a visit without the retired Match exactly switch", () => {
+    stageFancyVisit(visit);
+
+    expect(JSON.parse(stored.get("what-to-drink-fancy-visit")!)).toEqual({ version: 1, ...visit });
   });
 
   it("ignores a result that no staged visit asked for, and discards it", () => {
