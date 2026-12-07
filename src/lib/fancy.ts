@@ -38,8 +38,7 @@ export function consumeFancyReturn(): { visit: FancyVisit; bottleId: string | nu
     if (visit?.version !== 1 || typeof visit.filters !== "object") return null;
     const result = rawResult ? JSON.parse(rawResult) : null;
     const bottleId = result?.version === 1 && typeof result.bottleId === "string" ? result.bottleId : null;
-    // A visit staged before Country left the filters (#54) may still carry it. One staged before Match exactly
-    // left (#85) carries an `exact` flag, which is never read.
+    // Retired fields in an older staged visit (`countries`, `exact`) are dropped.
     const { countries: _retired, ...filters } = visit.filters;
     return {
       visit: {

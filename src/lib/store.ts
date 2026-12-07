@@ -40,7 +40,7 @@ export function saveTheme(theme: Theme): void {
   localStorage.setItem(THEME_KEY, theme);
 }
 
-/** Flavor Families and Sub-Characteristics were removed in favor of the Flavor Wheel (#62). */
+/** A bottle as an older catalog saved it, with fields the app no longer reads. */
 type OlderBottle = Bottle & { flavorFamilies?: unknown; subCharacteristics?: unknown };
 
 const readBottle = ({ flavorFamilies: _f, subCharacteristics: _s, ...bottle }: OlderBottle): Bottle => ({
