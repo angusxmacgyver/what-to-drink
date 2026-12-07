@@ -1,19 +1,19 @@
 import { pct } from "../lib/analytics";
 
 type Props = {
-  smoke: number;
-  noSmoke: number;
+  peaty: number;
+  notPeaty: number;
   untagged: number;
   takeaway: string;
 };
 
 const RADIUS = 15.9155;
 
-export function SmokeDonut({ smoke, noSmoke, untagged, takeaway }: Props) {
-  const total = smoke + noSmoke + untagged || 1;
+export function PeatDonut({ peaty, notPeaty, untagged, takeaway }: Props) {
+  const total = peaty + notPeaty + untagged || 1;
   const segments = [
-    { key: "smoke", label: "Smoke", count: smoke },
-    { key: "no-smoke", label: "No smoke", count: noSmoke },
+    { key: "peaty", label: "Peaty", count: peaty },
+    { key: "not-peaty", label: "Not peaty", count: notPeaty },
     { key: "untagged", label: "Untagged", count: untagged },
   ];
   let offset = 0;
@@ -41,10 +41,10 @@ export function SmokeDonut({ smoke, noSmoke, untagged, takeaway }: Props) {
             return circle;
           })}
           <text x="21" y="21" className="donut-value">
-            {pct(smoke / total)}
+            {pct(peaty / total)}
           </text>
           <text x="21" y="26.5" className="donut-caption">
-            smoke
+            peaty
           </text>
         </svg>
         <ul className="legend">

@@ -9,8 +9,6 @@ import {
   matchesStatus,
   optionCounts,
   originLabel,
-  subOwnerFamily,
-  subsForFamilies,
   withoutRange,
 } from "./library";
 
@@ -31,8 +29,6 @@ function bottle(overrides: Partial<Bottle> = {}): Bottle {
     location: "",
     region: "Islay",
     theme: "",
-    flavorFamilies: [],
-    subCharacteristics: [],
     wheelFamilies: [],
     wheelSubgroups: [],
     wheelDescriptors: [],
@@ -48,66 +44,6 @@ function bottle(overrides: Partial<Bottle> = {}): Bottle {
     ...overrides,
   };
 }
-
-describe("subsForFamilies", () => {
-  const bottles = [
-    bottle({ flavorFamilies: ["Peaty", "Fruity"], subCharacteristics: ["Smoke", "Apple"] }),
-    bottle({ flavorFamilies: ["Peaty"], subCharacteristics: ["Tar", "Smoke"] }),
-    bottle({ flavorFamilies: ["Fruity"], subCharacteristics: ["Pear", ""] }),
-  ];
-
-  it("returns nothing when no family is picked", () => {
-    expect(subsForFamilies(bottles, [])).toEqual([]);
-  });
-
-  it("lists sorted, unique subs from bottles with the family", () => {
-    expect(subsForFamilies(bottles, ["Peaty"])).toEqual(["Apple", "Smoke", "Tar"]);
-  });
-
-  it("requires every picked family on the bottle", () => {
-    expect(subsForFamilies(bottles, ["Peaty", "Fruity"])).toEqual(["Apple", "Smoke"]);
-  });
-
-  it("drops blank subs", () => {
-    expect(subsForFamilies(bottles, ["Fruity"])).toEqual(["Apple", "Pear", "Smoke"]);
-  });
-
-  it("narrows to subs owned by the picked family, even if the bottle has other tagged subs", () => {
-    const owned = [
-      bottle({
-        flavorFamilies: ["Wood", "Sweet"],
-        subCharacteristics: ["Toasted & Charred Oak", "Honey"],
-      }),
-    ];
-    expect(subsForFamilies(owned, ["Wood"])).toEqual(["Toasted & Charred Oak"]);
-  });
-
-  it("includes subs owned by any of several picked families", () => {
-    const owned = [
-      bottle({
-        flavorFamilies: ["Wood", "Smoke", "Sweet"],
-        subCharacteristics: ["Toasted & Charred Oak", "Woodsmoke & Campfire", "Honey"],
-      }),
-    ];
-    expect(subsForFamilies(owned, ["Wood", "Smoke"])).toEqual(["Toasted & Charred Oak", "Woodsmoke & Campfire"]);
-  });
-
-  it("keeps a sub with no curated owner visible regardless of which family is picked", () => {
-    const uncurated = [bottle({ flavorFamilies: ["Wood"], subCharacteristics: ["Brand New Tag"] })];
-    expect(subsForFamilies(uncurated, ["Wood"])).toEqual(["Brand New Tag"]);
-  });
-});
-
-describe("subOwnerFamily", () => {
-  it("returns the curated family for a known sub-characteristic", () => {
-    expect(subOwnerFamily("Woodsmoke & Campfire")).toBe("Smoke");
-    expect(subOwnerFamily("Honey")).toBe("Sweet");
-  });
-
-  it("returns undefined for an uncurated sub-characteristic", () => {
-    expect(subOwnerFamily("Brand New Tag")).toBeUndefined();
-  });
-});
 
 describe("distilleryCounts", () => {
   it("counts physical bottles per distillery", () => {

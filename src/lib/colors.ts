@@ -1,22 +1,5 @@
 import type { WheelFamily } from "../types";
-import { subOwnerFamily } from "./library";
 import { placeTerm, type WheelLevel } from "./wheel";
-
-const FAMILY_CLASSES: Record<string, string> = {
-  Coastal: "family-coastal",
-  "Fruit (Dried & Cooked)": "family-fruit-dried",
-  "Fruit (Fresh)": "family-fruit-fresh",
-  "Green, Herbal & Floral": "family-herbal",
-  "Nutty & Cereal": "family-nutty",
-  "Roasted & Rancio": "family-roasted",
-  "Savoury & Umami": "family-savoury",
-  Smoke: "family-smoke",
-  Spice: "family-spice",
-  Sweet: "family-sweet",
-  Wood: "family-wood",
-};
-
-const FALLBACK_CLASS = "family-other";
 
 const SMWS_THEME_CLASSES: Record<string, string> = {
   "Young & Spritely": "smws-theme-young-spritely",
@@ -41,10 +24,6 @@ const SMWS_THEME_CLASSES: Record<string, string> = {
   "Smoky & Fruity": "smws-theme-smoky-fruity",
 };
 
-export function familyClass(family: string): string {
-  return FAMILY_CLASSES[family] ?? FALLBACK_CLASS;
-}
-
 const WHEEL_COLORS = new Set(["yellow", "orange", "violet", "green", "blue", "grey", "brown", "red"]);
 
 export function wheelTermClass(wheel: WheelFamily[], level: WheelLevel, term: string): string {
@@ -58,10 +37,6 @@ export function wheelColorClass(colorName: string): string {
 
 export function isWheelColor(colorName: string): boolean {
   return wheelColorClass(colorName) !== "wheel-neutral";
-}
-
-export function subFamilyClass(sub: string, selectedFamily?: string): string {
-  return familyClass(selectedFamily || subOwnerFamily(sub) || "");
 }
 
 const SMWS_THEME_ORDER = [
@@ -87,20 +62,6 @@ const SMWS_THEME_ORDER = [
   "Heavily Peated",
 ];
 
-const FAMILY_ORDER = [
-  "Sweet",
-  "Fruit (Fresh)",
-  "Fruit (Dried & Cooked)",
-  "Spice",
-  "Wood",
-  "Nutty & Cereal",
-  "Roasted & Rancio",
-  "Green, Herbal & Floral",
-  "Coastal",
-  "Savoury & Umami",
-  "Smoke",
-];
-
 function byKnownOrder(order: readonly string[]): (a: string, b: string) => number {
   const index = new Map(order.map((name, position) => [name, position]));
   return (a, b) =>
@@ -108,7 +69,6 @@ function byKnownOrder(order: readonly string[]): (a: string, b: string) => numbe
 }
 
 export const compareSmwsThemes = byKnownOrder(SMWS_THEME_ORDER);
-export const compareFamilies = byKnownOrder(FAMILY_ORDER);
 
 export function splitBalancedRow<T>(items: T[], minSecond: number): [T[], T[]] {
   if (minSecond < 1 || items.length < minSecond * 2) return [items, []];

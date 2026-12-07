@@ -127,8 +127,8 @@ export function cellarSummary(catalog: Catalog) {
   const bottles = catalog.bottles;
   const total = bottles.length;
   const abvs = bottles.map((b) => b.abv).filter((a): a is number => a != null);
-  const smoke = bottles.filter((b) => b.flavorFamilies.includes("Smoke")).length;
-  const untagged = bottles.filter((b) => b.flavorFamilies.length === 0).length;
+  const peaty = bottles.filter((b) => b.wheelFamilies.some((f) => sameTerm(f, "Peaty"))).length;
+  const untagged = bottles.filter((b) => b.wheelFamilies.length === 0).length;
 
   const allRegions = tally(bottles.map((b) => parentRegion(b.region)));
   const regions = topN(allRegions, 8);
@@ -148,7 +148,7 @@ export function cellarSummary(catalog: Catalog) {
     closed: bottles.filter((b) => b.status === "Closed").length,
     graveyard: catalog.graveyard.length,
     medianAbv: median(abvs),
-    smokeShare: total ? smoke / total : 0,
+    peatyShare: total ? peaty / total : 0,
   };
 
   const [first, second] = producers;
@@ -166,7 +166,7 @@ export function cellarSummary(catalog: Catalog) {
         : "",
     ages: commonAge ? `Most common: ${commonAge.label} (${commonAge.count} bottles).` : "",
     abv: abvs.length ? `Median ${totals.medianAbv}%. ${pct(strong / abvs.length)} of bottles are 50% or stronger.` : "",
-    smoke: `${smoke} of ${total} bottles carry Smoke. ${untagged} have no flavor tags.`,
+    peat: `${peaty} of ${total} bottles carry the Peaty Family. ${untagged} ${untagged === 1 ? "has" : "have"} no Families.`,
     fingerprint: fingerprintTakeaway(spokes),
   };
 
@@ -177,7 +177,7 @@ export function cellarSummary(catalog: Catalog) {
     producers,
     ages,
     abvs: abvBuckets,
-    smoke: { smoke, noSmoke: total - smoke - untagged, untagged },
+    peat: { peaty, notPeaty: total - peaty - untagged, untagged },
     fingerprint: spokes,
     palate,
     takeaways,

@@ -17,7 +17,7 @@ const bottle = (overrides = {}) => ({
   age: 10,
   abv: 46,
   region: "Islay",
-  flavorFamilies: ["Smoke"],
+  wheelFamilies: ["Peaty"],
   ...overrides,
 });
 
@@ -114,7 +114,7 @@ describe("fancy picker data", () => {
     expect(info.theme).toBe("Peat smoke");
     expect(info.notes).toBe("Ash and lemon.");
     expect(info.about).toBe("A house bottle.");
-    expect(info.flavors).toEqual(["Smoky"]);
+    expect(info.flavors).toEqual(["Peaty"]);
     expect(info.location).toBe("Shelf A & B");
     expect(info.find).toBe(
       "Find it · <strong>Shelf A &amp; B</strong>&ensp;·&ensp;1 more sealed in reserve",
@@ -133,7 +133,7 @@ describe("fancy picker data", () => {
       region: "Islay, Scotland",
       country: "Scotland",
       atApartment: true,
-      flavorFamilies: ["Fruit (Fresh)", "Unlisted"],
+      wheelFamilies: ["Fruity", "Unlisted"],
       smws: { fullCode: "29.284", nameIntl: "29.284 — Lemon smoke", vintage: "2008", flavorProfile: "Young & Feisty" },
     });
     const entry = entryForBottle([sealed], sealed);
@@ -147,7 +147,7 @@ describe("fancy picker data", () => {
     expect(info.eyebrow).toBe("Tonight, from the Society");
     expect(info.meta).toEqual(["Islay", "No age statement", "57.1% ABV", "Distilled 2008"]);
     expect(info.theme).toBe("Young & Feisty");
-    expect(info.flavors).toEqual(["Fresh fruit", "Unlisted"]);
+    expect(info.flavors).toEqual(["Fruity", "Unlisted"]);
     expect(info.find).toBe(
       "Find it · <strong>Apartment</strong>&ensp;·&ensp;Sealed — tonight you crack it",
     );

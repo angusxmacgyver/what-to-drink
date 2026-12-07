@@ -40,7 +40,10 @@ export function saveTheme(theme: Theme): void {
   localStorage.setItem(THEME_KEY, theme);
 }
 
-const readBottle = (bottle: Bottle): Bottle => ({
+/** Flavor Families and Sub-Characteristics were removed in favor of the Flavor Wheel (#62). */
+type OlderBottle = Bottle & { flavorFamilies?: unknown; subCharacteristics?: unknown };
+
+const readBottle = ({ flavorFamilies: _f, subCharacteristics: _s, ...bottle }: OlderBottle): Bottle => ({
   ...bottle,
   wheelFamilies: stringList(bottle.wheelFamilies),
   wheelSubgroups: stringList(bottle.wheelSubgroups),

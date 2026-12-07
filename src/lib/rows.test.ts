@@ -19,8 +19,6 @@ function bottle(overrides: Partial<Bottle> = {}): Bottle {
     location: "",
     region: "Islay",
     theme: "",
-    flavorFamilies: [],
-    subCharacteristics: [],
     wheelFamilies: [],
     wheelSubgroups: [],
     wheelDescriptors: [],
@@ -53,7 +51,7 @@ describe("toRow", () => {
 
 describe("catalogJson", () => {
   it("splits Killed rows into the graveyard and round-trips every field", () => {
-    const live = bottle({ flavorFamilies: ["Smoke"], smws: null });
+    const live = bottle({ wheelFamilies: ["Peaty"], smws: null });
     const dead = bottle({ status: "Killed", dateEmptied: "2026-09-01" });
     const rows = [toRow(live, "t"), toRow(dead, "t")];
     const catalog = JSON.parse(catalogJson(rows, "2026-10-02T18:00:10.484Z"));

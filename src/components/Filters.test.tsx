@@ -17,8 +17,6 @@ function bottle(overrides: Partial<Bottle>): Bottle {
     location: "",
     region: "Islay",
     theme: "",
-    flavorFamilies: [],
-    subCharacteristics: [],
     wheelFamilies: [],
     wheelSubgroups: [],
     wheelDescriptors: [],

@@ -35,8 +35,6 @@ const blank = (): Bottle => ({
   location: "",
   region: "",
   theme: "",
-  flavorFamilies: [],
-  subCharacteristics: [],
   wheelFamilies: [],
   wheelSubgroups: [],
   wheelDescriptors: [],

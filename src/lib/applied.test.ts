@@ -20,7 +20,6 @@ describe("appliedChips", () => {
       themes: ["Sweet & Zesty"],
       families: ["Smoke"],
       subs: ["Honey"],
-      subFamilies: { Honey: "Smoke" },
       ageMin: "12",
       ageMax: "18",
       includeNas: false,
@@ -104,15 +103,5 @@ describe("appliedChips", () => {
     const filters = { ...emptyFilters(), subs: ["Citric", "Medicinal"], descriptors: ["orange", "iodine"] };
     const citric = appliedChips(filters, wheel).find((chip) => chip.label === "Citric")!;
     expect(removeChip(filters, citric.id, wheel)).toMatchObject({ subs: ["Medicinal"], descriptors: ["iodine"] });
-  });
-
-  it("removes a sub-characteristic and its selected family context together", () => {
-    const filters = {
-      ...emptyFilters(),
-      subs: ["Brine & Sea Air"],
-      subFamilies: { "Brine & Sea Air": "Smoke" },
-    };
-    const chip = appliedChips(filters)[0];
-    expect(removeChip(filters, chip.id)).toMatchObject({ subs: [], subFamilies: {} });
   });
 });

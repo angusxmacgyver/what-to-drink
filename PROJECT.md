@@ -4,7 +4,7 @@
 
 **Current milestone:** 6 of 6 (Remote editing) is done through guest-visible edits. The order of the next builds is under **In GitHub**. Issue #9 owns the catalog export. Milestones 1–5 are done. The first version of the app is listed under **Done**.
 
-**Next session (as of 4 Dec 2026):** Three threads are live. Work one at a time. **Flavor Wheel:** the drawn wheel (spec #68) shipped as #69, #70, #71, #72, and #76, and the spec is closed. #62 (remove Flavor Families and Sub-Characteristics) is the last open ticket under #31 and the next build. **Drams (#9):** #28 closed on 2 Dec 2026 after the full replace of the live cellar (importedAt 30 Nov 2026), so #37 (Pour This Dram) is unblocked. #38, #39, #41, and #42 follow it. **Friends' Instances:** PR #81 merged the Import Template and Research Guide on 4 Dec 2026. #82 makes the importer read the template, and the Places ADR comes first for anything past House and Apartment (see **To spec**). Needing the owner (`needs-triage`): #32, #53, and #54 (filter drawer), #33 (Graveyard styling), #47 (expanded views), #45 (kill-shot badge), #34 (Last Poured sash font decision, which blocks #46), and #65 (compact cask control on the owner form). #10, the casks spec, is closed: #11, #13, and #28 shipped, and #12 and #29 were wontfix.
+**Next session (as of 4 Dec 2026):** Three threads are live. Work one at a time. **Flavor Wheel:** the drawn wheel (spec #68) shipped as #69, #70, #71, #72, and #76, and the spec is closed. #62 removed Flavor Families and Sub-Characteristics, the last ticket under #31. **Drams (#9):** #28 closed on 2 Dec 2026 after the full replace of the live cellar (importedAt 30 Nov 2026), so #37 (Pour This Dram) is unblocked. #38, #39, #41, and #42 follow it. **Friends' Instances:** PR #81 merged the Import Template and Research Guide on 4 Dec 2026. #82 makes the importer read the template, and the Places ADR comes first for anything past House and Apartment (see **To spec**). Needing the owner (`needs-triage`): #32, #53, and #54 (filter drawer), #33 (Graveyard styling), #47 (expanded views), #45 (kill-shot badge), #34 (Last Poured sash font decision, which blocks #46), and #65 (compact cask control on the owner form). #10, the casks spec, is closed: #11, #13, and #28 shipped, and #12 and #29 were wontfix.
 
 **Side quest:** Fancy Picker Easter Egg is done.
 
@@ -57,7 +57,7 @@ Workbook sheets to read:
 - **Apartment** — 39 rows. Its headers follow the SMWS sheet, with **Theme** in place of **SMWS Theme**
 - Skip **Draft Participants** (contacts). Do not copy that sheet into the app or git.
 
-Flavor Families and Sub-Characteristics in the sheet use ` | ` as the delimiter.
+Wheel Families, Wheel Subgroups, and Wheel Descriptors in the sheet use ` | ` as the delimiter. The Wheel Glossary tab is the Flavor Wheel itself, not bottles. Older Flavor Families and Sub-Characteristics columns are ignored.
 
 CLI ingest: `npm run ingest` (optional path argument). Writes `data/bottles.json` after copying any previous file to `data/bottles.backup.json`. That file no longer reaches guests on its own; to load it into D1, run `npm run seed:sql && npx wrangler d1 execute what-to-drink --remote --file=./data/seed.sql` (this replaces every row). The in-app replace-import writes to D1 directly.
 
@@ -77,8 +77,8 @@ Open Bottles and Closed Bottles define the fields shown on every surface:
 - Location
 - Region
 - Theme
-- Flavor Families — string array
-- Sub-Characteristics — string array
+- Wheel Families, Wheel Subgroups, Wheel Descriptors — string arrays of Flavor Wheel terms, as written in the workbook
+- Primary cask, Secondary cask — string arrays
 
 Store two identifiers on every live bottle:
 
@@ -100,7 +100,8 @@ On each replace-import: copy current `data/bottles.json` to `data/bottles.backup
 
 - Distillery → Distillery / Producer
 - Bottling (display) → **Name (Bottling)** on the current sheet, or **Full Code + Name (USA)** when that older column is present
-- Age, ABV, Status, Location, Region, Theme, Flavor Families, Sub-Characteristics, Tasting Notes → same-named canonical fields
+- Age, ABV, Status, Location, Region, Theme, Tasting Notes → same-named canonical fields
+- Wheel Families, Wheel Subgroups, Wheel Descriptors → `wheelFamilies`, `wheelSubgroups`, `wheelDescriptors`
 - Notes (placeholder) → `SMWS Cask` plus `Secondary Maturation`
 - Keep on detail only: Full Code, Distillery No., Cask No., Flavor Profile, SMWS Cask, Secondary Maturation, Name (Intl), Vintage, SMWS URL
 - `bottleKey` → Full Code + US name
@@ -150,15 +151,14 @@ One set of filters, in one drawer, for the visit (not saved across reloads):
 - Age range, snapped to whole years, with a NAS toggle beside From and To (on by default; blank ages count as NAS)
 - ABV range, snapped to whole percents (a blank ABV stays in the results)
 - Theme (multi)
-- Flavor Families (multi)
-- Sub-Characteristics (multi)
+- Family, Subgroup, and Descriptor from the Flavor Wheel (multi)
 - Country (derived) and Region (multi)
 
 Choices within one category are alternatives, and categories combine. **Match exactly**, a switch in the drawer outside Undo last, requires every choice instead. Each option shows how many showing bottles it would leave. When nothing matches, the Library says so, flags the most constraining filter, and offers Undo last.
 
 A filter applies only when the user sets it. Bottles missing a tag still appear when that filter is unset.
 
-Sub-characteristics depend on Flavor Families: the chips appear only after a family is picked, and list only the sub-characteristics owned by one of the picked families (`subOwnerFamily` in `src/lib/library.ts`), scoped to bottles that have every picked family. A sub with no curated owner yet stays visible regardless of the picked family, so a new ingest never silently hides it.
+Subgroups appear only under the picked Families, and Descriptors only under the picked Subgroups, as the Flavor Wheel places them (`scopedOptions` in `src/lib/wheel.ts`). A stray term the wheel does not list stays unscoped and neutral. Unpicking a Family drops its Subgroups and Descriptors. Text search also matches Descriptors.
 
 ---
 
@@ -229,10 +229,10 @@ Commit the docs, the filter redesign, and the light/dark theme as separate commi
 
 **Done.** One scrolling Analytics screen, computed from the in-app catalog so it follows imports and owner edits. Counts are per physical bottle, and Society bottles are counted like any other (no Society-only panels). Hand-built SVG/CSS graphics, no chart library, and plain one-line takeaways generated from the numbers.
 
-- Headline numbers: bottles, producers, expressions, top region share, share with Smoke, median ABV.
+- Headline numbers: bottles, producers, expressions, top region share, share with the Peaty Family, median ABV.
 - The shelf: Open vs Closed stacked bar, plus the Graveyard count.
 - Where it's from (sub-regions such as "Speyside, Lossie" roll up to their parent), top producers, age buckets, ABV buckets.
-- Peat donut: Smoke, no Smoke, untagged.
+- Peat donut: Peaty, not peaty, and untagged (no Wheel Families).
 - Flavor fingerprint radar: one axis per Family on the Flavor Wheel, in that Family's color. Each spoke is the share of bottles that carry that Family, among bottles with a Family. Open bottles are drawn over the whole cellar. A bottle with no Family is left out.
 - Palate: Descriptors sized by how many bottles carry them, grouped under their Family (`palateCloud`). A bottle with no Descriptor is left out. The old statistical grouping (`subFamily`) is gone from this chart.
 
@@ -240,7 +240,7 @@ Calculations live in tested helpers in `src/lib/analytics.ts`. Deferred: flavor-
 
 ### Milestone 5 — Color-coded flavor families
 
-**Done.** Each of the 11 flavor families has its own accent color, tuned separately for light and dark themes (`familyClass` in `src/lib/colors.ts`). Applied to the Flavor Families filter chips (tinted when available, solid-filled with `--on-gold` text when selected) and to family tag chips on Library rows and the Pick a Dram result.
+**Done, then retired.** Flavor Families, Sub-Characteristics, and these colors and lookups were removed in #62 (Dec 2026); bottles are described by the Flavor Wheel. Each of the 11 flavor families had its own accent color, tuned separately for light and dark themes (`familyClass` in `src/lib/colors.ts`). Applied to the Flavor Families filter chips (tinted when available, solid-filled with `--on-gold` text when selected) and to family tag chips on Library rows and the Pick a Dram result.
 
 Sub-characteristics were meant to take the color of the family they most often co-occur with, but that statistic turned out to carry no real signal (bottles average 5.9 of 11 families tagged at once, so every sub touches every family at a near-uniform rate). Replaced with a curated lookup instead (`SUB_FAMILY` / `subOwnerFamily` in `src/lib/library.ts`), assigned by what each sub-characteristic actually means. A sub with no curated owner yet falls back to a neutral look rather than breaking.
 
@@ -289,7 +289,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #28 (load the casks) is closed, 2 Dec 2026. The seed and the live cellar both carry primary and secondary cask and the Flavor Wheel. The live cellar's full replace (importedAt 30 Nov 2026) happened before any dram was recorded.
   - #13 (cask search) is closed. Text search matches primary-cask and secondary-cask tags, not Notes. Shipped 11 Nov 2026.
   - #65 (`needs-triage`) replaces the owner form's Primary cask and Secondary cask chip lists. The seed has 251 tags, and a bottle can still carry more than one of each, so the replacement stays a multi-select.
-- **#31 Flavor wheel taxonomy** and **#32 Filter drawer clean-up.** #55 through #58 shipped on 16 and 17 Nov 2026: the Flavor Wheel travels with the cellar, bottles show Family, Subgroup, and Descriptor in their Family's color, import prints a Wheel report, and a merge replaces the wheel. #59 (Library filters) and #60 (owner form) shipped on 17 Nov 2026, and #61 (Analytics) on 30 Nov 2026. Still open, and `ready-for-agent`: #62 (remove Flavor Families and Sub-Characteristics). The drawn wheel, spec #68, shipped as #69, #70, #71, #72, and #76, and the spec closed on 4 Dec 2026; #52 closed in its favor after a prototype. #32 is still `needs-triage`. SMWS Theme stays a filter.
+- **#31 Flavor wheel taxonomy** and **#32 Filter drawer clean-up.** #55 through #58 shipped on 16 and 17 Nov 2026: the Flavor Wheel travels with the cellar, bottles show Family, Subgroup, and Descriptor in their Family's color, import prints a Wheel report, and a merge replaces the wheel. #59 (Library filters) and #60 (owner form) shipped on 17 Nov 2026, and #61 (Analytics) on 30 Nov 2026. #62 removed Flavor Families and Sub-Characteristics, closing out #31. The drawn wheel, spec #68, shipped as #69, #70, #71, #72, and #76, and the spec closed on 4 Dec 2026; #52 closed in its favor after a prototype. #32 is still `needs-triage`. SMWS Theme stays a filter.
 - **#33 Graveyard styling.** `needs-triage`: grill it with the owner. Bring the Graveyard closer to the Library views, partly so it can carry the Last Poured sash after a kill shot.
 - **#47 Expanded views.** `needs-triage`: grill it with the owner. The opened bottle detail shows a lot, and how it presents needs rework. #9's tickets add dram counts, the last-third mark, collapsed backups, and the owner's dram list to it, so leave room for them. #32 is the filter drawer, not this.
 - **#9 Record drams against each bottle and round-trip that history.** The spec. Its Pick stories were re-grilled in #30 (closed 10 Nov 2026), and the owner approved the edited body. It now covers Pour This Dram on each bottle in an opened row, Recently poured as a section in Analytics, the Last Poured sash, the Last third filter, and the Favor last third and I feel fancy Pick modifiers (ADR 0003). The vocabulary is in `GLOSSARY.md`. Broken into sub-issue tickets on 11 Nov 2026, with native blocking links:
@@ -304,7 +304,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
 ### To spec
 
 1. **`empty` status.** `BottleStatus` is `Open`, `Closed`, `empty`, or `Killed`. The Graveyard is `Killed`. Ingest can still write `empty`. The Pick pool already refuses it, and the bundled catalog has none. Still open: should ingest turn `empty` into `Killed`? #9 left that decision alone.
-2. **Search inside a filter section.** (May fold into #32.) The Library's filter drawer has no search box for a value that appears only after its parent is picked, such as a sub-characteristic or a region. Whether it needs one was never decided.
+2. **Search inside a filter section.** (May fold into #32.) The Library's filter drawer has no search box for a value that appears only after its parent is picked, such as a Descriptor or a region. Whether it needs one was never decided.
 3. **Analytics, later.** A flavor-by-region heatmap, a click from a bar through to a filtered Library, Graveyard trends, and a cask breakdown. Charts of dram counts and kill shots wait until #9, which left them out of scope. The Recently poured list is part of #9.
 4. **Quick Pours.** Named starting points, such as Heavily Peated or Sweet & Mellow, applied as presets that can then be changed. Theme stays its own facet. This is a taxonomy change, so it stays separate from the Library filters.
 5. **Origin imagery.** A picture of each bottle's region of Scotland, or its country.
@@ -326,4 +326,4 @@ Already in the app, and so not listed above: the Age and ABV range histograms, t
 
 - Unbuilt work is an open GitHub issue, a milestone under **To spec**, or a line under **Not tracked yet**. Phrase status that way.
 - Theme aliases may be normalized at ingest so filters match.
-- Sub-characteristic family ownership is a curated lookup (`SUB_FAMILY` / `subOwnerFamily` in `src/lib/library.ts`), not computed: bottles typically carry 5+ flavor families at once, so co-occurrence has no real signal (every sub-characteristic touches every family at a near-uniform rate). It drives both the sub-characteristic color (`subFamilyClass` in `src/lib/colors.ts`) and which subs show under a picked family (`subsForFamilies`). If ingest introduces a new sub-characteristic, add it to `SUB_FAMILY` so it gets color-coded and scoped correctly; until then it's treated as unowned (neutral color, always visible).
+- Flavor terms come from the Flavor Wheel (the workbook's Wheel Glossary tab), not a curated lookup in code. A term the wheel does not list is kept and shown neutral, and the import's Wheel report lists it.

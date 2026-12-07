@@ -24,8 +24,6 @@ function bottle(overrides: Partial<Bottle>): Bottle {
     location: "",
     region: "Islay",
     theme: "",
-    flavorFamilies: ["Smoke"],
-    subCharacteristics: [],
     wheelFamilies: [],
     wheelSubgroups: [],
     wheelDescriptors: [],
@@ -47,7 +45,6 @@ const openBottle = bottle({
   status: "Open",
   location: "Bar",
   theme: "Sweet & Zesty",
-  subCharacteristics: ["Honey"],
   notes: "OPEN-NOTE",
   tastingNotes: "OPEN-TASTE",
 });
@@ -65,7 +62,6 @@ const hakushu = bottle({
   bottling: "12 Year",
   region: "Japan",
   country: "Japan",
-  flavorFamilies: [],
 });
 const bottles = [closedBottle, openBottle, hakushu];
 
@@ -159,11 +155,6 @@ describe("expression detail", () => {
     expect(html).not.toContain(">Characteristics<");
   });
 
-  it("no longer shows Flavor Families or Sub-Characteristics", () => {
-    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner={false} />);
-    expect(html).not.toContain("Smoke");
-    expect(html).not.toContain("Honey");
-  });
 
   it("groups grid characteristics by Subgroup, in the Family's color", () => {
     const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
@@ -321,7 +312,6 @@ describe("Flavor Wheel terms", () => {
     expect(screen.queryByText("Families")).toBeNull();
     expect(screen.queryByText("Subgroups")).toBeNull();
     expect(screen.queryByText("Flavor families")).toBeNull();
-    expect(screen.queryByText("Smoke")).toBeNull();
   });
 
   it("names every Family on the Graveyard bottle's wheel", async () => {
