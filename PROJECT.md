@@ -6,7 +6,13 @@
 
 **Bottle counts (as of 2 Dec 2026):** the live catalog in D1 holds 660 live bottles and 10 in the Graveyard. 614 carry a primary cask and 211 a secondary cask, and the Flavor Wheel has 8 Families. Its `importedAt` is 30 Nov 2026 21:32 UTC, so the full replace from the workbook (#28) happened before any dram could be recorded. The tracked seed `data/bottles.json` (imported 17 Nov 2026) holds 651 live and 10 Graveyard bottles, and the gitignored `data/seed.sql` is older still, with 547 bottle rows. The seed is behind the live catalog, so re-seed before relying on it for a fresh environment.
 
-**Next session (as of 7 Dec 2026):** Four threads are live. Work one at a time, and only the ticket the owner names: `ready-for-agent` means buildable, not started (see `AGENTS.md`). **Filter drawer (grilled 6 Dec 2026):** #54 (Country) and #85 (Match exactly) are shipped. Build #53 (sticky Filters pill and floating Applied bar) next, then #32 (fold and search the drawer), which lands after both. Both are `ready-for-agent`. An unmerged build of #53 may exist on another machine; the prototype is on `proto/filter-drawer`. **Flavor Wheel:** the drawn wheel (spec #68) shipped as #69, #70, #71, #72, and #76, and the spec is closed. #62 removed Flavor Families and Sub-Characteristics, the last ticket under #31, on 6 Dec 2026. **Drams (#9):** #28 closed on 2 Dec 2026 after the full replace of the live cellar (importedAt 30 Nov 2026), so #37 (Pour This Dram) is unblocked. #38, #39, #41, and #42 follow it. **Friends' Instances:** PR #81 merged the Import Template and Research Guide on 4 Dec 2026. #82 makes the importer read the template, and the Places ADR comes first for anything past House and Apartment (see **To spec**). Needing the owner (`needs-triage`): #33 (Graveyard styling), #47 (expanded views), #45 (kill-shot badge), #34 (Last Poured sash font decision, which blocks #46), and #65 (compact cask control on the owner form). #10, the casks spec, is closed: #11, #13, and #28 shipped, and #12 and #29 were wontfix.
+**Next session (as of 7 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
+
+- **Filter drawer:** #53, then #32, which lands after it. #54 and #85 are shipped. The prototype is on `proto/filter-drawer`, and an unmerged #53 build may exist on another machine.
+- **Drams (#9):** #37 first, then #38, #39, #41, and #42. #28 closed on 2 Dec 2026, so nothing blocks #37.
+- **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
+- **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
+- **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), and #65.
 
 **Side quest:** Fancy Picker Easter Egg is done.
 
