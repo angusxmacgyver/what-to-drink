@@ -98,10 +98,6 @@ _Avoid_: Intensity, score, weight
 Choices that narrow which bottles the Library shows. A Pick is chosen from the bottles they leave showing.
 _Avoid_: Pick criteria, facets
 
-**Match exactly**:
-A way of applying Library filters in which every selected choice must be true of a bottle, even two choices within one category. With it off, choices within one category are alternatives.
-_Avoid_: Match all, any/all, strict
-
 **Pick modifier**:
 A choice that changes how a Pick is chosen, never which bottles it can be chosen from. Anything that narrows the bottles is a Library filter instead.
 _Avoid_: Pick criteria, Pick option, filter

@@ -154,7 +154,7 @@ One set of filters, in one drawer, for the visit (not saved across reloads):
 - Family, Subgroup, and Descriptor from the Flavor Wheel (multi)
 - Region (multi)
 
-Choices within one category are alternatives, and categories combine. **Match exactly**, a switch in the drawer outside Undo last, requires every choice instead. Each option shows how many showing bottles it would leave. When nothing matches, the Library says so, flags the most constraining filter, and offers Undo last.
+Choices within one category are alternatives, and categories combine. Each option shows how many showing bottles it would leave. When nothing matches, the Library says so, flags the most constraining filter, and offers Undo last.
 
 A filter applies only when the user sets it. Bottles missing a tag still appear when that filter is unset.
 

@@ -41,7 +41,6 @@ export default function App() {
   const [view, setView] = useState<View>("library");
   const [catalog, setCatalog] = useState<Catalog>(seed);
   const libraryVisit = useUndoableFilters();
-  const [matchExactly, setMatchExactly] = useState(false);
   const [favorLastThird, setFavorLastThird] = useState(false);
   const [libraryPick, setLibraryPick] = useState<Bottle | null>(null);
   const [landedId, setLandedId] = useState<string | null>(null);
@@ -75,7 +74,6 @@ export default function App() {
       const trip = consumeFancyReturn();
       if (!trip) return;
       libraryVisit.setFilters(trip.visit.filters);
-      setMatchExactly(trip.visit.exact);
       setFavorLastThird(trip.visit.favorLastThird);
       setLandedId(trip.bottleId);
       setView("library");
@@ -190,8 +188,6 @@ export default function App() {
           onFilters={libraryVisit.change}
           onUndo={libraryVisit.undo}
           canUndo={libraryVisit.canUndo}
-          exact={matchExactly}
-          onExact={setMatchExactly}
           favorLastThird={favorLastThird}
           onFavorLastThird={setFavorLastThird}
           pick={libraryPick}
