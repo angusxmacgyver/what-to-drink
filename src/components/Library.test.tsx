@@ -104,13 +104,13 @@ describe("Library layout", () => {
 
   it("shows a shared filter on the page and keeps the controls in the drawer", () => {
     const html = renderToStaticMarkup(
-      <Library bottles={bottles} wheel={[]} filters={{ ...emptyFilters(), countries: ["USA"] }} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
+      <Library bottles={bottles} wheel={[]} filters={{ ...emptyFilters(), regions: ["Japan"] }} onFilters={() => {}} onUndo={() => {}} canUndo={false} exact={false} onExact={() => {}} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
     expect(html).toContain("filters-badge");
     expect(html).toContain(">1<");
-    expect(html).toContain('aria-label="Remove USA"');
+    expect(html).toContain('aria-label="Remove Japan"');
     expect(html).toContain(">Clear all<");
-    expect(html).not.toContain(">Country<");
+    expect(html).not.toContain(">Region<");
     expect(html).not.toContain('role="dialog"');
   });
 

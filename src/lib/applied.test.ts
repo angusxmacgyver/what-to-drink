@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyFilters, type WheelFamily } from "../types";
+import { emptyFilters, type FilterState, type WheelFamily } from "../types";
 import { appliedChips, removeChip } from "./applied";
 
 const wheel: WheelFamily[] = [
@@ -54,6 +54,12 @@ describe("appliedChips", () => {
     expect(removeChip(filters, age.id)).toMatchObject({ ageMin: "", ageMax: "" });
     expect(removeChip(filters, nas.id).includeNas).toBe(true);
     expect(removeChip(filters, "missing")).toBe(filters);
+  });
+
+  it("has no Country chip, even for a filter state that still carries countries", () => {
+    const legacy = { ...emptyFilters(), countries: ["Scotland"] } as FilterState;
+    expect(appliedChips(legacy)).toEqual([]);
+    expect(removeChip(legacy, "country\nScotland")).toBe(legacy);
   });
 
   it("shows the chosen place, and removing it returns to both places", () => {

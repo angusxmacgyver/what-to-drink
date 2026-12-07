@@ -39,12 +39,14 @@ export function consumeFancyReturn(): { visit: FancyVisit; bottleId: string | nu
     if (visit?.version !== 1 || typeof visit.filters !== "object" || typeof visit.exact !== "boolean") return null;
     const result = rawResult ? JSON.parse(rawResult) : null;
     const bottleId = result?.version === 1 && typeof result.bottleId === "string" ? result.bottleId : null;
+    // A visit staged before Country left the filters (#54) may still carry it.
+    const { countries: _retired, ...filters } = visit.filters;
     return {
       visit: {
         filters: {
           ...emptyFilters(),
-          ...visit.filters,
-          descriptors: Array.isArray(visit.filters.descriptors) ? visit.filters.descriptors : [],
+          ...filters,
+          descriptors: Array.isArray(filters.descriptors) ? filters.descriptors : [],
         },
         exact: visit.exact,
         favorLastThird: visit.favorLastThird === true,
