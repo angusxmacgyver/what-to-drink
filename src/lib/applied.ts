@@ -84,14 +84,8 @@ export function removeChip(filters: FilterState, id: string, wheel: WheelFamily[
   if (kind === "place") return { ...filters, place: null };
   if (kind === "distillery") return { ...filters, distilleries: without(filters.distilleries, value) };
   if (kind === "theme") return { ...filters, themes: without(filters.themes, value) };
-  if (kind === "family") {
-    const subFamilies = Object.fromEntries(Object.entries(filters.subFamilies).filter(([, family]) => family !== value));
-    return scopeWheelFilters(wheel, { ...filters, subFamilies }, { families: without(filters.families, value) });
-  }
-  if (kind === "sub") {
-    const { [value]: _removed, ...subFamilies } = filters.subFamilies;
-    return scopeWheelFilters(wheel, { ...filters, subFamilies }, { subs: without(filters.subs, value) });
-  }
+  if (kind === "family") return scopeWheelFilters(wheel, filters, { families: without(filters.families, value) });
+  if (kind === "sub") return scopeWheelFilters(wheel, filters, { subs: without(filters.subs, value) });
   if (kind === "descriptor") return { ...filters, descriptors: without(filters.descriptors ?? [], value) };
   if (kind === "country") return { ...filters, countries: without(filters.countries, value) };
   if (kind === "region") return { ...filters, regions: without(filters.regions, value) };

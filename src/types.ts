@@ -27,8 +27,6 @@ export type Bottle = {
   location: string;
   region: string;
   theme: string;
-  flavorFamilies: string[];
-  subCharacteristics: string[];
   /** Flavor Wheel terms as written in the workbook, which may not match the wheel. */
   wheelFamilies: string[];
   wheelSubgroups: string[];
@@ -118,7 +116,6 @@ export type FilterState = {
   families: string[];
   subs: string[];
   descriptors: string[];
-  subFamilies: Record<string, string>;
   countries: string[];
   regions: string[];
 };
@@ -138,7 +135,6 @@ export const emptyFilters = (): FilterState => ({
   families: [],
   subs: [],
   descriptors: [],
-  subFamilies: {},
   countries: [],
   regions: [],
 });

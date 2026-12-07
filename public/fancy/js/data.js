@@ -1,17 +1,3 @@
-const MOOD_LABELS = {
-  Smoke: "Smoky",
-  Sweet: "Sweet",
-  "Fruit (Fresh)": "Fresh fruit",
-  "Fruit (Dried & Cooked)": "Dried fruit",
-  Spice: "Spiced",
-  Wood: "Oaky",
-  Coastal: "Coastal",
-  "Roasted & Rancio": "Roasted",
-  "Nutty & Cereal": "Nutty",
-  "Green, Herbal & Floral": "Floral",
-  "Savoury & Umami": "Savoury",
-};
-
 export const FANCY_POOL_KEY = "what-to-drink-fancy-pool";
 export const FANCY_RESULT_KEY = "what-to-drink-fancy-result";
 
@@ -138,7 +124,7 @@ export function describe(entry) {
     meta,
     theme: bottle.theme || bottle.smws?.flavorProfile || "",
     notes: bottle.tastingNotes || bottle.notes || "",
-    flavors: (bottle.flavorFamilies || []).map((family) => MOOD_LABELS[family] ?? family),
+    flavors: bottle.wheelFamilies || [],
     location: bottle.location || (bottle.atApartment ? "Apartment" : "not tagged yet"),
     find: parts.join("&ensp;·&ensp;"),
   };

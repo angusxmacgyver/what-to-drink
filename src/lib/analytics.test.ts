@@ -19,8 +19,6 @@ function bottle(overrides: Partial<Bottle> = {}): Bottle {
     location: "",
     region: "Islay",
     theme: "",
-    flavorFamilies: [],
-    subCharacteristics: [],
     wheelFamilies: [],
     wheelSubgroups: [],
     wheelDescriptors: [],
@@ -129,7 +127,7 @@ describe("flavorRadar", () => {
     bottle({ status: "Open", wheelFamilies: ["fruity"] }),
     bottle({ status: "Closed", wheelFamilies: ["Fruity", "peaty"] }),
     bottle({ status: "Open", wheelFamilies: [] }),
-    bottle({ status: "Open", wheelFamilies: ["Smoky"], flavorFamilies: ["Smoke"] }),
+    bottle({ status: "Open", wheelFamilies: ["Smoky"] }),
   ];
 
   it("uses each Family on the wheel as an axis, in its color", () => {
@@ -159,7 +157,7 @@ describe("flavorRadar", () => {
   });
 
   it("draws no axes from Flavor Families when the wheel has not been imported", () => {
-    expect(flavorRadar([], [bottle({ flavorFamilies: ["Smoke"], wheelFamilies: ["Smoke"] })])).toEqual([]);
+    expect(flavorRadar([], [bottle({ wheelFamilies: ["Smoke"] })])).toEqual([]);
   });
 });
 
@@ -168,7 +166,7 @@ describe("palateCloud", () => {
     bottle({ wheelDescriptors: ["orange", "pear", "orange"] }),
     bottle({ wheelDescriptors: ["ORANGE", "apple", "iodine"] }),
     bottle({ wheelDescriptors: [] }),
-    bottle({ wheelDescriptors: ["raisins"], subCharacteristics: ["Honey"] }),
+    bottle({ wheelDescriptors: ["raisins"] }),
   ];
 
   it("counts Descriptors under their Family, in the Wheel Glossary's spelling, and ignores a bottle with none", () => {
@@ -189,10 +187,10 @@ describe("palateCloud", () => {
 
 describe("cellarSummary", () => {
   const bottles = [
-    bottle({ distillery: "Ardbeg", region: "Islay", status: "Open", abv: 58, flavorFamilies: ["Smoke"] }),
-    bottle({ distillery: "Ardbeg", region: "Islay", status: "Closed", abv: 46, flavorFamilies: ["Smoke", "Sweet"] }),
-    bottle({ distillery: "Ardbeg", region: "Islay", status: "Closed", abv: 50, flavorFamilies: ["Sweet"] }),
-    bottle({ distillery: "Glenfarclas", region: "Speyside, Spey", status: "Open", abv: 43, flavorFamilies: [] }),
+    bottle({ distillery: "Ardbeg", region: "Islay", status: "Open", abv: 58, wheelFamilies: ["Peaty"] }),
+    bottle({ distillery: "Ardbeg", region: "Islay", status: "Closed", abv: 46, wheelFamilies: [" peaty ", "Fruity"] }),
+    bottle({ distillery: "Ardbeg", region: "Islay", status: "Closed", abv: 50, wheelFamilies: ["Fruity"] }),
+    bottle({ distillery: "Glenfarclas", region: "Speyside, Spey", status: "Open", abv: 43, wheelFamilies: [] }),
   ];
   const summary = cellarSummary(catalog(bottles, [bottle()]));
 
@@ -209,8 +207,10 @@ describe("cellarSummary", () => {
     ]);
   });
 
-  it("splits smoke, no smoke, and untagged", () => {
-    expect(summary.smoke).toEqual({ smoke: 2, noSmoke: 1, untagged: 1 });
+  it("splits peaty, not peaty, and untagged by the Peaty Family", () => {
+    expect(summary.peat).toEqual({ peaty: 2, notPeaty: 1, untagged: 1 });
+    expect(summary.totals.peatyShare).toBe(0.5);
+    expect(summary.takeaways.peat).toBe("2 of 4 bottles carry the Peaty Family. 1 has no Families.");
   });
 
   it("writes plain takeaways from the numbers", () => {
@@ -232,7 +232,7 @@ describe("cellarSummary", () => {
           bottle({ status: "Open", wheelFamilies: ["Fruity"], wheelDescriptors: ["orange"] }),
           bottle({ status: "Closed", wheelFamilies: ["Fruity", "Peaty"], wheelDescriptors: ["pear", "iodine"] }),
           bottle({ status: "Closed", wheelFamilies: ["Peaty"], wheelDescriptors: [] }),
-          bottle({ status: "Open", wheelFamilies: [], wheelDescriptors: [], flavorFamilies: ["Smoke"] }),
+          bottle({ status: "Open", wheelFamilies: [], wheelDescriptors: [] }),
         ],
         [],
         wheel,

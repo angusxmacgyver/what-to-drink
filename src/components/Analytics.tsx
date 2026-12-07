@@ -4,7 +4,7 @@ import { cellarSummary, pct } from "../lib/analytics";
 import { BarList } from "./BarList";
 import { FlavorRadar } from "./FlavorRadar";
 import { PalateCloud } from "./PalateCloud";
-import { SmokeDonut } from "./SmokeDonut";
+import { PeatDonut } from "./PeatDonut";
 
 type Props = {
   catalog: Catalog;
@@ -20,7 +20,7 @@ export function Analytics({ catalog }: Props) {
     { value: totals.producers, label: "Producers" },
     { value: totals.expressions, label: "Expressions" },
     { value: pct(s.topRegion.share), label: `${s.topRegion.label || "Top region"}` },
-    { value: pct(totals.smokeShare), label: "Carry smoke" },
+    { value: pct(totals.peatyShare), label: "Carry peat" },
     { value: totals.medianAbv == null ? "—" : `${totals.medianAbv}%`, label: "Median ABV" },
   ];
 
@@ -63,7 +63,7 @@ export function Analytics({ catalog }: Props) {
       </div>
 
       <div className="chart-grid flavor">
-        <SmokeDonut {...s.smoke} takeaway={s.takeaways.smoke} />
+        <PeatDonut {...s.peat} takeaway={s.takeaways.peat} />
         <FlavorRadar spokes={s.fingerprint} takeaway={s.takeaways.fingerprint} />
       </div>
 

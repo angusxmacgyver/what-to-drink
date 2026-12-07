@@ -30,8 +30,6 @@ const bottle = (id: string): Bottle => ({
   location: "",
   region: "Islay",
   theme: "",
-  flavorFamilies: [],
-  subCharacteristics: [],
   wheelFamilies: [],
   wheelSubgroups: [],
   wheelDescriptors: [],
@@ -251,6 +249,18 @@ describe("the catalog document", () => {
       [["Fruity"], ["Citric"], ["orangey"]],
       [[], [], []],
     ]);
+  });
+
+  it("drops Flavor Families and Sub-Characteristics from a document saved before they were removed", () => {
+    const older = { ...bottle("old"), flavorFamilies: ["Smoke"], subCharacteristics: ["Honey"] };
+    const read = catalogFromDocument(
+      JSON.stringify({ ...history, bottles: [older], graveyard: [{ ...older, id: "dead", status: "Killed" }] }),
+    );
+    for (const b of [...read.bottles, ...read.graveyard]) {
+      expect(b).not.toHaveProperty("flavorFamilies");
+      expect(b).not.toHaveProperty("subCharacteristics");
+    }
+    expect(catalogDocument(read)).not.toMatch(/flavorFamilies|subCharacteristics/);
   });
 
   it("refuses a file that is not a catalog", () => {
