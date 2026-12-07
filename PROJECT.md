@@ -110,7 +110,7 @@ On each replace-import: copy current `data/bottles.json` to `data/bottles.backup
 ### Derived fields
 
 - **`atApartment`** — from the Apartment sheet, or from a Location that contains "apartment". The bundled catalog tags 39 bottles that way. An empty Apartment sheet does not by itself put the whole cellar at the house.
-- **Country** — derived from Region for filters (Scotland from Islay / Highland / Speyside / Island / Campbeltown / Lowland / Blended Scotch / Blended Malt; plus Japan, Ireland, Canada, USA from the obvious Region values). Store Region as authored; Country is derived.
+- **Country** — derived from Region for display, as in a card's "Islay, Scotland" (not a Library filter: Region already implies it) (Scotland from Islay / Highland / Speyside / Island / Campbeltown / Lowland / Blended Scotch / Blended Malt; plus Japan, Ireland, Canada, USA from the obvious Region values). Store Region as authored; Country is derived.
 
 ---
 
@@ -152,7 +152,7 @@ One set of filters, in one drawer, for the visit (not saved across reloads):
 - ABV range, snapped to whole percents (a blank ABV stays in the results)
 - Theme (multi)
 - Family, Subgroup, and Descriptor from the Flavor Wheel (multi)
-- Country (derived) and Region (multi)
+- Region (multi)
 
 Choices within one category are alternatives, and categories combine. **Match exactly**, a switch in the drawer outside Undo last, requires every choice instead. Each option shows how many showing bottles it would leave. When nothing matches, the Library says so, flags the most constraining filter, and offers Undo last.
 

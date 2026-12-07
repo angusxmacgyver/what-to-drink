@@ -132,7 +132,6 @@ export function matchesFilters(bottle: Bottle, filters: FilterState, exact = fal
   if (filters.lastThird && !bottle.lastThird) return false;
   if (!inList(filters.distilleries, bottle.distillery, exact)) return false;
   if (!inList(filters.themes, bottle.theme, exact)) return false;
-  if (!inList(filters.countries, bottle.country, exact)) return false;
   if (!inList(filters.regions, bottle.region, exact)) return false;
   if (!matchesAge(bottle, filters)) return false;
 
@@ -180,7 +179,6 @@ export type CountFacet =
   | "family"
   | "sub"
   | "descriptor"
-  | "country"
   | "region";
 
 export const LAST_THIRD = "Last third";
@@ -194,7 +192,6 @@ function withoutFacet(filters: FilterState, facet: CountFacet): FilterState {
   if (facet === "family") return { ...filters, families: [] };
   if (facet === "sub") return { ...filters, subs: [] };
   if (facet === "descriptor") return { ...filters, descriptors: [] };
-  if (facet === "country") return { ...filters, countries: [] };
   return { ...filters, regions: [] };
 }
 
@@ -207,7 +204,6 @@ function valuesForFacet(bottle: Bottle, facet: CountFacet): string[] {
   if (facet === "family") return bottle.wheelFamilies;
   if (facet === "sub") return bottle.wheelSubgroups;
   if (facet === "descriptor") return bottle.wheelDescriptors;
-  if (facet === "country") return [bottle.country];
   return [bottle.region];
 }
 

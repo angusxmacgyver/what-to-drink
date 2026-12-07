@@ -60,3 +60,13 @@ describe("Status filters", () => {
     expect(statusChips({ ...emptyFilters(), lastThird: true })).toEqual(["Closed 0", "Open 2", "Last third 2 on"]);
   });
 });
+
+describe("Geography filters", () => {
+  it("filters by Region only, with no Country section", () => {
+    const html = renderToStaticMarkup(
+      <Filters bottles={bottles} wheel={[]} filters={emptyFilters()} onChange={() => {}} exact={false} showStatus showGeo />,
+    );
+    expect(html).toContain(">Region<");
+    expect(html).not.toContain(">Country<");
+  });
+});

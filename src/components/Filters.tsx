@@ -42,7 +42,6 @@ export function Filters({
     filters.subs,
     bottles.flatMap((b) => b.wheelDescriptors),
   );
-  const countries = uniq(bottles.map((b) => b.country));
   const regions = uniq(bottles.map((b) => b.region));
 
   const set = (patch: Partial<FilterState>) => onChange({ ...filters, ...patch });
@@ -135,22 +134,13 @@ export function Filters({
         </div>
       ) : null}
       {showGeo ? (
-        <>
-          <ChipSelect
-            label="Country"
-            options={countries}
-            value={filters.countries}
-            onChange={(countries) => set({ countries })}
-            counts={counts("country", countries)}
-          />
-          <ChipSelect
-            label="Region"
-            options={regions}
-            value={filters.regions}
-            onChange={(regions) => set({ regions })}
-            counts={counts("region", regions)}
-          />
-        </>
+        <ChipSelect
+          label="Region"
+          options={regions}
+          value={filters.regions}
+          onChange={(regions) => set({ regions })}
+          counts={counts("region", regions)}
+        />
       ) : null}
       <ChipSelect
         label="Family"

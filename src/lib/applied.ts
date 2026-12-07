@@ -59,7 +59,6 @@ export function appliedChips(filters: FilterState, wheel: WheelFamily[] = []): A
     ...listed("family", filters.families, wheelSwatch(wheel, "family")),
     ...listed("sub", filters.subs, wheelSwatch(wheel, "subgroup")),
     ...listed("descriptor", filters.descriptors ?? [], wheelSwatch(wheel, "descriptor")),
-    ...listed("country", filters.countries),
     ...listed("region", filters.regions),
   );
   const age = rangeLabel("Age", filters.ageMin, filters.ageMax, " yr");
@@ -87,7 +86,6 @@ export function removeChip(filters: FilterState, id: string, wheel: WheelFamily[
   if (kind === "family") return scopeWheelFilters(wheel, filters, { families: without(filters.families, value) });
   if (kind === "sub") return scopeWheelFilters(wheel, filters, { subs: without(filters.subs, value) });
   if (kind === "descriptor") return { ...filters, descriptors: without(filters.descriptors ?? [], value) };
-  if (kind === "country") return { ...filters, countries: without(filters.countries, value) };
   if (kind === "region") return { ...filters, regions: without(filters.regions, value) };
   if (kind === "age") return { ...filters, ageMin: "", ageMax: "" };
   if (kind === "nas") return { ...filters, includeNas: true };

@@ -76,6 +76,15 @@ describe("the fancy round trip", () => {
     expect(consumeFancyReturn()?.visit.favorLastThird).toBe(false);
   });
 
+  it("restores a visit staged with a Country filter, ignoring the retired field", () => {
+    stored.set(
+      "what-to-drink-fancy-visit",
+      JSON.stringify({ version: 1, filters: { ...visit.filters, countries: ["Scotland"] }, exact: true, favorLastThird: true }),
+    );
+
+    expect(consumeFancyReturn()).toEqual({ visit, bottleId: null });
+  });
+
   it("ignores a result that no staged visit asked for, and discards it", () => {
     stored.set("what-to-drink-fancy-result", JSON.stringify({ version: 1, bottleId: "ardbeg-10" }));
 

@@ -116,7 +116,6 @@ export type FilterState = {
   families: string[];
   subs: string[];
   descriptors: string[];
-  countries: string[];
   regions: string[];
 };
 
@@ -135,6 +134,5 @@ export const emptyFilters = (): FilterState => ({
   families: [],
   subs: [],
   descriptors: [],
-  countries: [],
   regions: [],
 });
