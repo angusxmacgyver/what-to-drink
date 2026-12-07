@@ -30,4 +30,4 @@ These rules apply to every agent in this repo, whatever the tool. The owner revi
 
 ## README timeline
 
-Any work that adds or changes a feature also adds an entry to the **Timeline** section of `README.md`, in the same commit as the work. If the section doesn't exist yet, create it at the end of the README. Entries are newest first. Each one gives the date the work landed on `main`, the feature in one sentence using `GLOSSARY.md` terms, and the issue it closes.
+Any work that adds or changes a feature also adds an entry to the **Timeline** section of `README.md`, in the same commit as the work. If the section doesn't exist yet, create it at the end of the README. Entries are newest first. Each one gives the date the work landed on `main`, the feature in one sentence of about 200 characters using `GLOSSARY.md` terms, and the issue it closes. Leave out layout detail such as pixel sizes and every edge case; the PR and the tests hold those.
