@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { Bottle, FilterState, WheelFamily } from "../types";
 import { smwsThemeClass } from "../lib/colors";
@@ -15,6 +15,7 @@ import {
 import { choosePour, leadBottle, prefersReducedMotion, revealCard, settlePick } from "../lib/pour";
 import { mostConstrainingChip } from "../lib/recovery";
 import { loadLibraryLayout, saveLibraryLayout, type LibraryLayout } from "../lib/store";
+import { AppliedBar } from "./AppliedBar";
 import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
@@ -322,6 +323,12 @@ export function Library({
   const [layout, setLayout] = useState<LibraryLayout>(() => loadLibraryLayout());
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersButton = useRef<HTMLButtonElement>(null);
+  const headTop = useRef<HTMLDivElement>(null);
+  const headEnd = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [barShown, setBarShown] = useState(false);
+  const [headHeight, setHeadHeight] = useState(0);
   const showing = (next: FilterState) => bottles.filter((b) => matchesFilters(b, next));
   const filtered = showing(filters);
   const rows = groupLibrary(filtered);
@@ -422,6 +429,29 @@ export function Library({
   }
 
   useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        if (entry.target === headTop.current) setCompact(past);
+        else setBarShown(past);
+      }
+    });
+    if (headTop.current) observer.observe(headTop.current);
+    if (headEnd.current) observer.observe(headEnd.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = head.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // Border box, so the padding and border that change when the header shrinks are counted.
+    const observer = new ResizeObserver(([entry]) => setHeadHeight(entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight));
+    observer.observe(el, { box: "border-box" });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     saveLibraryLayout(layout);
   }, [layout]);
 
@@ -435,8 +465,9 @@ export function Library({
   }, [openKey, filtersOpen]);
 
   return (
-    <section className="panel">
-      <header className="panel-head library-head">
+    <section className="panel library-panel" style={{ "--library-head-h": `${headHeight}px` } as CSSProperties}>
+      <div ref={headTop} />
+      <header ref={head} className={compact ? "panel-head library-head compact" : "panel-head library-head"}>
         <div>
           <h1>The Library</h1>
         </div>
@@ -473,6 +504,7 @@ export function Library({
           </button>
         </div>
       ) : null}
+      <div ref={headEnd} />
       <div className="distillery-groups">
         {groups.map((group) => (
           <DistillerySection
@@ -490,6 +522,15 @@ export function Library({
         ))}
       </div>
       <p className="live" aria-live="polite">{announce}</p>
+      <AppliedBar
+        shown={barShown}
+        filters={filters}
+        wheel={wheel}
+        onChange={onFilters}
+        showing={filtered.length}
+        pool={pool.length}
+        onPick={makePick}
+      />
       {filtersOpen ? (
         <FilterDrawer
           filters={filters}

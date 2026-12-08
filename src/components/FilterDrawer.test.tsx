@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { cleanup, render } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { emptyFilters } from "../types";
 import { FilterDrawer, FiltersButton, trapTab } from "./FilterDrawer";
 
@@ -29,6 +31,52 @@ describe("FiltersButton", () => {
     expect(active).toContain('aria-expanded="true"');
     expect(active).toContain("filters-badge");
     expect(active).toContain(">2<");
+  });
+
+  it("is an outlined funnel pill that fills in once a filter is applied", () => {
+    const idle = renderToStaticMarkup(
+      <FiltersButton count={0} open={false} onClick={() => {}} buttonRef={{ current: null }} />,
+    );
+    const active = renderToStaticMarkup(
+      <FiltersButton count={1} open={false} onClick={() => {}} buttonRef={{ current: null }} />,
+    );
+    expect(idle).toContain('class="filters-pill"');
+    expect(idle).not.toContain("textish");
+    expect(idle).toContain('class="funnel"');
+    expect(active).toContain('class="filters-pill active"');
+  });
+
+  describe("with the app's stylesheet", () => {
+    afterEach(() => {
+      cleanup();
+      document.head.innerHTML = "";
+    });
+    // Vitest strips CSS imports, so the stylesheet is read from disk.
+    const styles = readFileSync("src/index.css", "utf8");
+    const pill = () => {
+      const style = document.createElement("style");
+      style.textContent = styles;
+      document.head.append(style);
+      // A plain query: happy-dom caches the styles a role query or Tab reads, so a later focus would not show.
+      const { container } = render(<FiltersButton count={0} open={false} onClick={() => {}} buttonRef={{ current: null }} />);
+      return container.querySelector("button")!;
+    };
+
+    it("is at least 44px tall, a full touch target", () => {
+      expect(getComputedStyle(pill()).minHeight).toBe("44px");
+    });
+
+    it("shows an amber focus ring when focused", () => {
+      const button = pill();
+      button.focus();
+      expect(button).toHaveFocus();
+      expect(getComputedStyle(button).outlineOffset).toBe("2px");
+      // happy-dom misreads var() inside the outline shorthand, so the color is read from the rule itself.
+      const ring = [...document.styleSheets[0].cssRules].find(
+        (rule) => (rule as CSSStyleRule).selectorText === ".filters-pill:focus-visible",
+      ) as CSSStyleRule;
+      expect(ring.style.outlineColor).toBe("var(--amber)");
+    });
   });
 });
 
