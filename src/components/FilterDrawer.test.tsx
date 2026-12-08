@@ -30,6 +30,19 @@ describe("FiltersButton", () => {
     expect(active).toContain("filters-badge");
     expect(active).toContain(">2<");
   });
+
+  it("is an outlined funnel pill that fills in once a filter is applied", () => {
+    const idle = renderToStaticMarkup(
+      <FiltersButton count={0} open={false} onClick={() => {}} buttonRef={{ current: null }} />,
+    );
+    const active = renderToStaticMarkup(
+      <FiltersButton count={1} open={false} onClick={() => {}} buttonRef={{ current: null }} />,
+    );
+    expect(idle).toContain('class="filters-pill"');
+    expect(idle).not.toContain("textish");
+    expect(idle).toContain('class="funnel"');
+    expect(active).toContain('class="filters-pill active"');
+  });
 });
 
 describe("FilterDrawer", () => {

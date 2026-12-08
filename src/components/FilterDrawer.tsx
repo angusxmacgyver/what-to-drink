@@ -31,7 +31,16 @@ type ButtonProps = {
 
 export function FiltersButton({ count, open, onClick, buttonRef }: ButtonProps) {
   return (
-    <button ref={buttonRef} type="button" className="textish" aria-expanded={open} onClick={onClick}>
+    <button
+      ref={buttonRef}
+      type="button"
+      className={count > 0 ? "filters-pill active" : "filters-pill"}
+      aria-expanded={open}
+      onClick={onClick}
+    >
+      <svg className="funnel" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M3 5h18l-7 8v6l-4 2v-8z" />
+      </svg>
       Filters
       {count > 0 ? <span className="filters-badge">{count}</span> : null}
     </button>

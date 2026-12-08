@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Bottle, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
 import { detailBottle, groupLibrary } from "../lib/library";
+import { appliedChips, removeChip } from "../lib/applied";
 import { BottleFields } from "./BottleFields";
 import { Graveyard } from "./Graveyard";
 import { ExpressionDetail, Library, LibraryCard } from "./Library";
@@ -503,5 +504,92 @@ describe("library card", () => {
     const html = renderToStaticMarkup(<LibraryCard row={row} wheel={wheel} expanded={false} onToggle={() => {}} />);
     expect(html).not.toContain("family-dot");
     expect(html).toContain('aria-label="Flavor Wheel"');
+  });
+});
+
+describe("sticky header and Applied bar", () => {
+  type Seen = { target: Element; isIntersecting: boolean; boundingClientRect: { top: number } };
+  let fire: (entries: Seen[]) => void = () => {};
+  let watched: Element[] = [];
+  beforeEach(() => {
+    watched = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: Seen[]) => void) {
+          fire = callback;
+        }
+        observe(el: Element) {
+          watched.push(el);
+        }
+        disconnect() {}
+      },
+    );
+  });
+  const scrollPast = (which: "top" | "end") =>
+    act(() => fire([{ target: watched[which === "top" ? 0 : 1], isIntersecting: false, boundingClientRect: { top: -10 } }]));
+  const library = (filters = emptyFilters(), onFilters = vi.fn(), onPick = vi.fn()) => (
+    <Library bottles={bottles} wheel={[]} filters={filters} onFilters={onFilters} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={onPick} owner={false} />
+  );
+
+  it("pins distillery headings to the header's full height, padding and border included", () => {
+    type Sized = { target: Element; contentRect: { height: number }; borderBoxSize: { blockSize: number }[] };
+    let resize: (entries: Sized[]) => void = () => {};
+    let box: string | undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: Sized[]) => void) {
+          resize = callback;
+        }
+        observe(_el: Element, options?: { box?: string }) {
+          box = options?.box;
+        }
+        disconnect() {}
+      },
+    );
+    const { container } = render(library());
+    const head = container.querySelector(".library-head")!;
+    act(() => resize([{ target: head, contentRect: { height: 55 }, borderBoxSize: [{ blockSize: 68 }] }]));
+    expect(box).toBe("border-box");
+    expect(container.querySelector<HTMLElement>(".library-panel")!.style.getPropertyValue("--library-head-h")).toBe("68px");
+  });
+
+  it("shrinks the header once you scroll", () => {
+    const { container } = render(library());
+    const head = container.querySelector(".library-head");
+    expect(head).not.toHaveClass("compact");
+    scrollPast("top");
+    expect(head).toHaveClass("compact");
+  });
+
+  it("raises the Applied bar only once the header has scrolled away, with no Filters button", () => {
+    render(library());
+    expect(screen.queryByRole("region", { name: "Applied filters" })).toBeNull();
+    scrollPast("end");
+    const bar = screen.getByRole("region", { name: "Applied filters" });
+    expect(bar).toHaveTextContent("All 3 showing");
+    expect(within(bar).queryByRole("button", { name: /Filters/ })).toBeNull();
+    expect(within(bar).getByRole("button", { name: "Pick from 3" })).toBeEnabled();
+  });
+
+  it("removes a chip from the bar the way the Applied tray does, and leaves Place unseen", async () => {
+    const onFilters = vi.fn();
+    const filters = { ...emptyFilters(), regions: ["Islay"], place: "house" as const };
+    render(library(filters, onFilters));
+    scrollPast("end");
+    const bar = screen.getByRole("region", { name: "Applied filters" });
+    expect(within(bar).queryByRole("button", { name: "Remove House" })).toBeNull();
+    await userEvent.click(within(bar).getByRole("button", { name: "Remove Islay" }));
+    expect(onFilters).toHaveBeenCalledWith(removeChip(filters, appliedChips(filters).find((chip) => chip.label === "Islay")!.id, []));
+  });
+
+  it("picks from the bar", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const onPick = vi.fn();
+    render(library(emptyFilters(), vi.fn(), onPick));
+    scrollPast("end");
+    await userEvent.click(screen.getByRole("button", { name: "Pick from 3" }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ distillery: expect.any(String) }));
   });
 });
