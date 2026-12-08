@@ -1,5 +1,17 @@
+import type { ReactNode } from "react";
 import { emptyFilters, type FilterState, type WheelFamily } from "../types";
-import { appliedChips, removeChip } from "../lib/applied";
+import { appliedChips, removeChip, type AppliedChip as Chip } from "../lib/applied";
+
+/** One removable applied filter, shared by the Applied tray and the floating Applied bar. */
+export function AppliedChip({ chip, onRemove, children }: { chip: Chip; onRemove: () => void; children?: ReactNode }) {
+  return (
+    <button type="button" className="chip applied-chip" aria-label={`Remove ${chip.label}`} onClick={onRemove}>
+      {chip.swatch ? <span className={`family-dot ${chip.swatch}`} aria-hidden="true" /> : null}
+      <span>{chip.label}</span>
+      {children}
+    </button>
+  );
+}
 
 type Props = {
   filters: FilterState;
@@ -24,17 +36,9 @@ export function AppliedTray({ filters, wheel = [], onChange, title, flagId = nul
         <>
           <div className="applied-chips">
             {chips.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                className="chip applied-chip"
-                aria-label={`Remove ${chip.label}`}
-                onClick={() => onChange(removeChip(filters, chip.id, wheel))}
-              >
-                {chip.swatch ? <span className={`family-dot ${chip.swatch}`} aria-hidden="true" /> : null}
-                <span>{chip.label}</span>
+              <AppliedChip key={chip.id} chip={chip} onRemove={() => onChange(removeChip(filters, chip.id, wheel))}>
                 {chip.id === flagId ? <span className="constraint-flag">Most constraining</span> : null}
-              </button>
+              </AppliedChip>
             ))}
           </div>
           <button type="button" className="chipset-clear" onClick={() => onChange(cleared)}>

@@ -1,5 +1,6 @@
 import type { FilterState, WheelFamily } from "../types";
 import { appliedChips, removeChip } from "../lib/applied";
+import { AppliedChip } from "./AppliedTray";
 
 type Props = {
   shown: boolean;
@@ -29,22 +30,14 @@ export function AppliedBar({ shown, filters, wheel, onChange, showing, pool, onP
           <span className="count">All {showing} showing</span>
         ) : (
           chips.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className="chip applied-chip"
-              aria-label={`Remove ${chip.label}`}
-              onClick={() => onChange(removeChip(filters, chip.id, wheel))}
-            >
-              {chip.swatch ? <span className={`family-dot ${chip.swatch}`} aria-hidden="true" /> : null}
-              <span>{chip.label}</span>
+            <AppliedChip key={chip.id} chip={chip} onRemove={() => onChange(removeChip(filters, chip.id, wheel))}>
               <span aria-hidden="true">×</span>
-            </button>
+            </AppliedChip>
           ))
         )}
       </div>
       <button type="button" className="roll" onClick={onPick} disabled={pool === 0}>
-        {pool ? `Pick from ${pool}` : "No pours"}
+        {pool ? `Pick from ${pool}` : "No pours available"}
       </button>
     </div>
   );

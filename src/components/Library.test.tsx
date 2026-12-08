@@ -573,6 +573,13 @@ describe("sticky header and Applied bar", () => {
     expect(within(bar).getByRole("button", { name: "Pick from 3" })).toBeEnabled();
   });
 
+  it("says No pours available on the bar, as the drawer does, when the Place has nothing to Pick", () => {
+    render(library({ ...emptyFilters(), place: "apartment" }));
+    scrollPast("end");
+    const bar = screen.getByRole("region", { name: "Applied filters" });
+    expect(within(bar).getByRole("button", { name: "No pours available" })).toBeDisabled();
+  });
+
   it("removes a chip from the bar the way the Applied tray does, and leaves Place unseen", async () => {
     const onFilters = vi.fn();
     const filters = { ...emptyFilters(), regions: ["Islay"], place: "house" as const };
