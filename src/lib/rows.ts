@@ -8,12 +8,15 @@ export type BottleRow = {
   updated_at: string;
 };
 
+/** The bottle as stored: its last-changed time is the time of the write that stores it. */
+export const stamp = (bottle: Bottle, updatedAt: string): Bottle => ({ ...bottle, updatedAt });
+
 export function toRow(bottle: Bottle, updatedAt: string): BottleRow {
   return {
     id: bottle.id,
     bottle_key: bottle.bottleKey,
     status: bottle.status,
-    data: JSON.stringify(bottle),
+    data: JSON.stringify(stamp(bottle, updatedAt)),
     updated_at: updatedAt,
   };
 }

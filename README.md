@@ -55,6 +55,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **14 Dec 2026:** Every bottle remembers when it was last changed: the Worker stamps `updatedAt` on save, merge-import, and replace, the app stamps its own copy on save, open, and kill, and an old catalog reads as no known time. ([#97](https://github.com/angusxmacgyver/what-to-drink/issues/97))
 - **7 Dec 2026:** The Library header stays pinned and shrinks as you scroll, its Filters pill counts the applied filters, and once the header scrolls away a floating Applied bar shows them as removable chips with Pick from N. ([#53](https://github.com/angusxmacgyver/what-to-drink/issues/53))
 - **7 Dec 2026:** The Library drawer drops its Match exactly switch, so choices within a filter category are always alternatives; a fancy round-trip staged with it on still restores. ([#85](https://github.com/angusxmacgyver/what-to-drink/issues/85))
 - **6 Dec 2026:** The Library drawer drops its Country filter and keeps Region, which already names the country; a bottle still shows its Country. ([#54](https://github.com/angusxmacgyver/what-to-drink/issues/54))

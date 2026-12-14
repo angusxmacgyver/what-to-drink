@@ -42,6 +42,8 @@ export type Bottle = {
   lastThird: boolean;
   /** On a graveyard bottle: whether a kill shot finished it. */
   killShot: boolean;
+  /** ISO time the bottle was last changed. Absent on a bottle saved before the Worker stamped it: no known time. */
+  updatedAt?: string;
 };
 
 export type RecentPour = {
