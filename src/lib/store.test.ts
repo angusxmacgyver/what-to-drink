@@ -15,6 +15,7 @@ import {
   saveLibraryLayout,
   setOwner,
   unlockOwner,
+  upsertBottle,
 } from "./store";
 
 const bottle = (id: string): Bottle => ({
@@ -266,6 +267,67 @@ describe("the catalog document", () => {
   it("refuses a file that is not a catalog", () => {
     expect(() => catalogFromDocument("not json{")).toThrow();
     expect(() => catalogFromDocument(JSON.stringify({ bottles: "nope" }))).toThrow();
+  });
+});
+
+describe("a bottle's last-changed time", () => {
+  const T1 = "2026-12-01T10:00:00.000Z";
+  const T2 = "2026-12-02T11:30:00.000Z";
+  const timed = (id: string, updatedAt = T1): Bottle => ({ ...bottle(id), updatedAt });
+  const dated = catalog([timed("a"), timed("b", T2)]);
+
+  it("is kept in the downloaded bottles.json and read back from it", () => {
+    const document = catalogDocument(dated);
+    expect(document).toContain(`"updatedAt": "${T1}"`);
+    expect(catalogFromDocument(document)).toEqual(dated);
+  });
+
+  it("is kept when the catalog comes from the server or this device", async () => {
+    respondWith(200, dated);
+    expect(await fetchRemoteCatalog()).toEqual(dated);
+    expect(loadStoredCatalog()).toEqual(dated);
+  });
+
+  it("reads as no known time when a catalog from the server, this device, or a file has none", async () => {
+    const untimed = catalog([bottle("a")]);
+    respondWith(200, untimed);
+    expect((await fetchRemoteCatalog())!.bottles[0]).not.toHaveProperty("updatedAt");
+    localStorage.setItem("what-to-drink-catalog", JSON.stringify(untimed));
+    expect(loadStoredCatalog()!.bottles[0]).not.toHaveProperty("updatedAt");
+    expect(catalogFromDocument(JSON.stringify(untimed)).bottles[0]).not.toHaveProperty("updatedAt");
+  });
+
+  it("reads as no known time when the stored value is not a time", () => {
+    const garbled = { ...catalog([bottle("a")]), bottles: [{ ...bottle("a"), updatedAt: 12 }] };
+    expect(catalogFromDocument(JSON.stringify(garbled)).bottles[0]).not.toHaveProperty("updatedAt");
+  });
+
+  describe("on this device's copy", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(T2));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("is fresh on a bottle the app saves, whether edited or new, and untouched on the others", () => {
+      const edited = { ...bottle("a"), location: "Shelf 2" };
+      const saved = upsertBottle(catalog([timed("a"), timed("b")]), edited);
+      expect(saved.bottles.map((b) => [b.id, b.updatedAt])).toEqual([
+        ["a", T2],
+        ["b", T1],
+      ]);
+      const other = upsertBottle(catalog([timed("a")]), bottle("new"));
+      expect(other.bottles.map((b) => [b.id, b.updatedAt])).toEqual([
+        ["a", T1],
+        ["new", T2],
+      ]);
+    });
+
+    it("is fresh on a bottle the app kills, on its Graveyard entry", () => {
+      const next = killBottle(catalog([timed("a"), timed("b")]), "a");
+      expect(next.bottles.map((b) => [b.id, b.updatedAt])).toEqual([["b", T1]]);
+      expect(next.graveyard.map((b) => [b.id, b.updatedAt])).toEqual([["a", T2]]);
+    });
   });
 });
 

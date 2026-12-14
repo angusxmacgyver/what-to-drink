@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bottle, Catalog } from "../src/types";
 import worker, { type Db } from "./index";
 
@@ -66,7 +66,17 @@ function bottle(overrides: Partial<Bottle> = {}): Bottle {
 
 const PIN = "cellar";
 
+// Every write is stamped with the request's time, so each test pins the clock.
+const NOW = "2026-12-01T09:00:00.000Z";
+const stamped = (b: Bottle): Bottle => ({ ...b, updatedAt: NOW });
+const stampedCatalog = (c: Catalog): Catalog => ({
+  ...c,
+  bottles: c.bottles.map(stamped),
+  graveyard: c.graveyard.map(stamped),
+});
+
 let env: { DB: Db; OWNER_PIN?: string };
+let sqlite: DatabaseSync;
 
 const call = (method: string, path: string, body?: unknown, pin: string | null = PIN) =>
   worker.fetch(
@@ -81,10 +91,14 @@ const call = (method: string, path: string, body?: unknown, pin: string | null =
 const getCatalog = async () => (await (await call("GET", "/api/catalog")).json()) as Catalog;
 
 beforeEach(() => {
-  const sqlite = new DatabaseSync(":memory:");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(NOW));
+  sqlite = new DatabaseSync(":memory:");
   sqlite.exec(fs.readFileSync("schema.sql", "utf8"));
   env = { DB: fakeD1(sqlite), OWNER_PIN: PIN };
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("GET /api/catalog", () => {
   it("returns an empty catalog before anything is imported", async () => {
@@ -106,14 +120,14 @@ describe("PUT /api/catalog", () => {
       wheel: [],
     };
     expect((await call("PUT", "/api/catalog", next)).status).toBe(204);
-    expect(await getCatalog()).toEqual(next);
+    expect(await getCatalog()).toEqual(stampedCatalog(next));
   });
 
-  it("round-trips the real cellar unchanged", async () => {
+  it("round-trips the real cellar, every bottle stamped with the replace's time", async () => {
     const real = JSON.parse(fs.readFileSync("data/bottles.json", "utf8")) as Catalog;
     await call("PUT", "/api/catalog", real);
     expect(await getCatalog()).toEqual({
-      ...real,
+      ...stampedCatalog(real),
       recentlyPoured: real.recentlyPoured ?? [],
       wheel: real.wheel ?? [],
     });
@@ -134,7 +148,7 @@ describe("PUT /api/catalog", () => {
       wheel: [],
     };
     expect((await call("PUT", "/api/catalog", next)).status).toBe(204);
-    expect(await getCatalog()).toEqual(next);
+    expect(await getCatalog()).toEqual(stampedCatalog(next));
   });
 
   it("clears Recently poured when the replacing catalog has none", async () => {
@@ -157,7 +171,7 @@ describe("PUT /api/catalog", () => {
     const next: Catalog = { schemaVersion: 1, importedAt: "t", bottles: [bottle()], graveyard: [], recentlyPoured: [], wheel };
     expect((await call("PUT", "/api/catalog", next)).status).toBe(204);
     expect((await call("GET", "/api/catalog", undefined, null)).status).toBe(200);
-    expect(await getCatalog()).toEqual(next);
+    expect(await getCatalog()).toEqual(stampedCatalog(next));
   });
 
   it("clears the wheel when the replacing catalog has none", async () => {
@@ -183,7 +197,7 @@ describe("PUT /api/catalog", () => {
     const kept = bottle();
     await call("PUT", "/api/catalog", { schemaVersion: 1, importedAt: "t", bottles: [kept], graveyard: [] });
     expect((await call("PUT", "/api/catalog", { bottles: "nope" })).status).toBe(400);
-    expect((await getCatalog()).bottles).toEqual([kept]);
+    expect((await getCatalog()).bottles).toEqual([stamped(kept)]);
   });
 });
 
@@ -193,7 +207,7 @@ describe("PUT /api/bottles/:id", () => {
     expect((await call("PUT", `/api/bottles/${b.id}`, b)).status).toBe(204);
     const edited = { ...b, location: "Shelf 2" };
     await call("PUT", `/api/bottles/${b.id}`, edited);
-    expect((await getCatalog()).bottles).toEqual([edited]);
+    expect((await getCatalog()).bottles).toEqual([stamped(edited)]);
   });
 
   it("moves a bottle to the graveyard when it is saved as Killed", async () => {
@@ -203,7 +217,7 @@ describe("PUT /api/bottles/:id", () => {
     await call("PUT", `/api/bottles/${b.id}`, killed);
     const catalog = await getCatalog();
     expect(catalog.bottles).toEqual([]);
-    expect(catalog.graveyard).toEqual([killed]);
+    expect(catalog.graveyard).toEqual([stamped(killed)]);
   });
 
   it("rejects a body whose id does not match the path", async () => {
@@ -217,7 +231,7 @@ describe("POST /api/bottles", () => {
     await call("PUT", `/api/bottles/${existing.id}`, existing);
     const added = [bottle(), bottle()];
     expect((await call("POST", "/api/bottles", added)).status).toBe(204);
-    expect((await getCatalog()).bottles).toEqual([existing, ...added]);
+    expect((await getCatalog()).bottles).toEqual([existing, ...added].map(stamped));
   });
 
   it("rejects anything that is not a list of bottles", async () => {
@@ -236,7 +250,7 @@ describe("POST /api/bottles", () => {
     const added = [bottle()];
     expect((await call("POST", "/api/bottles", { bottles: added, wheel: fruity })).status).toBe(204);
     const catalog = await getCatalog();
-    expect(catalog.bottles).toEqual(added);
+    expect(catalog.bottles).toEqual(added.map(stamped));
     expect(catalog.wheel).toEqual(fruity);
   });
 
@@ -253,6 +267,75 @@ describe("POST /api/bottles", () => {
     const catalog = await getCatalog();
     expect(catalog.bottles).toEqual([]);
     expect(catalog.wheel).toEqual(peaty);
+  });
+});
+
+describe("updatedAt", () => {
+  const T1 = "2026-12-01T10:00:00.000Z";
+  const T2 = "2026-12-02T11:30:00.000Z";
+  const clock = (time: string) => vi.setSystemTime(new Date(time));
+  const everyBottle = async () => {
+    const { bottles, graveyard } = await getCatalog();
+    return [...bottles, ...graveyard];
+  };
+
+  it("stamps a bottle saved live and a bottle saved to the Graveyard", async () => {
+    const live = bottle();
+    const killed = bottle({ status: "Killed" });
+    clock(T1);
+    await call("PUT", `/api/bottles/${live.id}`, live);
+    await call("PUT", `/api/bottles/${killed.id}`, killed);
+    const catalog = await getCatalog();
+    expect(catalog.bottles.map((b) => b.updatedAt)).toEqual([T1]);
+    expect(catalog.graveyard.map((b) => b.updatedAt)).toEqual([T1]);
+  });
+
+  it("restamps a bottle each time it is saved and ignores a time the client sends", async () => {
+    const b = bottle();
+    clock(T1);
+    await call("PUT", `/api/bottles/${b.id}`, b);
+    clock(T2);
+    await call("PUT", `/api/bottles/${b.id}`, { ...b, updatedAt: "1999-01-01T00:00:00.000Z" });
+    expect((await everyBottle()).map((x) => x.updatedAt)).toEqual([T2]);
+  });
+
+  it("gives every bottle a merge-import adds the request's time and leaves the others' times alone", async () => {
+    const existing = bottle();
+    clock(T1);
+    await call("PUT", `/api/bottles/${existing.id}`, existing);
+    clock(T2);
+    await call("POST", "/api/bottles", { bottles: [bottle(), bottle({ status: "Killed" })] });
+    const catalog = await getCatalog();
+    expect(catalog.bottles.map((b) => b.updatedAt)).toEqual([T1, T2]);
+    expect(catalog.graveyard.map((b) => b.updatedAt)).toEqual([T2]);
+  });
+
+  it("gives every bottle a replace writes the request's time, live and Graveyard", async () => {
+    clock(T1);
+    await call("PUT", "/api/catalog", { schemaVersion: 1, importedAt: "t", bottles: [bottle()], graveyard: [] });
+    clock(T2);
+    const next = { schemaVersion: 1, importedAt: "t", bottles: [bottle(), bottle()], graveyard: [bottle({ status: "Killed" })] };
+    await call("PUT", "/api/catalog", next);
+    expect((await everyBottle()).map((b) => b.updatedAt)).toEqual([T2, T2, T2]);
+  });
+
+  it("stamps a replace from a file that already carries times, as any replace does", async () => {
+    clock(T2);
+    await call("PUT", "/api/catalog", {
+      schemaVersion: 1,
+      importedAt: "t",
+      bottles: [bottle({ updatedAt: T1 })],
+      graveyard: [],
+    });
+    expect((await everyBottle()).map((b) => b.updatedAt)).toEqual([T2]);
+  });
+
+  it("serves a stored bottle as it was stored, with no time for one stored before stamping", async () => {
+    sqlite.exec(`INSERT INTO bottles (id, bottle_key, status, data, updated_at)
+      VALUES ('old', 'k', 'Open', '{"id":"old",  "bottleKey":"k","status":"Open"}', 'x')`);
+    const text = await (await call("GET", "/api/catalog")).text();
+    expect(text).toContain('{"id":"old",  "bottleKey":"k","status":"Open"}');
+    expect((await everyBottle()).map((b) => b.updatedAt)).toEqual([undefined]);
   });
 });
 
@@ -280,7 +363,7 @@ describe("owner PIN", () => {
       (await call("PUT", "/api/catalog", { schemaVersion: 1, importedAt: "x", bottles: [], graveyard: [] }, null))
         .status,
     ).toBe(401);
-    expect((await getCatalog()).bottles).toEqual([kept]);
+    expect((await getCatalog()).bottles).toEqual([stamped(kept)]);
   });
 
   it("rejects owner requests when the server has no PIN configured", async () => {

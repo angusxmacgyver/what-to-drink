@@ -36,14 +36,14 @@ function bottle(overrides: Partial<Bottle> = {}): Bottle {
 }
 
 describe("toRow", () => {
-  it("copies the queried fields into columns and the whole bottle into data", () => {
+  it("copies the queried fields into columns and the whole bottle, stamped with the write time, into data", () => {
     const b = bottle({ id: "a", bottleKey: "ardbeg::10", status: "Closed" });
     const row = toRow(b, "2026-10-05T00:00:00.000Z");
     expect(row).toEqual({
       id: "a",
       bottle_key: "ardbeg::10",
       status: "Closed",
-      data: JSON.stringify(b),
+      data: JSON.stringify({ ...b, updatedAt: "2026-10-05T00:00:00.000Z" }),
       updated_at: "2026-10-05T00:00:00.000Z",
     });
   });
@@ -58,8 +58,8 @@ describe("catalogJson", () => {
     expect(catalog).toEqual({
       schemaVersion: 1,
       importedAt: "2026-10-02T18:00:10.484Z",
-      bottles: [live],
-      graveyard: [dead],
+      bottles: [{ ...live, updatedAt: "t" }],
+      graveyard: [{ ...dead, updatedAt: "t" }],
       recentlyPoured: [],
       wheel: [],
     });

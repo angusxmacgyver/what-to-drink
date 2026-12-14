@@ -6,6 +6,7 @@ import {
   type Catalog,
   type WheelFamily,
 } from "../types";
+import { stamp } from "./rows";
 
 const STORAGE_KEY = "what-to-drink-catalog";
 const OWNER_KEY = "what-to-drink-owner";
@@ -43,8 +44,9 @@ export function saveTheme(theme: Theme): void {
 /** A bottle as an older catalog saved it, with fields the app no longer reads. */
 type OlderBottle = Bottle & { flavorFamilies?: unknown; subCharacteristics?: unknown };
 
-const readBottle = ({ flavorFamilies: _f, subCharacteristics: _s, ...bottle }: OlderBottle): Bottle => ({
+const readBottle = ({ flavorFamilies: _f, subCharacteristics: _s, updatedAt, ...bottle }: OlderBottle): Bottle => ({
   ...bottle,
+  ...(typeof updatedAt === "string" ? { updatedAt } : {}),
   wheelFamilies: stringList(bottle.wheelFamilies),
   wheelSubgroups: stringList(bottle.wheelSubgroups),
   wheelDescriptors: stringList(bottle.wheelDescriptors),
@@ -58,7 +60,7 @@ const readBottle = ({ flavorFamilies: _f, subCharacteristics: _s, ...bottle }: O
 /**
  * A catalog from D1, this device, the bundled file, or a downloaded bottles.json. Facts a catalog
  * saved before them omits read as none: no Families, Subgroups, or Descriptors on a bottle, no casks, no drams, no last third,
- * no kill shots, nothing Recently poured, no Flavor Wheel.
+ * no kill shots, no known time a bottle was last changed, nothing Recently poured, no Flavor Wheel.
  */
 export function readCatalog(raw: unknown): Catalog {
   const catalog = raw as Catalog;
@@ -186,17 +188,19 @@ export const replaceCatalog = (catalog: Catalog) => send("PUT", "/api/catalog", 
 export function killBottle(catalog: Catalog, id: string): Catalog {
   const bottle = catalog.bottles.find((b) => b.id === id);
   if (!bottle) return catalog;
+  const now = new Date().toISOString();
   return {
     ...catalog,
     bottles: catalog.bottles.filter((b) => b.id !== id),
     graveyard: [
       ...catalog.graveyard,
-      { ...bottle, status: "Killed", dateEmptied: new Date().toISOString().slice(0, 10) },
+      stamp({ ...bottle, status: "Killed", dateEmptied: now.slice(0, 10) }, now),
     ],
   };
 }
 
-export function upsertBottle(catalog: Catalog, bottle: Bottle): Catalog {
+export function upsertBottle(catalog: Catalog, saved: Bottle): Catalog {
+  const bottle = stamp(saved, new Date().toISOString());
   const exists = catalog.bottles.some((b) => b.id === bottle.id);
   return {
     ...catalog,

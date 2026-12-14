@@ -1,5 +1,5 @@
 import { isRecentPour, isWheelFamily, type Bottle, type WheelFamily } from "../src/types";
-import { catalogJson, chunk, toRow, type BottleRow } from "../src/lib/rows";
+import { catalogJson, chunk, stamp, toRow, type BottleRow } from "../src/lib/rows";
 
 type Statement = {
   bind(...values: unknown[]): Statement;
@@ -57,7 +57,9 @@ async function readBody(request: Request): Promise<unknown> {
 }
 
 const insertMany = (db: Db, bottles: Bottle[], now: string) =>
-  chunk(bottles, INSERT_CHUNK).map((group) => db.prepare(INSERT_MANY).bind(now, JSON.stringify(group)));
+  chunk(bottles, INSERT_CHUNK).map((group) =>
+    db.prepare(INSERT_MANY).bind(now, JSON.stringify(group.map((b) => stamp(b, now)))),
+  );
 
 async function getCatalog(db: Db): Promise<Response> {
   const { results } = await db
