@@ -154,6 +154,23 @@ export function DistilleryHeader({
   );
 }
 
+// Always listed, even for one bottle: one line per bottle, with the owner's actions on each.
+function BottlesSection({ bottles, ...actions }: Actions & { bottles: Bottle[] }) {
+  return (
+    <section className="bottles-section">
+      <h3 className="section-label">Bottles</h3>
+      <ul className="bottle-splits">
+        {bottles.map((bottle) => (
+          <li key={bottle.id}>
+            <span>{`${bottle.status} · ${bottle.location || "not tagged yet"}`}</span>
+            <BottleActions bottle={bottle} {...actions} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function ExpressionDetail({
   bottles,
   wheel,
@@ -171,21 +188,7 @@ export function ExpressionDetail({
     <div className={landed ? "detail landed" : "detail"}>
       <BottleFields bottle={shown} />
       <FlavorSection wheel={wheel} bottles={bottles} onClick={onFlavorsClick} />
-      {bottles.length > 1 ? (
-        <ul className="bottle-splits">
-          {bottles.map((bottle) => (
-            <li key={bottle.id}>
-              <span>
-                {bottle.status}
-                {bottle.location ? ` · ${bottle.location}` : ""}
-              </span>
-              <BottleActions bottle={bottle} {...actions} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <BottleActions bottle={shown} {...actions} />
-      )}
+      <BottlesSection bottles={bottles} {...actions} />
     </div>
   );
 }

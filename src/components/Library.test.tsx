@@ -629,3 +629,34 @@ describe("opened list row header (#96)", () => {
     style.remove();
   });
 });
+
+describe("Bottles section (#96)", () => {
+  const actions = { onEdit: () => {}, onKill: () => {}, onOpen: () => {} };
+
+  it("lists a single bottle in the Bottles section, with its status and location", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner={false} />);
+    expect(html.match(/class="bottle-splits"/g)).toHaveLength(1);
+    expect(html).toContain(">Bottles<");
+    expect(html).toContain("Open · Bar");
+  });
+
+  it("says not tagged yet for a bottle with no location", () => {
+    const unplaced = bottle({ id: "unplaced", status: "Closed", location: "" });
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[unplaced]} wheel={[]} owner={false} />);
+    expect(html).toContain("Closed · not tagged yet");
+  });
+
+  it("shows a guest no action on a single bottle's line", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner={false} {...actions} />);
+    expect(html).not.toContain("owner-actions");
+    expect(html).not.toContain(">Edit<");
+  });
+
+  it("gives the owner the same actions on a single bottle's line as on each of several", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner {...actions} />);
+    const [line] = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((match) => match[1]);
+    expect(line).toContain("Edit");
+    expect(line).toContain("Kill → Graveyard");
+    expect(line).not.toContain("Mark open");
+  });
+});
