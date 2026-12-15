@@ -166,11 +166,13 @@ describe("expression detail", () => {
     expect(html).toContain('class="tag wheel-term term-descriptor wheel-green">iodine<');
   });
 
-  it("shows primary cask and secondary cask in the Library detail", () => {
+  it("shows primary cask and secondary cask on the Detail's line", () => {
     const drum = bottle({ primaryCask: ["Ex-bourbon", "Oloroso sherry"], secondaryCask: ["Rum"] });
     const html = renderToStaticMarkup(<ExpressionDetail bottles={[drum]} wheel={[]} owner={false} />);
-    expect(html).toContain("<dt>Primary cask</dt><dd>Ex-bourbon · Oloroso sherry</dd>");
-    expect(html).toContain("<dt>Secondary cask</dt><dd>Rum</dd>");
+    expect(html).toContain("Primary cask");
+    expect(html).toContain("Ex-bourbon · Oloroso sherry");
+    expect(html).toContain("Secondary cask");
+    expect(html).toContain("Rum");
   });
 
   it("leaves out cask fields for a bottle with no casks recorded", () => {
@@ -196,7 +198,7 @@ describe("expression detail", () => {
 });
 
 describe("graveyard bottle fields", () => {
-  it("shows a Society bottle's cask tags beside the Society's own descriptions", () => {
+  it("shows a Society bottle's casks, and not the Society's own descriptions", () => {
     const society = bottle({
       status: "Killed",
       primaryCask: ["Refill ex-bourbon"],
@@ -214,10 +216,10 @@ describe("graveyard bottle fields", () => {
       },
     });
     const html = renderToStaticMarkup(<BottleFields bottle={society} />);
-    expect(html).toContain("<dt>Primary cask</dt><dd>Refill ex-bourbon</dd>");
-    expect(html).toContain("<dt>Secondary cask</dt><dd>PX sherry</dd>");
-    expect(html).toContain("<dt>SMWS cask</dt><dd>Second-fill barrel</dd>");
-    expect(html).toContain("<dt>Secondary maturation</dt><dd>Pedro Ximénez hogshead</dd>");
+    expect(html).toContain("Refill ex-bourbon");
+    expect(html).toContain("PX sherry");
+    expect(html).not.toContain("Second-fill barrel");
+    expect(html).not.toContain("Pedro Ximénez hogshead");
   });
 });
 
@@ -658,5 +660,134 @@ describe("Bottles section (#96)", () => {
     expect(line).toContain("Edit");
     expect(line).toContain("Kill → Graveyard");
     expect(line).not.toContain("Mark open");
+  });
+});
+
+describe("detail reorder (#96)", () => {
+  const detailLine = (html: string) => html.match(/<p class="detail-line">([\s\S]*?)<\/p>/)?.[1] ?? "";
+  const libraryWith = (bottleList: Bottle[], wheelList: WheelFamily[] = []) => (
+    <Library bottles={bottleList} wheel={wheelList} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+  );
+  const inOrder = (html: string, markers: string[]) => {
+    const at = markers.map((marker) => html.indexOf(marker));
+    markers.forEach((marker, i) => expect(at[i], marker).toBeGreaterThan(-1));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  };
+  const society = bottle({
+    id: "society",
+    bottling: "Spectacular",
+    notes: "SOC-NOTE",
+    tastingNotes: "SOC-TASTE",
+    theme: "Spicy & Sweet",
+    primaryCask: ["Refill ex-bourbon"],
+    secondaryCask: ["PX sherry"],
+    smws: {
+      fullCode: "33.1",
+      distilleryNo: "33",
+      caskNo: "1",
+      flavorProfile: "Fruity",
+      smwsCask: "Second-fill barrel",
+      secondaryMaturation: "PX hogshead",
+      nameIntl: "Smoky Dream",
+      vintage: "2009",
+      smwsUrl: "https://www.smws.com/33.1",
+    },
+  });
+  const full = {
+    ...society,
+    id: "full",
+    wheelFamilies: tasted.wheelFamilies,
+    wheelSubgroups: tasted.wheelSubgroups,
+    wheelDescriptors: tasted.wheelDescriptors,
+  };
+
+  it("drops the fields the list row already shows", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[full]} wheel={wheel} owner={false} />);
+    expect(html).not.toMatch(/<dt>(Distillery \/ Producer|Bottling|Age|ABV %|Status|Location)<\/dt>/);
+  });
+
+  it("shows Region and the casks on one line under the header, and leaves out an empty one", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[society]} wheel={[]} owner={false} />);
+    const line = detailLine(html);
+    expect(line).toContain("Region");
+    expect(line).toContain("Islay");
+    expect(line).toContain("Refill ex-bourbon");
+    expect(line).toContain("PX sherry");
+    expect(html.indexOf('class="detail-line"')).toBeLessThan(html.indexOf("SOC-NOTE"));
+    const bare = bottle({ id: "bare", region: "", primaryCask: [], secondaryCask: [] });
+    expect(renderToStaticMarkup(<ExpressionDetail bottles={[bare]} wheel={[]} owner={false} />)).not.toContain(
+      'class="detail-line"',
+    );
+  });
+
+  it("shows the Profile on a grid card's Detail line, and not on a list row's", async () => {
+    const onGrid = renderToStaticMarkup(<ExpressionDetail bottles={[society]} wheel={[]} owner={false} showProfile />);
+    expect(detailLine(onGrid)).toContain("Spicy &amp; Sweet");
+    const onList = renderToStaticMarkup(<ExpressionDetail bottles={[society]} wheel={[]} owner={false} />);
+    expect(detailLine(onList)).not.toContain("Spicy");
+
+    localStorage.setItem("what-to-drink-library-layout", "grid");
+    render(libraryWith([society]));
+    await userEvent.click(screen.getByRole("button", { name: /Spectacular/ }));
+    expect(document.querySelector(".detail-line")!.textContent).toContain("Spicy & Sweet");
+  });
+
+  it("reads the line, the flavor, Tasting notes, Notes, Society, then Bottles", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[full]} wheel={wheel} owner={false} />);
+    inOrder(html, ["Refill ex-bourbon", ">Characteristics<", "SOC-TASTE", "SOC-NOTE", "Society listing", ">Bottles<"]);
+  });
+
+  it("shows a Society bottle's vintage and listing link after Notes, and none of its other descriptions", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[society]} wheel={[]} owner={false} />);
+    expect(html).toContain("<dt>Vintage</dt><dd>2009</dd>");
+    expect(html).toContain('href="https://www.smws.com/33.1"');
+    expect(html.indexOf("Society listing")).toBeGreaterThan(html.indexOf("SOC-NOTE"));
+    for (const hidden of ["Full code", "Distillery no.", "Cask no.", "Flavor profile", "Fruity", "SMWS cask", "Second-fill barrel", "Secondary maturation", "PX hogshead", "Name (intl)", "Smoky Dream"]) {
+      expect(html).not.toContain(hidden);
+    }
+  });
+
+  it("shows no Society section for a Society bottle with no vintage or link, nor for a bottle with no Society record", () => {
+    const bare = bottle({ smws: { ...society.smws!, vintage: "", smwsUrl: "" } });
+    expect(renderToStaticMarkup(<ExpressionDetail bottles={[bare]} wheel={[]} owner={false} />)).not.toContain('class="society"');
+    expect(renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner={false} />)).not.toContain('class="society"');
+  });
+
+  it("lists the Bottles section once even for one bottle, each line with its status and location", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner={false} />);
+    expect(html.match(/class="bottle-splits"/g)).toHaveLength(1);
+    expect(html).toContain("Open · Bar");
+    const unplaced = bottle({ id: "unplaced", status: "Closed", location: "" });
+    expect(renderToStaticMarkup(<ExpressionDetail bottles={[unplaced]} wheel={[]} owner={false} />)).toContain(
+      "Closed · not tagged yet",
+    );
+  });
+
+  it("shows a guest no action on the Bottles line", () => {
+    const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={[]} owner={false} onEdit={() => {}} />);
+    expect(html).not.toContain("owner-actions");
+    expect(html).not.toContain(">Edit<");
+  });
+
+  it("still finds a Society bottle by its Society code or name", () => {
+    const bySearch = (search: string) =>
+      renderToStaticMarkup(
+        <Library bottles={[society, hakushu]} wheel={[]} filters={{ ...emptyFilters(), search }} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
+      );
+    expect(bySearch("33.1")).toContain("Spectacular");
+    expect(bySearch("smoky dream")).toContain("Spectacular");
+    expect(bySearch("33.1")).not.toContain("12 Year");
+  });
+
+  it("follows the same order in a Graveyard Detail, with Date finished in place of Bottles and no actions", async () => {
+    render(<Graveyard bottles={[{ ...full, status: "Killed", dateEmptied: "2026-11-03" }]} wheel={wheel} />);
+    await userEvent.click(screen.getByRole("button", { name: /Ardbeg/ }));
+    const detail = document.querySelector(".detail") as HTMLElement;
+    const html = detail.innerHTML;
+    inOrder(html, ["Refill ex-bourbon", ">Characteristics<", "SOC-TASTE", "SOC-NOTE", "Society listing", "2026-11-03"]);
+    expect(within(detail).getByText("Date finished")).toBeTruthy();
+    expect(detail.querySelector(".bottles-section")).toBeNull();
+    expect(detail.querySelector(".owner-actions")).toBeNull();
+    expect(detail.textContent).not.toContain("Bottles");
   });
 });

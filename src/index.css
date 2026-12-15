@@ -1359,6 +1359,27 @@ nav button.on,
   white-space: pre-wrap;
 }
 
+/* Region and the casks on one line under the opened bottle's header. */
+.detail-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0 0 22px;
+  color: var(--ink);
+}
+
+.detail-label {
+  margin-right: 6px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.society {
+  margin-top: 24px;
+}
+
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));

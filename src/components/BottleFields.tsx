@@ -1,4 +1,5 @@
-import type { Bottle } from "../types";
+import type { ReactNode } from "react";
+import type { Bottle, SmwsExtras } from "../types";
 
 function Field({ label, value }: { label: string; value: string }) {
   if (!value) return null;
@@ -20,73 +21,90 @@ function NoteCard({ label, body }: { label: string; body: string }) {
   );
 }
 
-function pertinentFields(bottle: Bottle) {
+// Region and the casks on one line under the header. A grid card's Detail also carries the Profile,
+// because the card does not show it; a list row's header already does.
+function DetailLine({ bottle, showProfile }: { bottle: Bottle; showProfile: boolean }) {
+  const items: [string, string][] = [
+    ["Region", bottle.region],
+    ["Primary cask", bottle.primaryCask.join(" · ")],
+    ["Secondary cask", bottle.secondaryCask.join(" · ")],
+    ...(showProfile ? [["Profile", bottle.theme] as [string, string]] : []),
+  ];
+  const shown = items.filter(([, value]) => value);
+  if (!shown.length) return null;
   return (
-    <>
-      <Field label="Age" value={bottle.age == null ? "" : String(bottle.age)} />
-      <Field label="ABV %" value={bottle.abv == null ? "" : String(bottle.abv)} />
-      <Field label="Status" value={bottle.status} />
-      <Field label="Location" value={bottle.location || "—"} />
-      <Field label="Region" value={bottle.region} />
-      <Field label="SMWS Theme" value={bottle.theme} />
-    </>
+    <p className="detail-line">
+      {shown.map(([label, value]) => (
+        <span key={label} className="detail-item">
+          <span className="detail-label">{label}</span> {value}
+        </span>
+      ))}
+    </p>
   );
 }
 
-export function BottleFields({ bottle }: { bottle: Bottle }) {
+// The Society's listing and vintage only. Its other descriptions stay stored and searchable.
+function SocietyFields({ smws }: { smws: SmwsExtras | null }) {
+  if (!smws || (!smws.vintage && !smws.smwsUrl)) return null;
+  return (
+    <section className="society">
+      <h3 className="section-label">Society</h3>
+      <dl className="fields">
+        <Field label="Vintage" value={smws.vintage} />
+        {smws.smwsUrl ? (
+          <div className="field">
+            <dt>SMWS</dt>
+            <dd>
+              <a href={smws.smwsUrl} target="_blank" rel="noreferrer">
+                Society listing
+              </a>
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+    </section>
+  );
+}
+
+/**
+ * The opened bottle's Detail, in order: the line, the flavor (passed in), Tasting notes, Notes,
+ * Society, then whatever the caller adds after (the Bottles list, or a Graveyard's Date finished).
+ */
+export function BottleFields({
+  bottle,
+  showProfile = false,
+  flavor,
+  children,
+}: {
+  bottle: Bottle;
+  showProfile?: boolean;
+  flavor?: ReactNode;
+  children?: ReactNode;
+}) {
   const hasNotes = Boolean(bottle.notes);
   const hasTasting = Boolean(bottle.tastingNotes);
-  const notes =
-    hasNotes || hasTasting ? (
-      <div className={hasNotes && hasTasting ? "notes-stage" : "notes-stage solo"}>
-        <NoteCard label="Notes" body={bottle.notes} />
-        <NoteCard label="Tasting notes" body={bottle.tastingNotes} />
-      </div>
-    ) : null;
-  const extra = (
-    <>
-      <Field label="Primary cask" value={bottle.primaryCask.join(" · ")} />
-      <Field label="Secondary cask" value={bottle.secondaryCask.join(" · ")} />
-      {bottle.smws ? (
-        <>
-          <Field label="Full code" value={bottle.smws.fullCode} />
-          <Field label="Distillery no." value={bottle.smws.distilleryNo} />
-          <Field label="Cask no." value={bottle.smws.caskNo} />
-          <Field label="Flavor profile" value={bottle.smws.flavorProfile} />
-          <Field label="SMWS cask" value={bottle.smws.smwsCask} />
-          <Field label="Secondary maturation" value={bottle.smws.secondaryMaturation} />
-          <Field label="Name (intl)" value={bottle.smws.nameIntl} />
-          <Field label="Vintage" value={bottle.smws.vintage} />
-          {bottle.smws.smwsUrl ? (
-            <div className="field">
-              <dt>SMWS</dt>
-              <dd>
-                <a href={bottle.smws.smwsUrl} target="_blank" rel="noreferrer">
-                  Society listing
-                </a>
-              </dd>
-            </div>
-          ) : null}
-        </>
-      ) : null}
-      {bottle.dateEmptied ? (
-        <Field
-          label="Date finished"
-          value={/unknown/i.test(bottle.dateEmptied) ? "Unknown" : bottle.dateEmptied}
-        />
-      ) : null}
-    </>
-  );
-
   return (
     <div className="bottle-fields">
-      {notes}
-      <dl className="fields">
-        <Field label="Distillery / Producer" value={bottle.distillery} />
-        <Field label="Bottling" value={bottle.bottling} />
-        {pertinentFields(bottle)}
-        {extra}
-      </dl>
+      <DetailLine bottle={bottle} showProfile={showProfile} />
+      {flavor}
+      {hasNotes || hasTasting ? (
+        <div className={hasNotes && hasTasting ? "notes-stage" : "notes-stage solo"}>
+          <NoteCard label="Tasting notes" body={bottle.tastingNotes} />
+          <NoteCard label="Notes" body={bottle.notes} />
+        </div>
+      ) : null}
+      <SocietyFields smws={bottle.smws} />
+      {children}
     </div>
+  );
+}
+
+/** A Graveyard bottle's finish date, in the place a live bottle's Bottles list takes. */
+export function DateFinished({ bottle }: { bottle: Bottle }) {
+  if (!bottle.dateEmptied) return null;
+  return (
+    <dl className="fields">
+      <Field label="Date finished" value={/unknown/i.test(bottle.dateEmptied) ? "Unknown" : bottle.dateEmptied} />
+    </dl>
   );
 }

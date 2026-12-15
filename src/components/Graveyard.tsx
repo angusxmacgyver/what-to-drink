@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Bottle, WheelFamily } from "../types";
-import { BottleFields } from "./BottleFields";
+import { BottleFields, DateFinished } from "./BottleFields";
 import { FlavorSection } from "./WheelTerms";
 
 function formatFinished(value: string): string {
@@ -47,8 +47,9 @@ export function Graveyard({ bottles, wheel }: { bottles: Bottle[]; wheel: WheelF
               </button>
               {expanded ? (
                 <div className="detail">
-                  <BottleFields bottle={bottle} />
-                  <FlavorSection wheel={wheel} bottles={[bottle]} />
+                  <BottleFields bottle={bottle} flavor={<FlavorSection wheel={wheel} bottles={[bottle]} />}>
+                    <DateFinished bottle={bottle} />
+                  </BottleFields>
                 </div>
               ) : null}
             </article>
