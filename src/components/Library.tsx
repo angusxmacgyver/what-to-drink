@@ -261,7 +261,7 @@ function DistillerySection({
             >
               <button
                 type="button"
-                className="row-main"
+                className={expanded ? "row-main open" : "row-main"}
                 aria-expanded={expanded}
                 onClick={() => onToggle(row.bottleKey)}
               >

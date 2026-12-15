@@ -709,6 +709,15 @@ nav button.on,
   grid-template-columns: minmax(220px, 2.2fr) 70px 80px 160px;
 }
 
+/* An opened list row: the expression, age, ABV, and Profile flow to the left. */
+.row-main.open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px 24px;
+}
+
 .list-head {
   cursor: default;
   color: var(--gold);
