@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
@@ -598,5 +599,33 @@ describe("sticky header and Applied bar", () => {
     scrollPast("end");
     await userEvent.click(screen.getByRole("button", { name: "Pick from 3" }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ distillery: expect.any(String) }));
+  });
+});
+
+describe("opened list row header (#96)", () => {
+  const library = (pick: Bottle | null) => (
+    <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={pick} onPick={() => {}} owner={false} />
+  );
+
+  it("marks an opened list row's header, and leaves a collapsed one's as it was", () => {
+    expect(renderToStaticMarkup(library(tasted))).toContain('class="row-main open"');
+    const collapsed = renderToStaticMarkup(library(null));
+    expect(collapsed).toContain('class="row-main"');
+    expect(collapsed).not.toContain("row-main open");
+  });
+
+  it("lays an opened header out from the left, and a collapsed one on its columns", () => {
+    const styles = readFileSync("src/index.css", "utf8");
+    const style = document.createElement("style");
+    style.textContent = styles;
+    document.head.append(style);
+    const { container, unmount } = render(library(tasted));
+    const opened = getComputedStyle(container.querySelector(".row-main.open")!);
+    expect(opened.display).toBe("flex");
+    expect(opened.justifyContent).toBe("flex-start");
+    unmount();
+    const collapsed = render(library(null));
+    expect(getComputedStyle(collapsed.container.querySelector(".row-main")!).display).toBe("grid");
+    style.remove();
   });
 });
