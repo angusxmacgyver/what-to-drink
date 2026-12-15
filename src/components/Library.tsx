@@ -176,19 +176,26 @@ export function ExpressionDetail({
   wheel,
   onFlavorsClick,
   landed = false,
+  showProfile = false,
   ...actions
 }: Actions & {
   bottles: Bottle[];
   wheel: WheelFamily[];
   onFlavorsClick?: () => void;
   landed?: boolean;
+  /** A grid card's Detail shows the Profile, since the card does not. */
+  showProfile?: boolean;
 }) {
   const shown = detailBottle(bottles);
   return (
     <div className={landed ? "detail landed" : "detail"}>
-      <BottleFields bottle={shown} />
-      <FlavorSection wheel={wheel} bottles={bottles} onClick={onFlavorsClick} />
-      <BottlesSection bottles={bottles} {...actions} />
+      <BottleFields
+        bottle={shown}
+        showProfile={showProfile}
+        flavor={<FlavorSection wheel={wheel} bottles={bottles} onClick={onFlavorsClick} />}
+      >
+        <BottlesSection bottles={bottles} {...actions} />
+      </BottleFields>
     </div>
   );
 }
@@ -247,6 +254,7 @@ function DistillerySection({
                     bottles={row.bottles}
                     wheel={wheel}
                     landed={landed}
+                    showProfile
                     {...actions}
                   />
                 ) : null}
