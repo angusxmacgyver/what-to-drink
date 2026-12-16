@@ -209,6 +209,7 @@ function PhoneRow({
   row,
   wheel,
   expanded,
+  picked,
   pulsing,
   landed,
   onToggle,
@@ -217,13 +218,15 @@ function PhoneRow({
   row: LibraryRow;
   wheel: WheelFamily[];
   expanded: boolean;
+  picked: boolean;
   pulsing: boolean;
   landed: boolean;
   onToggle: () => void;
 }) {
   const name = `${row.distillery} ${row.bottling}`;
+  const classes = ["row", "phone-row", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ");
   return (
-    <article id={rowId(row.bottleKey)} className={pulsing ? "row phone-row pick-pulse" : "row phone-row"}>
+    <article id={rowId(row.bottleKey)} className={classes}>
       <button type="button" className="phone-line" aria-expanded={expanded} aria-label={name} title={name} onClick={onToggle}>
         <span className="phone-text">
           <strong className="phone-name"><em>{row.bottling}</em></strong>
@@ -248,19 +251,26 @@ function PhoneTile({
   row,
   wheel,
   expanded,
+  picked,
+  pulsing,
   onToggle,
 }: {
   row: LibraryRow;
   wheel: WheelFamily[];
   expanded: boolean;
+  picked: boolean;
+  pulsing: boolean;
   onToggle: () => void;
 }) {
   const name = `${row.distillery} ${row.bottling}`;
+  const classes = ["phone-tile", expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""]
+    .filter(Boolean)
+    .join(" ");
   return (
     <button
       type="button"
       id={rowId(row.bottleKey)}
-      className={expanded ? "phone-tile open" : "phone-tile"}
+      className={classes}
       aria-expanded={expanded}
       aria-label={name}
       title={name}
@@ -310,7 +320,14 @@ function DistillerySection({
           if (layout === "grid" && phone) {
             return (
               <Fragment key={row.bottleKey}>
-                <PhoneTile row={row} wheel={wheel} expanded={expanded} onToggle={() => onToggle(row.bottleKey)} />
+                <PhoneTile
+                  row={row}
+                  wheel={wheel}
+                  expanded={expanded}
+                  picked={isPicked}
+                  pulsing={pulsing}
+                  onToggle={() => onToggle(row.bottleKey)}
+                />
                 {expanded ? (
                   <ExpressionDetail bottles={row.bottles} wheel={wheel} landed={landed} showProfile {...actions} />
                 ) : null}
@@ -350,6 +367,7 @@ function DistillerySection({
                 row={row}
                 wheel={wheel}
                 expanded={expanded}
+                picked={isPicked}
                 pulsing={pulsing}
                 landed={landed}
                 onToggle={() => onToggle(row.bottleKey)}

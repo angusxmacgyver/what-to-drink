@@ -2112,3 +2112,7 @@ nav button.on,
   font-size: 12px;
   line-height: 1.25;
 }
+
+/* The Pick on a phone (#107): a gold edge on its line, a gold ring on its tile. */
+.phone-row.picked .phone-line { box-shadow: inset 3px 0 0 var(--gold); }
+.phone-tile.picked { box-shadow: 0 0 0 2px var(--gold); }

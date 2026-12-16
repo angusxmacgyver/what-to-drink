@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
@@ -902,5 +903,65 @@ describe("phone List (#107)", () => {
     expect(within(detail).getByText("Smoky")).toBeTruthy();
     await userEvent.click(tile);
     expect(document.querySelector(".detail")).toBeNull();
+  });
+
+  describe("a Pick on a phone (#107)", () => {
+    // Holds the Pick the way the App does, and lands `landOn` when the test asks.
+    function Harness({ landOn }: { landOn: string }) {
+      const [pick, setPick] = useState<Bottle | null>(null);
+      const [landed, setLanded] = useState<string | null>(null);
+      return (
+        <>
+          <button type="button" onClick={() => setLanded(landOn)}>
+            Land
+          </button>
+          <Library
+            bottles={[ten, nas]}
+            wheel={wheel}
+            filters={emptyFilters()}
+            onFilters={() => {}}
+            onUndo={() => {}}
+            canUndo={false}
+            favorLastThird={false}
+            onFavorLastThird={() => {}}
+            pick={pick}
+            onPick={setPick}
+            landedId={landed}
+            onLanded={() => setLanded(null)}
+            owner={false}
+          />
+        </>
+      );
+    }
+    const pickOnPhone = () => {
+      // No motion, so the reveal lands at once; the phone check holds too.
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("reduced-motion") || query.includes("max-width: 640px"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+    };
+
+    it("opens the Pick's line with its Detail and where the bottle is, and says it is your dram", async () => {
+      pickOnPhone();
+      render(<Harness landOn="ten" />);
+      await userEvent.click(screen.getByRole("button", { name: "Land" }));
+      const line = await screen.findByRole("button", { name: "Ardbeg Ten Years Old" });
+      expect(line.getAttribute("aria-expanded")).toBe("true");
+      const detail = document.querySelector(".detail") as HTMLElement;
+      expect(within(detail).getByText("Profile")).toBeTruthy();
+      expect(screen.getByText("Your dram: Ardbeg Ten Years Old. Bottle is at: not tagged yet.")).toBeTruthy();
+    });
+
+    it("opens the Pick's tile with its Detail on a phone's Grid", async () => {
+      pickOnPhone();
+      render(<Harness landOn="ten" />);
+      await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+      await userEvent.click(screen.getByRole("button", { name: "Land" }));
+      const tile = await screen.findByRole("button", { name: "Ardbeg Ten Years Old" });
+      expect(tile.getAttribute("aria-expanded")).toBe("true");
+      expect(within(document.querySelector(".detail") as HTMLElement).getByText("Smoky")).toBeTruthy();
+    });
   });
 });
