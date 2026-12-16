@@ -2116,3 +2116,7 @@ nav button.on,
 /* The Pick on a phone (#107): a gold edge on its line, a gold ring on its tile. */
 .phone-row.picked .phone-line { box-shadow: inset 3px 0 0 var(--gold); }
 .phone-tile.picked { box-shadow: 0 0 0 2px var(--gold); }
+
+/* An opened phone Detail: a gap between its Characteristics and the notes beneath them. */
+.phone-row .notes-stage,
+.phone-mosaic > .detail .notes-stage { margin-top: 16px; }

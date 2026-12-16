@@ -905,6 +905,27 @@ describe("phone List (#107)", () => {
     expect(document.querySelector(".detail")).toBeNull();
   });
 
+  it("leaves a gap between an opened phone Detail's Characteristics and its notes", async () => {
+    const styles = readFileSync("src/index.css", "utf8");
+    const style = document.createElement("style");
+    style.textContent = styles;
+    document.head.append(style);
+    viewport(true);
+    const noted = bottle({
+      id: "noted",
+      bottleKey: "ardbeg::noted",
+      bottling: "Noted Year",
+      wheelFamilies: ["peaty"],
+      wheelDescriptors: ["IODINE"],
+      tastingNotes: "Red fruit and smoke",
+    });
+    render(library([noted]));
+    await userEvent.click(screen.getByRole("button", { name: "Ardbeg Noted Year" }));
+    const stage = document.querySelector(".phone-row .notes-stage") as HTMLElement;
+    expect(parseFloat(getComputedStyle(stage).marginTop)).toBeGreaterThanOrEqual(16);
+    style.remove();
+  });
+
   describe("a Pick on a phone (#107)", () => {
     // Holds the Pick the way the App does, and lands `landOn` when the test asks.
     function Harness({ landOn }: { landOn: string }) {
