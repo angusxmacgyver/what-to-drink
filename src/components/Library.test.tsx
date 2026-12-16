@@ -866,4 +866,41 @@ describe("phone List (#107)", () => {
     expect(screen.getByText("Age: 10 | ABV: 46%")).toBeTruthy();
     expect(screen.queryByText("10y · 46%")).toBeNull();
   });
+
+  it("shows one tile per expression on a phone's Grid, with its Wheel picture and name", async () => {
+    viewport(true);
+    render(library([ten, nas, ...mixed]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    const tiles = screen.getAllByRole("button", { name: /^Ardbeg / });
+    expect(tiles.map((t) => t.getAttribute("aria-label"))).toEqual([
+      "Ardbeg Corryvreckan",
+      "Ardbeg Ten Years Old",
+      "Ardbeg Wee Beastie",
+    ]);
+    const tile = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    expect(within(tile).getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
+    expect(within(tile).getByText("Ten Years Old")).toBeTruthy();
+  });
+
+  it("shows no age, ABV or stock on a phone's Grid tile", async () => {
+    viewport(true);
+    render(library([ten, ...mixed]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    const tile = screen.getByRole("button", { name: "Ardbeg Corryvreckan" });
+    expect(tile.textContent).not.toMatch(/mixed|NAS|\d+y|%|×/);
+  });
+
+  it("opens a phone's Grid tile's Detail across the row, with its Profile, and closes it on a second tap", async () => {
+    viewport(true);
+    render(library([ten]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    const tile = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    await userEvent.click(tile);
+    expect(tile.getAttribute("aria-expanded")).toBe("true");
+    const detail = document.querySelector(".detail") as HTMLElement;
+    expect(within(detail).getByText("Profile")).toBeTruthy();
+    expect(within(detail).getByText("Smoky")).toBeTruthy();
+    await userEvent.click(tile);
+    expect(document.querySelector(".detail")).toBeNull();
+  });
 });

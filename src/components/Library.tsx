@@ -243,6 +243,35 @@ function PhoneRow({
   );
 }
 
+// A phone's Grid: a mosaic of Wheel pictures, four across, each with the expression's name under it.
+function PhoneTile({
+  row,
+  wheel,
+  expanded,
+  onToggle,
+}: {
+  row: LibraryRow;
+  wheel: WheelFamily[];
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const name = `${row.distillery} ${row.bottling}`;
+  return (
+    <button
+      type="button"
+      id={rowId(row.bottleKey)}
+      className={expanded ? "phone-tile open" : "phone-tile"}
+      aria-expanded={expanded}
+      aria-label={name}
+      title={name}
+      onClick={onToggle}
+    >
+      <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
+      <em className="phone-tile-name">{row.bottling}</em>
+    </button>
+  );
+}
+
 function DistillerySection({
   group,
   wheel,
@@ -272,12 +301,22 @@ function DistillerySection({
         expressions={group.expressionCount}
         bottles={group.bottleCount}
       />
-      <div className={layout === "grid" ? "library-grid" : "list"}>
+      <div className={layout === "grid" ? (phone ? "library-grid phone-mosaic" : "library-grid") : "list"}>
         {group.rows.map((row) => {
           const expanded = openKey === row.bottleKey;
           const isPicked = picked?.bottleKey === row.bottleKey;
           const pulsing = pulseKey === row.bottleKey;
           const landed = isPicked && landedKey === row.bottleKey;
+          if (layout === "grid" && phone) {
+            return (
+              <Fragment key={row.bottleKey}>
+                <PhoneTile row={row} wheel={wheel} expanded={expanded} onToggle={() => onToggle(row.bottleKey)} />
+                {expanded ? (
+                  <ExpressionDetail bottles={row.bottles} wheel={wheel} landed={landed} showProfile {...actions} />
+                ) : null}
+              </Fragment>
+            );
+          }
           if (layout === "grid") {
             return (
               <Fragment key={row.bottleKey}>
