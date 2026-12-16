@@ -12,8 +12,9 @@
 - **Detail reorder (#96):** in review as one PR, the last of #47's first slices. The header (#102) and the Bottles list (#103) are merged. It is `ready-for-agent`, and #98 blocks #37.
 - **Drams (#9):** #37 first, then #38, #39, #41, and #42. #28 closed on 2 Dec 2026, so nothing blocks #37.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
+- **Phone Library (#107):** `ready-for-agent`. On phones, List becomes one-line rows and Grid a mosaic of Wheel pictures, chosen by a viewport check rather than device detection. Specified on 16 Dec 2026 from a prototype on the throwaway branch `prototype/mobile-library`, which is never merged. #105 (the Detail in a bottom sheet) and #106 (an A–Z scrubber) were split out to refine in their own sessions.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
-- **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), and #65.
+- **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, #105, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
 
@@ -300,6 +301,9 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #65 (`needs-triage`) replaces the owner form's Primary cask and Secondary cask chip lists. The seed has 251 tags, and a bottle can still carry more than one of each, so the replacement stays a multi-select.
 - **#31 Flavor wheel taxonomy** and **#32 Filter drawer clean-up.** #55 through #58 shipped on 16 and 17 Nov 2026: the Flavor Wheel travels with the cellar, bottles show Family, Subgroup, and Descriptor in their Family's color, import prints a Wheel report, and a merge replaces the wheel. #59 (Library filters) and #60 (owner form) shipped on 17 Nov 2026, and #61 (Analytics) on 30 Nov 2026. #62 removed Flavor Families and Sub-Characteristics, closing out #31. The drawn wheel, spec #68, shipped as #69, #70, #71, #72, and #76, and the spec closed on 4 Dec 2026; #52 closed in its favor after a prototype. #54 and #85 shipped on 6 and 7 Dec 2026. #53 and #32 are specified from the 6 Dec 2026 filter-drawer grill and are `ready-for-agent`; #32 lands after #54, #85, and #53. SMWS Theme stays a filter.
 - **#97 Bottles remember when they were last changed.** Shipped in #99 on 14 Dec 2026, and closed. The Worker stamps `updatedAt` on save, merge-import, and replace; the app stamps its own copy on save, open, and kill; a catalog without it reads as no known time. Nothing shows in the Library yet.
+- **#107 Phone Library layouts.** The spec, `ready-for-agent`, from the 16 Dec 2026 prototype. On phones (narrower than 640px, or a short touch screen held sideways), List shows one 56px line per expression and Grid a 4-up mosaic of Wheel pictures with two-line names. Tablets and laptops keep today's layouts, and the open expression carries across the breakpoint. Tapping still opens the Detail in place. The prototype is on the throwaway branch `prototype/mobile-library`, which is never merged; two-column mini cards and collapsible distilleries were tried there and set aside.
+  - #105 (`needs-triage`) opens the Detail in a bottom sheet on phones. It would change the in-place rule under **UX** for phones only, so it needs refining first.
+  - #106 (`needs-triage`) adds an A–Z scrubber that shows while the Library scrolls. Its drag and tap targets need refining.
 - **#33 Graveyard styling.** `needs-triage`: grill it with the owner. Bring the Graveyard closer to the Library views, partly so it can carry the Last Poured sash after a kill shot.
 - **#47 Expanded views.** `needs-triage`: grill it with the owner. The opened bottle detail shows a lot, and how it presents needs rework. #9's tickets add dram counts, the last-third mark, collapsed backups, and the owner's dram list to it, so leave room for them. #32 is the filter drawer, not this.
 - **#9 Record drams against each bottle and round-trip that history.** The spec. Its Pick stories were re-grilled in #30 (closed 10 Nov 2026), and the owner approved the edited body. It now covers Pour This Dram on each bottle in an opened row, Recently poured as a section in Analytics, the Last Poured sash, the Last third filter, and the Favor last third and I feel fancy Pick modifiers (ADR 0003). The vocabulary is in `GLOSSARY.md`. Broken into sub-issue tickets on 11 Nov 2026, with native blocking links:
@@ -326,6 +330,8 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
 ### Not tracked yet
 
 - **Not Poured Yet and The Usual.** Possible Pick modifiers or Library filters named while grilling #30. Neither is defined, and both are outside #9.
+- **Slimmer distillery header on phones.** The prototype found the distillery headers, not the rows, limit how many expressions fit on a phone: about 100px per distillery across 137 distilleries. A thin sticky label could lift a typical screen from about 7 one-line rows to 9 or 10. Ticket it once #107 lands.
+- **Sticky distillery header on iPhone Safari.** The owner saw rows show through the stuck anCnoc header. It did not reproduce in Chromium at 390×844, and the header is opaque in CSS. Not filed: check it on an iPhone, and against the Library header work, before anyone fixes it.
 - **Whisky Draft.** Not scoped. The data need not live in D1. If it uses the workbook's Draft Participants sheet, decide what happens to contact data first. That sheet stays out of the app and git.
 
 Already in the app, and so not listed above: the Age and ABV range histograms, the Library's list and card grid, the Pick in the filter drawer, the fancy wheel, guest-visible owner edits, and apartment bottles tagged from a location of `Apartment` (39 in the bundled catalog). The Library opens a bottle's detail under its row or card. Sheet hygiene (theme spelling, SMWS location, and status case) was finished in the workbook. It is not app work.
