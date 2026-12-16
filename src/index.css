@@ -2067,3 +2067,12 @@ nav button.on,
 .proto-sheet-head span { color: var(--muted); font-size: 13px; }
 .proto-sheet-head button { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--chip); color: var(--ink); font-size: 16px; cursor: pointer; }
 @keyframes proto-sheet-in { from { transform: translateY(100%); } }
+
+/* PROTOTYPE option 2: two-column mini cards. */
+.proto-minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.proto-mini { display: grid; grid-template-columns: minmax(0, 1fr) 56px; grid-template-rows: auto 1fr; gap: 4px 8px; min-height: 96px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); color: var(--ink); text-align: left; cursor: pointer; }
+.proto-mini.picked { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.proto-mini em { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 1.25; }
+.proto-one-line .proto-mini em { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.proto-mini-foot { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; min-width: 0; color: var(--muted); font-size: 12px; }
+.proto-mini .wheel-picture { display: block; width: 56px; height: 56px; align-self: end; }

@@ -1,32 +1,37 @@
 // PROTOTYPE (mobile Library layouts). Throwaway: lives only on the prototype/mobile-library branch.
-// Plan: variants of the phone Library, switched by ?variant= (and ?collapse=1), on the existing Library screen.
+// Plan: variants of the phone Library, switched by ?variant= (plus ?collapse=1 and ?oneline=1), on the existing Library screen.
 import { useEffect, useState } from "react";
 
 export const VARIANTS = [
   { key: "current", name: "Current" },
   { key: "rows", name: "One-line rows" },
+  { key: "mini", name: "Mini cards" },
 ] as const;
 
 export type VariantKey = (typeof VARIANTS)[number]["key"];
 
-function readParams(): { variant: VariantKey; collapse: boolean } {
+export type ProtoParams = { variant: VariantKey; collapse: boolean; oneLine: boolean };
+
+function readParams(): ProtoParams {
   const params = new URLSearchParams(window.location.search);
   const raw = params.get("variant");
   const variant = VARIANTS.find((v) => v.key === raw)?.key ?? VARIANTS[0].key;
-  return { variant, collapse: params.get("collapse") === "1" };
+  return { variant, collapse: params.get("collapse") === "1", oneLine: params.get("oneline") === "1" };
 }
 
-function writeParams(next: { variant: VariantKey; collapse: boolean }) {
+function writeParams(next: ProtoParams) {
   const params = new URLSearchParams(window.location.search);
   params.set("variant", next.variant);
   if (next.collapse) params.set("collapse", "1");
   else params.delete("collapse");
+  if (next.oneLine) params.set("oneline", "1");
+  else params.delete("oneline");
   window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
 }
 
 export function usePrototypeParams() {
   const [state, setState] = useState(readParams);
-  const update = (next: { variant: VariantKey; collapse: boolean }) => {
+  const update = (next: ProtoParams) => {
     writeParams(next);
     setState(next);
   };
@@ -49,20 +54,13 @@ function countVisible() {
   return { full, partial };
 }
 
-export function PrototypeSwitcher({
-  variant,
-  collapse,
-  onChange,
-}: {
-  variant: VariantKey;
-  collapse: boolean;
-  onChange: (next: { variant: VariantKey; collapse: boolean }) => void;
-}) {
+export function PrototypeSwitcher({ params, onChange }: { params: ProtoParams; onChange: (next: ProtoParams) => void }) {
+  const { variant, collapse, oneLine } = params;
   const [visible, setVisible] = useState({ full: 0, partial: 0 });
   const index = VARIANTS.findIndex((v) => v.key === variant);
   const step = (by: number) => {
     const next = VARIANTS[(index + by + VARIANTS.length) % VARIANTS.length];
-    onChange({ variant: next.key, collapse });
+    onChange({ ...params, variant: next.key });
   };
 
   useEffect(() => {
@@ -81,7 +79,7 @@ export function PrototypeSwitcher({
       window.removeEventListener("resize", measure);
       window.clearInterval(timer);
     };
-  }, [variant, collapse]);
+  }, [variant, collapse, oneLine]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -109,10 +107,20 @@ export function PrototypeSwitcher({
         <input
           type="checkbox"
           checked={collapse}
-          onChange={(event) => onChange({ variant, collapse: event.currentTarget.checked })}
+          onChange={(event) => onChange({ ...params, collapse: event.currentTarget.checked })}
         />
         A–Z
       </label>
+      {variant === "mini" ? (
+        <label>
+          <input
+            type="checkbox"
+            checked={oneLine}
+            onChange={(event) => onChange({ ...params, oneLine: event.currentTarget.checked })}
+          />
+          1-line
+        </label>
+      ) : null}
       <span className="proto-count" title="Rows fully visible + partly visible">
         {visible.full}+{visible.partial}
       </span>

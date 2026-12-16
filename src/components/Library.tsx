@@ -233,7 +233,20 @@ function DistillerySection({
         expressions={group.expressionCount}
         bottles={group.bottleCount}
       />
-      {variant === "rows" ? (
+      {variant === "mini" ? (
+        <div className="proto-minis">
+          {group.rows.map((row) => (
+            <MiniCard
+              key={row.bottleKey}
+              row={row}
+              wheel={wheel}
+              picked={picked?.bottleKey === row.bottleKey}
+              pulsing={pulseKey === row.bottleKey}
+              onOpen={() => onToggle(row.bottleKey)}
+            />
+          ))}
+        </div>
+      ) : variant === "rows" ? (
         <div className="proto-rows">
           {group.rows.map((row) => (
             <CompactRow
@@ -366,6 +379,40 @@ function CompactRow({
       </span>
       {row.stock > 1 ? <span className="stock">×{row.stock}</span> : <span />}
       {wheel.length ? <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" /> : <span />}
+    </button>
+  );
+}
+
+// PROTOTYPE option 2: two-column mini cards; the Detail opens in the same bottom sheet.
+function MiniCard({
+  row,
+  wheel,
+  picked,
+  pulsing,
+  onOpen,
+}: {
+  row: LibraryRow;
+  wheel: WheelFamily[];
+  picked: boolean;
+  pulsing: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      id={rowId(row.bottleKey)}
+      data-proto-bottle
+      className={["proto-mini", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ")}
+      aria-label={`${row.distillery} ${row.bottling}`}
+      title={row.bottling}
+      onClick={onOpen}
+    >
+      <em>{row.bottling}</em>
+      <span className="proto-mini-foot">
+        <span>{picked ? "Your dram" : compactFacts(row)}</span>
+        {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
+      </span>
+      {wheel.length ? <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" /> : null}
     </button>
   );
 }
@@ -618,7 +665,7 @@ export function Library({
         </div>
       ) : null}
       <div ref={headEnd} />
-      <div className="distillery-groups">
+      <div className={proto.oneLine ? "distillery-groups proto-one-line" : "distillery-groups"}>
         {groups.map((group) => (
           <DistillerySection
             key={group.distillery}
@@ -635,7 +682,7 @@ export function Library({
           />
         ))}
       </div>
-      {proto.variant === "rows" && sheetRow ? (
+      {(proto.variant === "rows" || proto.variant === "mini") && sheetRow ? (
         <BottomSheet
           row={sheetRow}
           wheel={wheel}
@@ -647,7 +694,7 @@ export function Library({
       ) : null}
       <p className="live" aria-live="polite">{announce}</p>
       {import.meta.env.DEV ? (
-        <PrototypeSwitcher variant={proto.variant} collapse={proto.collapse} onChange={setProto} />
+        <PrototypeSwitcher params={proto} onChange={setProto} />
       ) : null}
       <AppliedBar
         shown={barShown}
