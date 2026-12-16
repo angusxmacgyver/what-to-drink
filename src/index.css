@@ -2041,3 +2041,9 @@ nav button.on,
     left: 0;
   }
 }
+
+/* PROTOTYPE switcher (mobile Library layouts). Top-centre so it does not hide the Pick bar's footprint. */
+.proto-switcher { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: #111; color: #fff; font: 600 12px/1 system-ui, sans-serif; box-shadow: 0 2px 8px #0008; white-space: nowrap; }
+.proto-switcher button { background: none; border: 0; color: #fff; font-size: 18px; padding: 4px 6px; cursor: pointer; }
+.proto-switcher label { display: inline-flex; align-items: center; gap: 3px; }
+.proto-count { padding: 2px 6px; border-radius: 999px; background: #ffd400; color: #111; }

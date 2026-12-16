@@ -22,6 +22,7 @@ import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
 import { FlavorSection, WheelClusters } from "./WheelTerms";
 import { WheelPicture } from "./WheelPicture";
+import { PrototypeSwitcher, usePrototypeParams } from "./PrototypeSwitcher";
 
 type Props = {
   bottles: Bottle[];
@@ -100,6 +101,7 @@ export function LibraryCard({
     <button
       type="button"
       id={cardId}
+      data-proto-bottle
       className={classes}
       aria-expanded={expanded}
       aria-label={picked ? `${name}. Your dram. Bottle is at: ${place}.` : name}
@@ -266,6 +268,7 @@ function DistillerySection({
             <article
               key={row.bottleKey}
               id={rowId(row.bottleKey)}
+              data-proto-bottle
               className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : "", showWheel ? "with-wheel" : ""]
                 .filter(Boolean)
                 .join(" ")}
@@ -333,6 +336,7 @@ export function Library({
   const [openKey, setOpenKey] = useState<string | null>(() => pick?.bottleKey ?? null);
   const [layout, setLayout] = useState<LibraryLayout>(() => loadLibraryLayout());
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [proto, setProto] = usePrototypeParams();
   const filtersButton = useRef<HTMLButtonElement>(null);
   const headTop = useRef<HTMLDivElement>(null);
   const headEnd = useRef<HTMLDivElement>(null);
@@ -533,6 +537,9 @@ export function Library({
         ))}
       </div>
       <p className="live" aria-live="polite">{announce}</p>
+      {import.meta.env.DEV ? (
+        <PrototypeSwitcher variant={proto.variant} collapse={proto.collapse} onChange={setProto} />
+      ) : null}
       <AppliedBar
         shown={barShown}
         filters={filters}
