@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { Bottle, FilterState, WheelFamily } from "../types";
 import { smwsThemeClass } from "../lib/colors";
@@ -16,7 +16,7 @@ import {
 import { choosePour, leadBottle, prefersReducedMotion, revealCard, settlePick } from "../lib/pour";
 import { mostConstrainingChip } from "../lib/recovery";
 import { loadLibraryLayout, saveLibraryLayout, type LibraryLayout } from "../lib/store";
-import { usePhone } from "../lib/usePhone";
+import { PHONE_QUERY, usePhone } from "../lib/usePhone";
 import { AppliedBar } from "./AppliedBar";
 import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
@@ -580,6 +580,31 @@ export function Library({
   useEffect(() => {
     saveLibraryLayout(layout);
   }, [layout]);
+
+  // Crossing the phone line rebuilds the rows, so remember the place just before the change:
+  // the opened expression, or else the first row in view. Then scroll back to it after the switch.
+  const placeToKeep = useRef<string | null>(null);
+  useEffect(() => {
+    const media = window.matchMedia?.(PHONE_QUERY);
+    const remember = () => {
+      if (openKey) {
+        placeToKeep.current = rowId(openKey);
+        return;
+      }
+      const first = [...document.querySelectorAll<HTMLElement>("[id^='library-']")].find(
+        (el) => el.getBoundingClientRect().bottom > 0,
+      );
+      placeToKeep.current = first?.id ?? null;
+    };
+    media?.addEventListener?.("change", remember);
+    return () => media?.removeEventListener?.("change", remember);
+  }, [openKey]);
+
+  useLayoutEffect(() => {
+    const id = placeToKeep.current;
+    placeToKeep.current = null;
+    if (id) document.getElementById(id)?.scrollIntoView({ block: "center" });
+  }, [phone]);
 
   useEffect(() => {
     if (!openKey || filtersOpen) return;

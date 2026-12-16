@@ -926,6 +926,92 @@ describe("phone List (#107)", () => {
     style.remove();
   });
 
+  describe("crossing the phone breakpoint (#107)", () => {
+    // A stand-in for the phone check that can fire its change event, as a window crossing it would.
+    function crossable(start: boolean) {
+      let phone = start;
+      let listeners: (() => void)[] = [];
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        get matches() {
+          return query.includes("max-width: 640px") ? phone : false;
+        },
+        addEventListener: (_type: string, fn: () => void) => {
+          listeners.push(fn);
+        },
+        removeEventListener: (_type: string, fn: () => void) => {
+          listeners = listeners.filter((l) => l !== fn);
+        },
+      }));
+      if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+      return {
+        cross(next: boolean) {
+          phone = next;
+          act(() => listeners.forEach((l) => l()));
+        },
+      };
+    }
+    const crossLibrary = () => (
+      <Library bottles={[ten, nas]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+    );
+
+    it("keeps an opened expression open in the other layout, both ways", async () => {
+      const screenWidth = crossable(false);
+      render(crossLibrary());
+      await userEvent.click(screen.getByText("Ten Years Old"));
+      expect(document.querySelector(".detail")).not.toBeNull();
+      screenWidth.cross(true);
+      expect(document.querySelector(".detail")).not.toBeNull();
+      expect(within(document.querySelector(".detail") as HTMLElement).getByText("Profile")).toBeTruthy();
+      screenWidth.cross(false);
+      expect(document.querySelector(".detail")).not.toBeNull();
+    });
+
+    it("scrolls the opened expression back into view after the switch", async () => {
+      const scrolled: string[] = [];
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this.id);
+      };
+      const screenWidth = crossable(false);
+      render(crossLibrary());
+      await userEvent.click(screen.getByText("Ten Years Old"));
+      scrolled.length = 0;
+      screenWidth.cross(true);
+      expect(scrolled).toContain("library-ardbeg::ten");
+    });
+
+    it("with nothing opened, scrolls back to the first row still in view", () => {
+      // Only Wee Beastie sits on screen; the row above it has scrolled past.
+      const scrolled: string[] = [];
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this.id);
+      };
+      const original = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        const bottom = this.id === "library-ardbeg::wee-beastie" ? 300 : -40;
+        return { top: bottom - 60, bottom, left: 0, right: 0, width: 0, height: 60, x: 0, y: bottom - 60, toJSON: () => ({}) } as DOMRect;
+      };
+      try {
+        const screenWidth = crossable(false);
+        render(crossLibrary());
+        scrolled.length = 0;
+        screenWidth.cross(true);
+        expect(scrolled).toEqual(["library-ardbeg::wee-beastie"]);
+      } finally {
+        Element.prototype.getBoundingClientRect = original;
+      }
+    });
+
+    it("keeps the saved List or Grid choice when the screen crosses", async () => {
+      const screenWidth = crossable(false);
+      render(crossLibrary());
+      await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+      screenWidth.cross(true);
+      expect(screen.getByRole("button", { name: "Grid" }).getAttribute("aria-pressed")).toBe("true");
+      screenWidth.cross(false);
+      expect(screen.getByRole("button", { name: "Grid" }).getAttribute("aria-pressed")).toBe("true");
+    });
+  });
+
   describe("a Pick on a phone (#107)", () => {
     // Holds the Pick the way the App does, and lands `landOn` when the test asks.
     function Harness({ landOn }: { landOn: string }) {
