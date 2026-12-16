@@ -45,18 +45,23 @@ function countVisible() {
   const bottom = bar ? bar.top : window.innerHeight;
   let full = 0;
   let partial = 0;
+  let heads = 0;
+  for (const el of document.querySelectorAll("[data-proto-head]")) {
+    const r = el.getBoundingClientRect();
+    if (r.top >= headBottom && r.bottom <= bottom) heads += 1;
+  }
   for (const el of document.querySelectorAll("[data-proto-bottle]")) {
     const r = el.getBoundingClientRect();
     if (r.bottom <= headBottom || r.top >= bottom || r.height === 0) continue;
     if (r.top >= headBottom && r.bottom <= bottom) full += 1;
     else partial += 1;
   }
-  return { full, partial };
+  return { full, partial, heads };
 }
 
 export function PrototypeSwitcher({ params, onChange }: { params: ProtoParams; onChange: (next: ProtoParams) => void }) {
   const { variant, collapse, oneLine } = params;
-  const [visible, setVisible] = useState({ full: 0, partial: 0 });
+  const [visible, setVisible] = useState({ full: 0, partial: 0, heads: 0 });
   const index = VARIANTS.findIndex((v) => v.key === variant);
   const step = (by: number) => {
     const next = VARIANTS[(index + by + VARIANTS.length) % VARIANTS.length];
@@ -121,8 +126,9 @@ export function PrototypeSwitcher({ params, onChange }: { params: ProtoParams; o
           1-line
         </label>
       ) : null}
-      <span className="proto-count" title="Rows fully visible + partly visible">
+      <span className="proto-count" title="Rows fully visible + partly visible (· distillery headers fully visible)">
         {visible.full}+{visible.partial}
+        {collapse && variant === "mini" ? ` · ${visible.heads}d` : ""}
       </span>
     </div>
   );

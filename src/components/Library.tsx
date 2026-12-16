@@ -23,6 +23,7 @@ import { Filters } from "./Filters";
 import { FlavorSection, WheelClusters } from "./WheelTerms";
 import { WheelPicture } from "./WheelPicture";
 import { PrototypeSwitcher, usePrototypeParams, type VariantKey } from "./PrototypeSwitcher";
+import { AZScrubber, CollapsibleHead, letterOf } from "./PrototypeAZ";
 
 type Props = {
   bottles: Bottle[];
@@ -214,9 +215,15 @@ function DistillerySection({
   pulseKey,
   landedKey,
   variant,
+  collapseMode,
+  collapsed,
+  onHeadToggle,
   ...actions
 }: Actions & {
   variant: VariantKey;
+  collapseMode: boolean;
+  collapsed: boolean;
+  onHeadToggle: () => void;
   group: DistilleryGroup;
   wheel: WheelFamily[];
   layout: LibraryLayout;
@@ -227,13 +234,17 @@ function DistillerySection({
   landedKey: string | null;
 }) {
   return (
-    <section className="distillery-group">
-      <DistilleryHeader
-        distillery={group.distillery}
-        expressions={group.expressionCount}
-        bottles={group.bottleCount}
-      />
-      {variant === "mini" ? (
+    <section className="distillery-group" data-letter={letterOf(group.distillery)}>
+      {collapseMode ? (
+        <CollapsibleHead group={group} open={!collapsed} onToggle={onHeadToggle} />
+      ) : (
+        <DistilleryHeader
+          distillery={group.distillery}
+          expressions={group.expressionCount}
+          bottles={group.bottleCount}
+        />
+      )}
+      {collapsed ? null : variant === "mini" ? (
         <div className="proto-minis">
           {group.rows.map((row) => (
             <MiniCard
@@ -493,6 +504,17 @@ export function Library({
   const rows = groupLibrary(filtered);
   const groups = groupDistilleries(rows);
   const sheetRow = openKey ? rows.find((row) => row.bottleKey === openKey) : undefined;
+  // Distilleries collapse only in the mini cards; every variant gets the A–Z scrubber.
+  const collapseMode = proto.collapse && proto.variant === "mini";
+  // Distilleries start open; the owner can fold one away by tapping its header.
+  const [closedDistilleries, setClosedDistilleries] = useState<Set<string>>(() => new Set());
+  const toggleDistillery = (name: string) =>
+    setClosedDistilleries((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
   const actions = { owner, onEdit, onKill, onOpen };
   const filterCount = activeFilterCount(filters);
   const nothingMatches = filtered.length === 0 && filterCount > 0;
@@ -550,6 +572,12 @@ export function Library({
   }, [landedId]);
 
   function reveal(lead: Bottle) {
+    setClosedDistilleries((prev) => {
+      if (!prev.has(lead.distillery)) return prev;
+      const next = new Set(prev);
+      next.delete(lead.distillery);
+      return next;
+    });
     const generation = ++pickGeneration.current;
     const current = () => generation === pickGeneration.current;
     const target = () => document.getElementById(rowId(lead.bottleKey));
@@ -665,7 +693,11 @@ export function Library({
         </div>
       ) : null}
       <div ref={headEnd} />
-      <div className={proto.oneLine ? "distillery-groups proto-one-line" : "distillery-groups"}>
+      <div
+        className={["distillery-groups", proto.oneLine ? "proto-one-line" : "", collapseMode ? "proto-collapse" : ""]
+          .filter(Boolean)
+          .join(" ")}
+      >
         {groups.map((group) => (
           <DistillerySection
             key={group.distillery}
@@ -678,10 +710,14 @@ export function Library({
             pulseKey={pulseKey}
             landedKey={landedKey}
             variant={proto.variant}
+            collapseMode={collapseMode}
+            collapsed={collapseMode && closedDistilleries.has(group.distillery)}
+            onHeadToggle={() => toggleDistillery(group.distillery)}
             {...actions}
           />
         ))}
       </div>
+      {proto.collapse ? <AZScrubber present={new Set(groups.map((group) => letterOf(group.distillery)))} /> : null}
       {(proto.variant === "rows" || proto.variant === "mini") && sheetRow ? (
         <BottomSheet
           row={sheetRow}

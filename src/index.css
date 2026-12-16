@@ -2076,3 +2076,18 @@ nav button.on,
 .proto-one-line .proto-mini em { display: block; white-space: nowrap; text-overflow: ellipsis; }
 .proto-mini-foot { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; min-width: 0; color: var(--muted); font-size: 12px; }
 .proto-mini .wheel-picture { display: block; width: 56px; height: 56px; align-self: end; }
+
+/* PROTOTYPE option 3: collapsible distillery headers + A–Z scrubber. */
+.proto-collapse { gap: 6px; }
+.proto-collapse .distillery-group { padding: 0 10px; }
+.proto-dhead { display: block; margin: 0; padding: 0; }
+.proto-dhead h2 { margin: 0; font-size: inherit; }
+.proto-dhead button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.proto-dhead-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.proto-dhead-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Fraunces, Georgia, serif; font-size: 18px; font-weight: 700; }
+.proto-dhead-meta { font-family: "Source Sans 3", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 400; }
+.proto-dhead-chev { flex: none; color: var(--muted); font-size: 16px; }
+.proto-az { position: fixed; right: 0; top: calc(var(--library-head-h, 120px) + 8px); bottom: 84px; z-index: 25; display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 24px; touch-action: none; user-select: none; -webkit-user-select: none; padding: 6px 0; border-radius: 12px 0 0 12px; background: color-mix(in srgb, var(--bg-2) 90%, transparent); box-shadow: -2px 0 8px #0003; color: var(--gold); font: 700 11px/1 system-ui, sans-serif; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+.proto-az.awake { opacity: 1; pointer-events: auto; }
+.proto-az .empty { opacity: 0.3; }
+.proto-az-bubble { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-size: 28px; box-shadow: 0 4px 16px #0006; pointer-events: none; }
