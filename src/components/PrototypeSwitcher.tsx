@@ -6,17 +6,18 @@ export const VARIANTS = [
   { key: "current", name: "Current" },
   { key: "rows", name: "One-line rows" },
   { key: "mini", name: "Mini cards" },
+  { key: "mosaic", name: "Wheel mosaic" },
 ] as const;
 
 export type VariantKey = (typeof VARIANTS)[number]["key"];
 
-export type ProtoParams = { variant: VariantKey; collapse: boolean; oneLine: boolean };
+export type ProtoParams = { variant: VariantKey; collapse: boolean; oneLine: boolean; three: boolean };
 
 function readParams(): ProtoParams {
   const params = new URLSearchParams(window.location.search);
   const raw = params.get("variant");
   const variant = VARIANTS.find((v) => v.key === raw)?.key ?? VARIANTS[0].key;
-  return { variant, collapse: params.get("collapse") === "1", oneLine: params.get("oneline") === "1" };
+  return { variant, collapse: params.get("collapse") === "1", oneLine: params.get("oneline") === "1", three: params.get("three") === "1" };
 }
 
 function writeParams(next: ProtoParams) {
@@ -26,6 +27,8 @@ function writeParams(next: ProtoParams) {
   else params.delete("collapse");
   if (next.oneLine) params.set("oneline", "1");
   else params.delete("oneline");
+  if (next.three) params.set("three", "1");
+  else params.delete("three");
   window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
 }
 
@@ -60,7 +63,7 @@ function countVisible() {
 }
 
 export function PrototypeSwitcher({ params, onChange }: { params: ProtoParams; onChange: (next: ProtoParams) => void }) {
-  const { variant, collapse, oneLine } = params;
+  const { variant, collapse, oneLine, three } = params;
   const [visible, setVisible] = useState({ full: 0, partial: 0, heads: 0 });
   const index = VARIANTS.findIndex((v) => v.key === variant);
   const step = (by: number) => {
@@ -84,7 +87,7 @@ export function PrototypeSwitcher({ params, onChange }: { params: ProtoParams; o
       window.removeEventListener("resize", measure);
       window.clearInterval(timer);
     };
-  }, [variant, collapse, oneLine]);
+  }, [variant, collapse, oneLine, three]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -124,6 +127,16 @@ export function PrototypeSwitcher({ params, onChange }: { params: ProtoParams; o
             onChange={(event) => onChange({ ...params, oneLine: event.currentTarget.checked })}
           />
           1-line
+        </label>
+      ) : null}
+      {variant === "mosaic" ? (
+        <label>
+          <input
+            type="checkbox"
+            checked={three}
+            onChange={(event) => onChange({ ...params, three: event.currentTarget.checked })}
+          />
+          3-up
         </label>
       ) : null}
       <span className="proto-count" title="Rows fully visible + partly visible (· distillery headers fully visible)">

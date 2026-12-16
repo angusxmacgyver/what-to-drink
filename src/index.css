@@ -2091,3 +2091,11 @@ nav button.on,
 .proto-az.awake { opacity: 1; pointer-events: auto; }
 .proto-az .empty { opacity: 0.3; }
 .proto-az-bubble { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-size: 28px; box-shadow: 0 4px 16px #0006; pointer-events: none; }
+
+/* PROTOTYPE option 4: wheel mosaic, 4-up (or 3-up with ?three=1). */
+.proto-mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.proto-three .proto-mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.proto-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 4px 2px; border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
+.proto-tile.picked { box-shadow: 0 0 0 2px var(--gold); }
+.proto-tile .wheel-picture { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.proto-tile span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 100%; min-height: 2.4em; overflow: hidden; font-size: 12px; line-height: 1.2; font-style: italic; text-align: center; overflow-wrap: anywhere; }

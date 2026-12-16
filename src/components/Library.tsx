@@ -244,7 +244,27 @@ function DistillerySection({
           bottles={group.bottleCount}
         />
       )}
-      {collapsed ? null : variant === "mini" ? (
+      {collapsed ? null : variant === "mosaic" ? (
+        <div className="proto-mosaic">
+          {group.rows.map((row) => (
+            <button
+              key={row.bottleKey}
+              type="button"
+              id={rowId(row.bottleKey)}
+              data-proto-bottle
+              className={["proto-tile", picked?.bottleKey === row.bottleKey ? "picked" : "", pulseKey === row.bottleKey ? "pick-pulse" : ""]
+                .filter(Boolean)
+                .join(" ")}
+              aria-label={`${row.distillery} ${row.bottling}`}
+              title={row.bottling}
+              onClick={() => onToggle(row.bottleKey)}
+            >
+              {wheel.length ? <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" /> : null}
+              <span>{row.bottling}</span>
+            </button>
+          ))}
+        </div>
+      ) : variant === "mini" ? (
         <div className="proto-minis">
           {group.rows.map((row) => (
             <MiniCard
@@ -694,7 +714,12 @@ export function Library({
       ) : null}
       <div ref={headEnd} />
       <div
-        className={["distillery-groups", proto.oneLine ? "proto-one-line" : "", collapseMode ? "proto-collapse" : ""]
+        className={[
+          "distillery-groups",
+          proto.oneLine ? "proto-one-line" : "",
+          collapseMode ? "proto-collapse" : "",
+          proto.three ? "proto-three" : "",
+        ]
           .filter(Boolean)
           .join(" ")}
       >
@@ -718,7 +743,7 @@ export function Library({
         ))}
       </div>
       {proto.collapse ? <AZScrubber present={new Set(groups.map((group) => letterOf(group.distillery)))} /> : null}
-      {(proto.variant === "rows" || proto.variant === "mini") && sheetRow ? (
+      {proto.variant !== "current" && sheetRow ? (
         <BottomSheet
           row={sheetRow}
           wheel={wheel}
