@@ -2,7 +2,10 @@
 // Plan: variants of the phone Library, switched by ?variant= (and ?collapse=1), on the existing Library screen.
 import { useEffect, useState } from "react";
 
-export const VARIANTS = [{ key: "current", name: "Current" }] as const;
+export const VARIANTS = [
+  { key: "current", name: "Current" },
+  { key: "rows", name: "One-line rows" },
+] as const;
 
 export type VariantKey = (typeof VARIANTS)[number]["key"];
 

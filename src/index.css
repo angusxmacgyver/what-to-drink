@@ -2047,3 +2047,23 @@ nav button.on,
 .proto-switcher button { background: none; border: 0; color: #fff; font-size: 18px; padding: 4px 6px; cursor: pointer; }
 .proto-switcher label { display: inline-flex; align-items: center; gap: 3px; }
 .proto-count { padding: 2px 6px; border-radius: 999px; background: #ffd400; color: #111; }
+
+/* PROTOTYPE option 1: one-line rows + bottom sheet. */
+.proto-rows { display: flex; flex-direction: column; }
+.proto-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: 10px; min-height: 56px; padding: 6px 4px 6px 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.proto-row:last-child { border-bottom: 0; }
+.proto-row.picked { box-shadow: inset 3px 0 0 var(--gold); }
+.proto-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.proto-row-text em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.proto-row-text span { color: var(--muted); font-size: 13px; }
+.proto-row .wheel-picture { display: block; width: 28px; height: 28px; }
+.proto-sheet-root { position: fixed; inset: 0; z-index: 35; }
+.proto-sheet-scrim { position: absolute; inset: 0; background: #0008; animation: scrim-in 200ms ease; }
+.proto-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--bg-2); box-shadow: 0 -10px 30px #0006; animation: proto-sheet-in 240ms ease; }
+.proto-sheet-grip { width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: var(--line-strong); }
+.proto-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0 12px; background: var(--bg-2); }
+.proto-sheet-head div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.proto-sheet-head em { font-size: 20px; }
+.proto-sheet-head span { color: var(--muted); font-size: 13px; }
+.proto-sheet-head button { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--chip); color: var(--ink); font-size: 16px; cursor: pointer; }
+@keyframes proto-sheet-in { from { transform: translateY(100%); } }

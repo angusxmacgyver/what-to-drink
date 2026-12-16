@@ -22,7 +22,7 @@ import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
 import { FlavorSection, WheelClusters } from "./WheelTerms";
 import { WheelPicture } from "./WheelPicture";
-import { PrototypeSwitcher, usePrototypeParams } from "./PrototypeSwitcher";
+import { PrototypeSwitcher, usePrototypeParams, type VariantKey } from "./PrototypeSwitcher";
 
 type Props = {
   bottles: Bottle[];
@@ -213,8 +213,10 @@ function DistillerySection({
   picked,
   pulseKey,
   landedKey,
+  variant,
   ...actions
 }: Actions & {
+  variant: VariantKey;
   group: DistilleryGroup;
   wheel: WheelFamily[];
   layout: LibraryLayout;
@@ -231,6 +233,20 @@ function DistillerySection({
         expressions={group.expressionCount}
         bottles={group.bottleCount}
       />
+      {variant === "rows" ? (
+        <div className="proto-rows">
+          {group.rows.map((row) => (
+            <CompactRow
+              key={row.bottleKey}
+              row={row}
+              wheel={wheel}
+              picked={picked?.bottleKey === row.bottleKey}
+              pulsing={pulseKey === row.bottleKey}
+              onOpen={() => onToggle(row.bottleKey)}
+            />
+          ))}
+        </div>
+      ) : (
       <div className={layout === "grid" ? "library-grid" : "list"}>
         {group.rows.map((row) => {
           const expanded = openKey === row.bottleKey;
@@ -311,7 +327,88 @@ function DistillerySection({
           );
         })}
       </div>
+      )}
     </section>
+  );
+}
+
+// PROTOTYPE option 1: one line per expression; the Detail opens in a bottom sheet.
+function compactFacts(row: LibraryRow) {
+  const age = /^\d+$/.test(row.ageLabel) ? `${row.ageLabel}y` : row.ageLabel === "mixed" ? "mixed ages" : row.ageLabel;
+  return `${age} · ${row.abvLabel}`;
+}
+
+function CompactRow({
+  row,
+  wheel,
+  picked,
+  pulsing,
+  onOpen,
+}: {
+  row: LibraryRow;
+  wheel: WheelFamily[];
+  picked: boolean;
+  pulsing: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      id={rowId(row.bottleKey)}
+      data-proto-bottle
+      className={["proto-row", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ")}
+      aria-label={`${row.distillery} ${row.bottling}`}
+      onClick={onOpen}
+    >
+      <span className="proto-row-text">
+        <em>{row.bottling}</em>
+        <span>{picked ? `Your dram · ${compactFacts(row)}` : compactFacts(row)}</span>
+      </span>
+      {row.stock > 1 ? <span className="stock">×{row.stock}</span> : <span />}
+      {wheel.length ? <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" /> : <span />}
+    </button>
+  );
+}
+
+function BottomSheet({
+  row,
+  wheel,
+  landed,
+  where,
+  onClose,
+  ...actions
+}: Actions & {
+  row: LibraryRow;
+  wheel: WheelFamily[];
+  landed: boolean;
+  where?: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+  return (
+    <div className="proto-sheet-root">
+      <div className="proto-sheet-scrim" onClick={onClose} />
+      <div className="proto-sheet" role="dialog" aria-modal="true" aria-label={`${row.distillery} ${row.bottling}`}>
+        <div className="proto-sheet-grip" />
+        <header className="proto-sheet-head">
+          <div>
+            <strong>{row.distillery}</strong>
+            <em>{row.bottling}</em>
+            <span>{where !== undefined ? `Your dram · Bottle is at: ${where || "not tagged yet"}` : compactFacts(row)}</span>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose}>
+            ✕
+          </button>
+        </header>
+        <ExpressionDetail bottles={row.bottles} wheel={wheel} landed={landed} showProfile {...actions} />
+      </div>
+    </div>
   );
 }
 
@@ -348,6 +445,7 @@ export function Library({
   const filtered = showing(filters);
   const rows = groupLibrary(filtered);
   const groups = groupDistilleries(rows);
+  const sheetRow = openKey ? rows.find((row) => row.bottleKey === openKey) : undefined;
   const actions = { owner, onEdit, onKill, onOpen };
   const filterCount = activeFilterCount(filters);
   const nothingMatches = filtered.length === 0 && filterCount > 0;
@@ -532,10 +630,21 @@ export function Library({
             picked={settled}
             pulseKey={pulseKey}
             landedKey={landedKey}
+            variant={proto.variant}
             {...actions}
           />
         ))}
       </div>
+      {proto.variant === "rows" && sheetRow ? (
+        <BottomSheet
+          row={sheetRow}
+          wheel={wheel}
+          landed={settled?.bottleKey === sheetRow.bottleKey && landedKey === sheetRow.bottleKey}
+          where={settled?.bottleKey === sheetRow.bottleKey ? settled.location : undefined}
+          onClose={() => setOpenKey(null)}
+          {...actions}
+        />
+      ) : null}
       <p className="live" aria-live="polite">{announce}</p>
       {import.meta.env.DEV ? (
         <PrototypeSwitcher variant={proto.variant} collapse={proto.collapse} onChange={setProto} />
