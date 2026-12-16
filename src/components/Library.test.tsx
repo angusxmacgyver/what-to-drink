@@ -791,3 +791,79 @@ describe("detail reorder (#96)", () => {
     expect(detail.textContent).not.toContain("Bottles");
   });
 });
+
+describe("phone List (#107)", () => {
+  // Answers the phone check and nothing else; the width itself is the browser's business.
+  const viewport = (phone: boolean) =>
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: phone && query.includes("max-width: 640px"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  const ten = bottle({ id: "ten", bottleKey: "ardbeg::ten", bottling: "Ten Years Old", age: 10, abv: 46, theme: "Smoky", wheelFamilies: ["peaty"] });
+  const nas = bottle({ id: "nas", bottleKey: "ardbeg::wee-beastie", bottling: "Wee Beastie", age: "NAS", abv: 47.4 });
+  const mixed = [
+    bottle({ id: "m1", bottleKey: "ardbeg::corryvreckan", bottling: "Corryvreckan", age: 12, abv: 57 }),
+    bottle({ id: "m2", bottleKey: "ardbeg::corryvreckan", bottling: "Corryvreckan", age: 15, abv: 57 }),
+  ];
+  const library = (list: Bottle[], wheelList: WheelFamily[] = wheel) => (
+    <Library bottles={list} wheel={wheelList} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+  );
+
+  it("shows one line per expression, named by its distillery and expression", () => {
+    viewport(true);
+    render(library([ten, nas, ...mixed]));
+    expect(screen.getAllByRole("button", { name: /^Ardbeg / }).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Ardbeg Corryvreckan",
+      "Ardbeg Ten Years Old",
+      "Ardbeg Wee Beastie",
+    ]);
+  });
+
+  it.each([
+    ["Ardbeg Ten Years Old", "10y · 46%"],
+    ["Ardbeg Wee Beastie", "NAS · 47.4%"],
+    ["Ardbeg Corryvreckan", "mixed ages · 57%"],
+  ])("reads %s as %s", (name, facts) => {
+    viewport(true);
+    render(library([ten, nas, ...mixed]));
+    expect(within(screen.getByRole("button", { name })).getByText(facts)).toBeTruthy();
+  });
+
+  it("gives the name in italics and a Wheel picture, and drops the characteristics and Profile from the line", () => {
+    viewport(true);
+    render(library([ten]));
+    const line = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    expect(line.querySelector("em")?.textContent).toBe("Ten Years Old");
+    expect(within(line).getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
+    expect(screen.queryByText("Smoky")).toBeNull();
+    expect(screen.queryByText("Medicinal")).toBeNull();
+  });
+
+  it("shows ×N only when the cellar holds more than one bottle of the expression", () => {
+    viewport(true);
+    render(library([ten, { ...mixed[0], id: "a" }, { ...mixed[0], id: "b" }]));
+    expect(within(screen.getByRole("button", { name: "Ardbeg Corryvreckan" })).getByText("×2")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: "Ardbeg Ten Years Old" })).queryByText(/×/)).toBeNull();
+  });
+
+  it("opens the Detail in place with its Profile on a tap, and closes it on a second", async () => {
+    viewport(true);
+    render(library([ten]));
+    const line = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    await userEvent.click(line);
+    expect(line.getAttribute("aria-expanded")).toBe("true");
+    const detail = document.querySelector(".detail") as HTMLElement;
+    expect(within(detail).getByText("Profile")).toBeTruthy();
+    expect(within(detail).getByText("Smoky")).toBeTruthy();
+    await userEvent.click(line);
+    expect(document.querySelector(".detail")).toBeNull();
+  });
+
+  it("keeps the desktop list when the screen is not a phone", () => {
+    viewport(false);
+    render(library([ten]));
+    expect(screen.getByText("Age: 10 | ABV: 46%")).toBeTruthy();
+    expect(screen.queryByText("10y · 46%")).toBeNull();
+  });
+});

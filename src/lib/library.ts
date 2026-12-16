@@ -26,6 +26,16 @@ function ageLabel(bottles: Bottle[]): string {
   return "mixed";
 }
 
+/** A phone's one-line row: "10y · 46%", "NAS · 47.4%", or "mixed ages · 57%". */
+export function phoneFacts(row: Pick<LibraryRow, "ageLabel" | "abvLabel">): string {
+  const age = /^\d+(\.\d+)?$/.test(row.ageLabel)
+    ? `${row.ageLabel}y`
+    : row.ageLabel === "mixed"
+      ? "mixed ages"
+      : "NAS";
+  return `${age} · ${row.abvLabel}`;
+}
+
 export function uniqueTags(values: string[]): string[] {
   return [...new Set(values.filter(Boolean))];
 }
