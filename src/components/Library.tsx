@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { Bottle, FilterState, WheelFamily } from "../types";
 import { smwsThemeClass } from "../lib/colors";
@@ -9,12 +9,14 @@ import {
   groupLibrary,
   matchesFilters,
   originLabel,
+  phoneFacts,
   type DistilleryGroup,
   type LibraryRow,
 } from "../lib/library";
 import { choosePour, leadBottle, prefersReducedMotion, revealCard, settlePick } from "../lib/pour";
 import { mostConstrainingChip } from "../lib/recovery";
 import { loadLibraryLayout, saveLibraryLayout, type LibraryLayout } from "../lib/store";
+import { PHONE_QUERY, usePhone } from "../lib/usePhone";
 import { AppliedBar } from "./AppliedBar";
 import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
@@ -202,10 +204,89 @@ export function ExpressionDetail({
 
 const rowId = (bottleKey: string) => `library-${bottleKey}`;
 
+// A phone's List: one line per expression. The Profile moves into the Detail, since the line drops it.
+function PhoneRow({
+  row,
+  wheel,
+  expanded,
+  picked,
+  pulsing,
+  landed,
+  onToggle,
+  ...actions
+}: Actions & {
+  row: LibraryRow;
+  wheel: WheelFamily[];
+  expanded: boolean;
+  picked: boolean;
+  pulsing: boolean;
+  landed: boolean;
+  onToggle: () => void;
+}) {
+  const name = `${row.distillery} ${row.bottling}`;
+  const classes = ["row", "phone-row", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ");
+  return (
+    <article id={rowId(row.bottleKey)} className={classes}>
+      <button type="button" className="phone-line" aria-expanded={expanded} aria-label={name} title={name} onClick={onToggle}>
+        <span className="phone-text">
+          <strong className="phone-name"><em>{row.bottling}</em></strong>
+          <span className="phone-facts">{phoneFacts(row)}</span>
+        </span>
+        {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
+        {wheel.length ? (
+          <span className="phone-wheel">
+            <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
+          </span>
+        ) : null}
+      </button>
+      {expanded ? (
+        <ExpressionDetail bottles={row.bottles} wheel={wheel} onFlavorsClick={onToggle} landed={landed} showProfile {...actions} />
+      ) : null}
+    </article>
+  );
+}
+
+// A phone's Grid: a mosaic of Wheel pictures, four across, each with the expression's name under it.
+function PhoneTile({
+  row,
+  wheel,
+  expanded,
+  picked,
+  pulsing,
+  onToggle,
+}: {
+  row: LibraryRow;
+  wheel: WheelFamily[];
+  expanded: boolean;
+  picked: boolean;
+  pulsing: boolean;
+  onToggle: () => void;
+}) {
+  const name = `${row.distillery} ${row.bottling}`;
+  const classes = ["phone-tile", expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <button
+      type="button"
+      id={rowId(row.bottleKey)}
+      className={classes}
+      aria-expanded={expanded}
+      aria-label={name}
+      title={name}
+      onClick={onToggle}
+    >
+      <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
+      <em className="phone-tile-name">{row.bottling}</em>
+    </button>
+  );
+}
+
 function DistillerySection({
   group,
   wheel,
   layout,
+  phone,
   openKey,
   onToggle,
   picked,
@@ -216,6 +297,7 @@ function DistillerySection({
   group: DistilleryGroup;
   wheel: WheelFamily[];
   layout: LibraryLayout;
+  phone: boolean;
   openKey: string | null;
   onToggle: (key: string) => void;
   picked: Bottle | null;
@@ -229,12 +311,29 @@ function DistillerySection({
         expressions={group.expressionCount}
         bottles={group.bottleCount}
       />
-      <div className={layout === "grid" ? "library-grid" : "list"}>
+      <div className={layout === "grid" ? (phone ? "library-grid phone-mosaic" : "library-grid") : "list"}>
         {group.rows.map((row) => {
           const expanded = openKey === row.bottleKey;
           const isPicked = picked?.bottleKey === row.bottleKey;
           const pulsing = pulseKey === row.bottleKey;
           const landed = isPicked && landedKey === row.bottleKey;
+          if (layout === "grid" && phone) {
+            return (
+              <Fragment key={row.bottleKey}>
+                <PhoneTile
+                  row={row}
+                  wheel={wheel}
+                  expanded={expanded}
+                  picked={isPicked}
+                  pulsing={pulsing}
+                  onToggle={() => onToggle(row.bottleKey)}
+                />
+                {expanded ? (
+                  <ExpressionDetail bottles={row.bottles} wheel={wheel} landed={landed} showProfile {...actions} />
+                ) : null}
+              </Fragment>
+            );
+          }
           if (layout === "grid") {
             return (
               <Fragment key={row.bottleKey}>
@@ -259,6 +358,21 @@ function DistillerySection({
                   />
                 ) : null}
               </Fragment>
+            );
+          }
+          if (phone) {
+            return (
+              <PhoneRow
+                key={row.bottleKey}
+                row={row}
+                wheel={wheel}
+                expanded={expanded}
+                picked={isPicked}
+                pulsing={pulsing}
+                landed={landed}
+                onToggle={() => onToggle(row.bottleKey)}
+                {...actions}
+              />
             );
           }
           const showWheel = !expanded && wheel.length > 0;
@@ -332,6 +446,7 @@ export function Library({
 }: Props) {
   const [openKey, setOpenKey] = useState<string | null>(() => pick?.bottleKey ?? null);
   const [layout, setLayout] = useState<LibraryLayout>(() => loadLibraryLayout());
+  const phone = usePhone();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersButton = useRef<HTMLButtonElement>(null);
   const headTop = useRef<HTMLDivElement>(null);
@@ -466,6 +581,31 @@ export function Library({
     saveLibraryLayout(layout);
   }, [layout]);
 
+  // Crossing the phone line rebuilds the rows, so remember the place just before the change:
+  // the opened expression, or else the first row in view. Then scroll back to it after the switch.
+  const placeToKeep = useRef<string | null>(null);
+  useEffect(() => {
+    const media = window.matchMedia?.(PHONE_QUERY);
+    const remember = () => {
+      if (openKey) {
+        placeToKeep.current = rowId(openKey);
+        return;
+      }
+      const first = [...document.querySelectorAll<HTMLElement>("[id^='library-']")].find(
+        (el) => el.getBoundingClientRect().bottom > 0,
+      );
+      placeToKeep.current = first?.id ?? null;
+    };
+    media?.addEventListener?.("change", remember);
+    return () => media?.removeEventListener?.("change", remember);
+  }, [openKey]);
+
+  useLayoutEffect(() => {
+    const id = placeToKeep.current;
+    placeToKeep.current = null;
+    if (id) document.getElementById(id)?.scrollIntoView({ block: "center" });
+  }, [phone]);
+
   useEffect(() => {
     if (!openKey || filtersOpen) return;
     const onKey = (event: KeyboardEvent) => {
@@ -523,6 +663,7 @@ export function Library({
             group={group}
             wheel={wheel}
             layout={layout}
+            phone={phone}
             openKey={openKey}
             onToggle={(key) => setOpenKey(openKey === key ? null : key)}
             picked={settled}

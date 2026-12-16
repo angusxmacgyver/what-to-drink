@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
@@ -789,5 +790,285 @@ describe("detail reorder (#96)", () => {
     expect(detail.querySelector(".bottles-section")).toBeNull();
     expect(detail.querySelector(".owner-actions")).toBeNull();
     expect(detail.textContent).not.toContain("Bottles");
+  });
+});
+
+describe("phone List (#107)", () => {
+  // Answers the phone check and nothing else; the width itself is the browser's business.
+  const viewport = (phone: boolean) =>
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: phone && query.includes("max-width: 640px"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  const ten = bottle({ id: "ten", bottleKey: "ardbeg::ten", bottling: "Ten Years Old", age: 10, abv: 46, theme: "Smoky", wheelFamilies: ["peaty"] });
+  const nas = bottle({ id: "nas", bottleKey: "ardbeg::wee-beastie", bottling: "Wee Beastie", age: "NAS", abv: 47.4 });
+  const mixed = [
+    bottle({ id: "m1", bottleKey: "ardbeg::corryvreckan", bottling: "Corryvreckan", age: 12, abv: 57 }),
+    bottle({ id: "m2", bottleKey: "ardbeg::corryvreckan", bottling: "Corryvreckan", age: 15, abv: 57 }),
+  ];
+  const library = (list: Bottle[], wheelList: WheelFamily[] = wheel) => (
+    <Library bottles={list} wheel={wheelList} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+  );
+
+  it("shows one line per expression, named by its distillery and expression", () => {
+    viewport(true);
+    render(library([ten, nas, ...mixed]));
+    expect(screen.getAllByRole("button", { name: /^Ardbeg / }).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Ardbeg Corryvreckan",
+      "Ardbeg Ten Years Old",
+      "Ardbeg Wee Beastie",
+    ]);
+  });
+
+  it.each([
+    ["Ardbeg Ten Years Old", "10y · 46%"],
+    ["Ardbeg Wee Beastie", "NAS · 47.4%"],
+    ["Ardbeg Corryvreckan", "mixed ages · 57%"],
+  ])("reads %s as %s", (name, facts) => {
+    viewport(true);
+    render(library([ten, nas, ...mixed]));
+    expect(within(screen.getByRole("button", { name })).getByText(facts)).toBeTruthy();
+  });
+
+  it("gives the name in italics and a Wheel picture, and drops the characteristics and Profile from the line", () => {
+    viewport(true);
+    render(library([ten]));
+    const line = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    expect(line.querySelector("em")?.textContent).toBe("Ten Years Old");
+    expect(within(line).getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
+    expect(screen.queryByText("Smoky")).toBeNull();
+    expect(screen.queryByText("Medicinal")).toBeNull();
+  });
+
+  it("shows ×N only when the cellar holds more than one bottle of the expression", () => {
+    viewport(true);
+    render(library([ten, { ...mixed[0], id: "a" }, { ...mixed[0], id: "b" }]));
+    expect(within(screen.getByRole("button", { name: "Ardbeg Corryvreckan" })).getByText("×2")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: "Ardbeg Ten Years Old" })).queryByText(/×/)).toBeNull();
+  });
+
+  it("opens the Detail in place with its Profile on a tap, and closes it on a second", async () => {
+    viewport(true);
+    render(library([ten]));
+    const line = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    await userEvent.click(line);
+    expect(line.getAttribute("aria-expanded")).toBe("true");
+    const detail = document.querySelector(".detail") as HTMLElement;
+    expect(within(detail).getByText("Profile")).toBeTruthy();
+    expect(within(detail).getByText("Smoky")).toBeTruthy();
+    await userEvent.click(line);
+    expect(document.querySelector(".detail")).toBeNull();
+  });
+
+  it("keeps the desktop list when the screen is not a phone", () => {
+    viewport(false);
+    render(library([ten]));
+    expect(screen.getByText("Age: 10 | ABV: 46%")).toBeTruthy();
+    expect(screen.queryByText("10y · 46%")).toBeNull();
+  });
+
+  it("shows one tile per expression on a phone's Grid, with its Wheel picture and name", async () => {
+    viewport(true);
+    render(library([ten, nas, ...mixed]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    const tiles = screen.getAllByRole("button", { name: /^Ardbeg / });
+    expect(tiles.map((t) => t.getAttribute("aria-label"))).toEqual([
+      "Ardbeg Corryvreckan",
+      "Ardbeg Ten Years Old",
+      "Ardbeg Wee Beastie",
+    ]);
+    const tile = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    expect(within(tile).getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
+    expect(within(tile).getByText("Ten Years Old")).toBeTruthy();
+  });
+
+  it("shows no age, ABV or stock on a phone's Grid tile", async () => {
+    viewport(true);
+    render(library([ten, ...mixed]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    const tile = screen.getByRole("button", { name: "Ardbeg Corryvreckan" });
+    expect(tile.textContent).not.toMatch(/mixed|NAS|\d+y|%|×/);
+  });
+
+  it("opens a phone's Grid tile's Detail across the row, with its Profile, and closes it on a second tap", async () => {
+    viewport(true);
+    render(library([ten]));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    const tile = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    await userEvent.click(tile);
+    expect(tile.getAttribute("aria-expanded")).toBe("true");
+    const detail = document.querySelector(".detail") as HTMLElement;
+    expect(within(detail).getByText("Profile")).toBeTruthy();
+    expect(within(detail).getByText("Smoky")).toBeTruthy();
+    await userEvent.click(tile);
+    expect(document.querySelector(".detail")).toBeNull();
+  });
+
+  it("leaves a gap between an opened phone Detail's Characteristics and its notes", async () => {
+    const styles = readFileSync("src/index.css", "utf8");
+    const style = document.createElement("style");
+    style.textContent = styles;
+    document.head.append(style);
+    viewport(true);
+    const noted = bottle({
+      id: "noted",
+      bottleKey: "ardbeg::noted",
+      bottling: "Noted Year",
+      wheelFamilies: ["peaty"],
+      wheelDescriptors: ["IODINE"],
+      tastingNotes: "Red fruit and smoke",
+    });
+    render(library([noted]));
+    await userEvent.click(screen.getByRole("button", { name: "Ardbeg Noted Year" }));
+    const stage = document.querySelector(".phone-row .notes-stage") as HTMLElement;
+    expect(parseFloat(getComputedStyle(stage).marginTop)).toBeGreaterThanOrEqual(16);
+    style.remove();
+  });
+
+  describe("crossing the phone breakpoint (#107)", () => {
+    // A stand-in for the phone check that can fire its change event, as a window crossing it would.
+    function crossable(start: boolean) {
+      let phone = start;
+      let listeners: (() => void)[] = [];
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        get matches() {
+          return query.includes("max-width: 640px") ? phone : false;
+        },
+        addEventListener: (_type: string, fn: () => void) => {
+          listeners.push(fn);
+        },
+        removeEventListener: (_type: string, fn: () => void) => {
+          listeners = listeners.filter((l) => l !== fn);
+        },
+      }));
+      if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+      return {
+        cross(next: boolean) {
+          phone = next;
+          act(() => listeners.forEach((l) => l()));
+        },
+      };
+    }
+    const crossLibrary = () => (
+      <Library bottles={[ten, nas]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />
+    );
+
+    it("keeps an opened expression open in the other layout, both ways", async () => {
+      const screenWidth = crossable(false);
+      render(crossLibrary());
+      await userEvent.click(screen.getByText("Ten Years Old"));
+      expect(document.querySelector(".detail")).not.toBeNull();
+      screenWidth.cross(true);
+      expect(document.querySelector(".detail")).not.toBeNull();
+      expect(within(document.querySelector(".detail") as HTMLElement).getByText("Profile")).toBeTruthy();
+      screenWidth.cross(false);
+      expect(document.querySelector(".detail")).not.toBeNull();
+    });
+
+    it("scrolls the opened expression back into view after the switch", async () => {
+      const scrolled: string[] = [];
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this.id);
+      };
+      const screenWidth = crossable(false);
+      render(crossLibrary());
+      await userEvent.click(screen.getByText("Ten Years Old"));
+      scrolled.length = 0;
+      screenWidth.cross(true);
+      expect(scrolled).toContain("library-ardbeg::ten");
+    });
+
+    it("with nothing opened, scrolls back to the first row still in view", () => {
+      // Only Wee Beastie sits on screen; the row above it has scrolled past.
+      const scrolled: string[] = [];
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this.id);
+      };
+      const original = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        const bottom = this.id === "library-ardbeg::wee-beastie" ? 300 : -40;
+        return { top: bottom - 60, bottom, left: 0, right: 0, width: 0, height: 60, x: 0, y: bottom - 60, toJSON: () => ({}) } as DOMRect;
+      };
+      try {
+        const screenWidth = crossable(false);
+        render(crossLibrary());
+        scrolled.length = 0;
+        screenWidth.cross(true);
+        expect(scrolled).toEqual(["library-ardbeg::wee-beastie"]);
+      } finally {
+        Element.prototype.getBoundingClientRect = original;
+      }
+    });
+
+    it("keeps the saved List or Grid choice when the screen crosses", async () => {
+      const screenWidth = crossable(false);
+      render(crossLibrary());
+      await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+      screenWidth.cross(true);
+      expect(screen.getByRole("button", { name: "Grid" }).getAttribute("aria-pressed")).toBe("true");
+      screenWidth.cross(false);
+      expect(screen.getByRole("button", { name: "Grid" }).getAttribute("aria-pressed")).toBe("true");
+    });
+  });
+
+  describe("a Pick on a phone (#107)", () => {
+    // Holds the Pick the way the App does, and lands `landOn` when the test asks.
+    function Harness({ landOn }: { landOn: string }) {
+      const [pick, setPick] = useState<Bottle | null>(null);
+      const [landed, setLanded] = useState<string | null>(null);
+      return (
+        <>
+          <button type="button" onClick={() => setLanded(landOn)}>
+            Land
+          </button>
+          <Library
+            bottles={[ten, nas]}
+            wheel={wheel}
+            filters={emptyFilters()}
+            onFilters={() => {}}
+            onUndo={() => {}}
+            canUndo={false}
+            favorLastThird={false}
+            onFavorLastThird={() => {}}
+            pick={pick}
+            onPick={setPick}
+            landedId={landed}
+            onLanded={() => setLanded(null)}
+            owner={false}
+          />
+        </>
+      );
+    }
+    const pickOnPhone = () => {
+      // No motion, so the reveal lands at once; the phone check holds too.
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("reduced-motion") || query.includes("max-width: 640px"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+    };
+
+    it("opens the Pick's line with its Detail and where the bottle is, and says it is your dram", async () => {
+      pickOnPhone();
+      render(<Harness landOn="ten" />);
+      await userEvent.click(screen.getByRole("button", { name: "Land" }));
+      const line = await screen.findByRole("button", { name: "Ardbeg Ten Years Old" });
+      expect(line.getAttribute("aria-expanded")).toBe("true");
+      const detail = document.querySelector(".detail") as HTMLElement;
+      expect(within(detail).getByText("Profile")).toBeTruthy();
+      expect(screen.getByText("Your dram: Ardbeg Ten Years Old. Bottle is at: not tagged yet.")).toBeTruthy();
+    });
+
+    it("opens the Pick's tile with its Detail on a phone's Grid", async () => {
+      pickOnPhone();
+      render(<Harness landOn="ten" />);
+      await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+      await userEvent.click(screen.getByRole("button", { name: "Land" }));
+      const tile = await screen.findByRole("button", { name: "Ardbeg Ten Years Old" });
+      expect(tile.getAttribute("aria-expanded")).toBe("true");
+      expect(within(document.querySelector(".detail") as HTMLElement).getByText("Smoky")).toBeTruthy();
+    });
   });
 });
