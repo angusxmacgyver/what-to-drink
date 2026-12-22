@@ -150,7 +150,7 @@ export function DistilleryHeader({
     <header className="distillery-head">
       <h2>{distillery}</h2>
       <span>
-        {itemCount(expressions, "expression")} · {itemCount(bottles, "bottle")}
+        {itemCount(expressions, "expression")} · {itemCount(bottles, "bottle")}
       </span>
     </header>
   );

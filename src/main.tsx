@@ -7,6 +7,7 @@ import "./prototype/direction-1.css";
 import "./prototype/direction-2.css";
 import "./prototype/direction-3.css";
 import "./prototype/direction-4.css";
+import "./prototype/direction-5.css";
 import "./prototype/switcher.css";
 
 createRoot(document.getElementById("root")!).render(

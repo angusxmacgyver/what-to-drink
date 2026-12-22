@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import type { Theme } from "../lib/store";
 
 /**
- * PROTOTYPE, throwaway (issue #113). Four visual directions on the real app, one at a time, through
+ * PROTOTYPE, throwaway (issue #113). Four visual directions and the one combined from them on the real app, one at a time, through
  * `?variant=`; `?theme=dark|light` picks the theme. Left and right arrow keys change direction, T the theme.
  * The look lives in shared.css (the audit's layout fixes) and one direction-N.css each.
  */
@@ -12,13 +12,14 @@ const DIRECTIONS = [
   { key: "2", name: "Quiet" },
   { key: "3", name: "Bold" },
   { key: "4", name: "Cask heads" },
+  { key: "5", name: "Islay banner" },
 ];
 
 const params = () => new URLSearchParams(window.location.search);
 
 function readKey(): string {
   const key = params().get("variant");
-  return DIRECTIONS.some((d) => d.key === key) ? key! : "1";
+  return DIRECTIONS.some((d) => d.key === key) ? key! : "5";
 }
 
 /** Read before the first paint, so a link opens in its theme. */
