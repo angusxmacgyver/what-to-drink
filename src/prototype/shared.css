@@ -1,0 +1,134 @@
+/* PROTOTYPE, throwaway (issue #113). The audit's layout fixes, shared by every new direction.
+   Numbers in brackets are the failures in the answer to #112. A direction sets the tokens:
+   --label --edge --quiet --action --on-action --action-hover --sel --on-sel --focus --hover --radius --display --body */
+:root:not([data-direction="0"]) {
+  scrollbar-gutter: stable;
+  &[data-theme="dark"] { color-scheme: dark; }
+  &[data-theme="light"] { color-scheme: light; }
+
+  body { font-family: var(--body); }
+  h1, h2, .brand { font-family: var(--display); letter-spacing: 0; }
+  .detail-label, .section-label, .note-card h3, .field dt, .eyebrow, .your-dram, .constraint-flag,
+  .chipset-label, .hist-head, .filters label, .flavor-lane-label, .flavor-cluster-label {
+    font-family: var(--body); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--label);
+  }
+  :is(button, a, input, .chip):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* The main action is always a solid button. */
+  .roll { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; border-radius: var(--radius); }
+  .roll:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
+  .roll:disabled { background: none; border-color: var(--edge); color: var(--quiet); cursor: not-allowed; }
+
+  /* Page header: one line on a laptop, two on a phone, at every width. [6] */
+  .brand { padding: 0; white-space: nowrap; }
+  nav { flex-wrap: nowrap; }
+  nav button { white-space: nowrap; }
+  .lock-popover { left: auto; right: 0; }
+
+  /* Library header: Filters and List/Grid are pinned right; the count sits under the title. [1 7 8 13 16] */
+  .library-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 12px; }
+  /* Two pixels wider than the page, so nothing passing beneath shows at its edges. */
+  .library-head { margin-inline: -2px; padding-inline: 2px; }
+  .library-head h1 { margin: 0; white-space: nowrap; line-height: 1; }
+  .library-head .panel-tools { display: contents; }
+  .library-head .count { grid-column: 1 / -1; grid-row: 2; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+  .library-head.compact { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .library-head.compact .count { display: block; grid-column: 2; grid-row: 1; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* The count takes the funnel's place, so the button never changes width. [2] */
+  .filters-pill, .filters-pill.active { width: 104px; justify-content: center; gap: 8px; padding: 0; background: none; border: 1px solid var(--edge); border-radius: var(--radius); color: var(--ink); }
+  .filters-pill:hover { border-color: var(--ink); background: var(--hover); }
+  .filters-pill .funnel { flex: none; width: 24px; }
+  .filters-pill.active .funnel { display: none; }
+  .filters-pill .filters-badge, .filters-pill.active .filters-badge { order: -1; flex: none; width: 24px; min-width: 0; margin: 0; padding: 2px 0; border-radius: var(--radius); background: var(--sel); color: var(--on-sel); font-variant-numeric: tabular-nums; }
+  .view-toggle { border-color: var(--edge); border-radius: var(--radius); }
+  .view-toggle button { min-height: 42px; color: var(--ink); }
+  .view-toggle button:hover { background: var(--hover); }
+  .view-toggle button[aria-pressed="true"] { background: var(--sel); color: var(--on-sel); }
+  .view-toggle button:focus-visible { outline-offset: -3px; }
+
+  /* Chips keep their weight and reserve their count's width, so a tap moves nothing. [3] */
+  .chip, .chip.on { font-weight: 500; }
+  .chip { min-height: 36px; border-color: var(--edge); border-radius: var(--radius); background: none; }
+  .chip:hover { border-color: var(--ink); background: var(--hover); }
+  .chip.on, .chip[class*="wheel-"]:not(.wheel-neutral).on, .chip[class*="smws-theme-"].on { background: var(--sel); border-color: var(--sel); color: var(--on-sel); box-shadow: none; }
+  .chip.quiet:not(.on) { opacity: 1; color: var(--quiet); }
+  .chip .option-count { min-width: 3ch; text-align: right; }
+  .chipset-head { min-height: 24px; align-items: center; }
+  .chipset-clear { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+  .family-dot { box-shadow: 0 0 0 1px var(--edge); }
+
+  /* Applied filters: one line that fades where it continues, the same height empty or full. [4 5 15] */
+  .applied-tray { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; width: 100%; }
+  .applied-title { grid-column: 1; grid-row: 1; font-weight: 600; color: var(--label); }
+  .drawer .applied-tray { grid-template-rows: 24px 38px; flex: none; }
+  .drawer .applied-tray .chipset-clear { grid-column: 2; grid-row: 1; }
+  .drawer .applied-chips, .drawer .applied-empty { grid-column: 1 / -1; grid-row: 2; }
+  .applied-empty { font-style: normal; }
+  .applied-chips, .applied-bar-chips {
+    flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 1px 36px 1px 1px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+  }
+  .applied-chip { flex: none; white-space: nowrap; min-height: 34px; padding: 4px 10px; background: var(--bg-2); }
+  .applied-chip:focus-visible { outline-offset: -3px; }
+  .applied-bar { border-color: var(--edge); border-radius: calc(var(--radius) * 2); padding: 6px 6px 6px 10px; }
+  .applied-bar .roll { min-width: 136px; padding: 10px 12px; }
+
+  /* The Pick button holds one line and one width. [11] */
+  .drawer { width: min(460px, 100%); }
+  .drawer .pick-foot .roll { flex: none; width: 176px; margin: 0; padding: 13px 0; font-size: 17px; white-space: nowrap; }
+  .fancy-mode { font-family: inherit; font-size: 16px; }
+  .fancy-mode input { appearance: none; flex: none; border: 1px solid var(--edge); border-radius: 2px; background: none; }
+  .fancy-mode input:checked { border-color: var(--sel); background: var(--sel) linear-gradient(var(--on-sel), var(--on-sel)) center / 8px 8px no-repeat; }
+  .fancy-mode:hover input { border-color: var(--ink); }
+  input::placeholder { color: var(--quiet); opacity: 1; }
+  .filters input { font-weight: 400; color: var(--ink); }
+  .drawer-close, .theme-toggle, .lock-toggle, .back-to-top { width: 44px; height: 44px; background: none; border-color: var(--edge); border-radius: var(--radius); }
+  .back-to-top { background: var(--bg-2); }
+  :is(.drawer-close, .theme-toggle, .lock-toggle, .back-to-top):hover { border-color: var(--ink); color: var(--ink); background-color: var(--hover); }
+  .filters input:not([type="range"]), .hist { border-color: var(--edge); border-radius: var(--radius); }
+  .hist-bar:not(.on) { background: var(--edge); }
+
+  /* Nothing in a row is cut off, and names wrap instead of truncating. [9 10] */
+  .theme { overflow: visible; white-space: normal; }
+  .phone-name { white-space: normal; text-wrap: pretty; }
+  .card-expression { display: block; overflow: visible; }
+  .phone-tile-name { display: block; overflow: visible; overflow-wrap: anywhere; hyphens: auto; }
+
+  /* A gap between the flavor and the notes at every width. [14] */
+  .notes-stage, .phone-row .notes-stage, .phone-mosaic > .detail .notes-stage { margin: 28px 0 0; }
+
+  /* Wheel names read on lit and unlit bands. */
+  .wheel-picture .unlit .wheel-band { opacity: 0.26 !important; }
+  .wheel-picture-label { font: 600 9.4px/1 var(--body); letter-spacing: 0.02em; text-transform: none; stroke: none; fill: var(--wheel-lit-ink); }
+  .unlit .wheel-picture-label { fill: var(--ink); }
+
+  @media (max-width: 760px) {
+    .top { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+    .top-right { display: contents; }
+    .brand { margin-right: auto; }
+    nav { order: 3; width: 100%; }
+  }
+  @media (max-width: 640px) {
+    .app { padding: 12px 16px 80px; }
+    /* Title and count share the first line, the controls the second; scrolled, all fit on one. */
+    .library-head { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; }
+    .library-head > :first-child { grid-row: 1; grid-column: 1; }
+    .library-head .count { grid-row: 1; grid-column: 2; margin: 0; align-self: end; font-size: 13px; }
+    .library-head .filters-pill { grid-row: 2; grid-column: 1; }
+    .library-head .view-toggle { grid-row: 2; grid-column: 2; justify-self: end; }
+    .library-head.compact { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+    .library-head.compact .filters-pill { grid-row: 1; grid-column: 2; }
+    .library-head.compact .view-toggle { grid-row: 1; grid-column: 3; }
+    .library-head.compact .count { display: none; }
+    .drawer { padding: 14px 16px; gap: 12px; }
+    .applied-bar { left: 12px; right: 12px; }
+    .applied-bar .roll { min-width: 124px; }
+    .back-to-top { right: 12px; bottom: 84px; }
+  }
+  @media (max-width: 350px) {
+    .filters-pill, .filters-pill.active { width: 92px; }
+    .view-toggle button { padding: 6px 9px; }
+  }
+}

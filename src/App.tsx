@@ -11,6 +11,7 @@ import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { BackToTop } from "./components/BackToTop";
+import { askedTheme, PrototypeSwitcher } from "./prototype/PrototypeSwitcher";
 import { applyMerge } from "./lib/merge";
 import { consumeFancyReturn } from "./lib/fancy";
 import { uniqueTags } from "./lib/library";
@@ -47,7 +48,7 @@ export default function App() {
   const [owner, setOwnerState] = useState(false);
   const [editing, setEditing] = useState<Bottle | null | "new">(null);
   const [notice, setNotice] = useState("");
-  const [theme, setTheme] = useState<Theme>(() => loadTheme());
+  const [theme, setTheme] = useState<Theme>(() => askedTheme() ?? loadTheme());
   const [pending, setPending] = useState<{
     message: string;
     confirmLabel: string;
@@ -317,6 +318,7 @@ export default function App() {
         />
       ) : null}
       <BackToTop />
+      {import.meta.env.DEV ? <PrototypeSwitcher theme={theme} onTheme={setTheme} /> : null}
     </div>
   );
 }

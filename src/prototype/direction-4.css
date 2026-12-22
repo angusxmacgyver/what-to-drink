@@ -1,0 +1,184 @@
+/* PROTOTYPE, throwaway (issue #113). Direction 4: Cask heads. Designed before opening the references.
+   A dunnage warehouse: painted boards carry the distillery in stencil; the stock beside them is a ledger.
+   The stencil is the one loud thing. Everything else is plain, aligned and quiet. */
+:root[data-direction="4"] {
+  --display: "Big Shoulders Stencil", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, sans-serif;
+  --radius: 3px;
+
+  &[data-theme="dark"] {
+    --bg: #17232b; --bg-2: #20303a; --card-bg: #17232b; --board: #2b3f4b; --board-ink: #e6b94a; --board-muted: #c3d0d6;
+    --ink: #eef3f1; --muted: #a9bac3; --label: #c3d0d6; --quiet: #a0b2bc; --line: #3a4f5b; --line-strong: #7f95a1; --edge: #7f95a1;
+    --hover: #283a45; --row-hover: #1e2d36; --chip: #2b3f4b;
+    --gold: #e6b94a; --on-gold: #17232b; --amber: #f0cf7a; --stencil: #e6b94a;
+    --action: #45b97b; --on-action: #0b1712; --action-hover: #63cd94;
+    --sel: #eef3f1; --on-sel: #17232b; --focus: #f0cf7a; --hist-knob: #eef3f1; --notice-bg: #2b3f4b;
+    --stock-bg: #2b3f4b; --stock-ink: #eef3f1; --wheel-lit-ink: #111c22;
+    --wheel-yellow: #e0c04a; --wheel-orange: #f0934a; --wheel-violet: #b79bf5; --wheel-green: #7cc254;
+    --wheel-blue: #6db0f2; --wheel-grey: #a9b4ba; --wheel-brown: #cf9c69; --wheel-red: #f58079;
+  }
+  &[data-theme="light"] {
+    --bg: #eef2f1; --bg-2: #ffffff; --card-bg: #eef2f1; --board: #1d2e38; --board-ink: #ffffff; --board-muted: #c3d0d6;
+    --ink: #15242d; --muted: #485963; --label: #485963; --quiet: #586a74; --line: #c6d0d1; --line-strong: #6b7d87; --edge: #6b7d87;
+    --hover: #dfe7e5; --row-hover: #e4ebe9; --chip: #dfe7e5;
+    --gold: #2a5368; --on-gold: #ffffff; --amber: #1d5673; --stencil: #15242d;
+    --action: #0f6b39; --on-action: #ffffff; --action-hover: #0a5229;
+    --sel: #1d2e38; --on-sel: #ffffff; --focus: #0f6b39; --hist-knob: #ffffff; --notice-bg: #dfe7e5;
+    --stock-bg: #dfe7e5; --stock-ink: #15242d; --wheel-lit-ink: #ffffff;
+    --wheel-yellow: #6b5900; --wheel-orange: #97450f; --wheel-violet: #5b37a6; --wheel-green: #33641a;
+    --wheel-blue: #1d5a96; --wheel-grey: #4f595e; --wheel-brown: #6f451c; --wheel-red: #a12428;
+  }
+
+  .app { max-width: 1200px; }
+  h1, h2, .brand { font-weight: 800; }
+  .brand { font-size: 30px; line-height: 1; color: var(--stencil); }
+  .library-head h1 { font-size: 52px; }
+  .library-head.compact h1 { font-size: 30px; }
+  .top { padding-bottom: 12px; margin-bottom: 18px; }
+  .panel-head { margin-bottom: 16px; }
+  .library-applied { margin: 0 0 16px; }
+
+  nav { gap: 4px; }
+  nav button, nav button.on { min-height: 44px; padding: 0 14px; background: none; border: 0; border-bottom: 4px solid transparent; border-radius: 0; color: var(--ink); font-weight: 500; }
+  nav button:hover { border-bottom-color: var(--edge); }
+  nav button.on { border-bottom-color: var(--stencil); font-weight: 500; }
+
+  /* The board: a painted column the distillery is stencilled on. It stays while its bottles pass. */
+  .distillery-groups { gap: 10px; }
+  .distillery-group, .distillery-group:nth-child(even) {
+    display: grid; grid-template-columns: 208px minmax(0, 1fr); padding: 0; border: 0; border-radius: var(--radius);
+    background: linear-gradient(90deg, var(--board) 208px, transparent 208px);
+  }
+  .distillery-head { flex-direction: column; align-items: flex-start; align-self: start; justify-content: flex-start; gap: 6px; margin: 0; padding: 16px 16px 20px; background: none; min-width: 0; }
+  .distillery-head h2 { font-size: 31px; line-height: 0.95; color: var(--board-ink); text-wrap: balance; overflow-wrap: anywhere; }
+  .distillery-head span { white-space: normal; text-wrap: balance; font-size: 14px; color: var(--board-muted); }
+  .list { border-top: 1px solid var(--line); padding-left: 20px; }
+  .library-grid { padding: 0 0 0 12px; gap: 10px; }
+
+  /* The ledger: every fact in its own column, and the same columns open or closed. */
+  .row-main, .row-main.open {
+    display: grid; grid-template-columns: minmax(0, 1fr) 180px 196px 40px; gap: 4px 16px; align-items: baseline;
+    padding: 14px 0 6px; font-variant-numeric: tabular-nums;
+  }
+  .row:not(.open):has(.row-flavors:not(:empty)) .row-main { padding-bottom: 6px; }
+  .row-main.open { padding-right: 96px; }
+  .row-flavors:not(:empty) { padding: 0 0 14px; }
+  .who strong em { font-size: 18px; font-weight: 600; line-height: 1.25; }
+  .list-facts { display: grid; grid-template-columns: 72px 1fr; gap: 12px; }
+  .fact-sep { display: none; }
+  .theme[class*="smws-theme-"] { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; }
+  .theme[class*="smws-theme-"]::before { content: ""; flex: none; width: 11px; height: 11px; background: var(--family-color); box-shadow: 0 0 0 1px var(--edge); }
+  .stock { border-radius: var(--radius); font-weight: 600; }
+  .row-wheel { padding: 8px 4px 8px 20px; }
+  .row-wheel .wheel-picture { width: 72px; height: 72px; }
+  .your-dram { color: var(--amber); }
+
+  /* Characteristics are written out, not boxed: the Subgroup in its Family's color, then its Descriptors. */
+  .flavor-lane { display: block; }
+  .row-flavors .flavor-lane-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .flavor-lane-label { display: block; margin-bottom: 6px; }
+  .flavor-lane-content { gap: 2px 18px; }
+  .flavor-cluster { display: inline; padding: 0; border: 0; background: none; font-size: 15px; line-height: 1.5; }
+  .flavor-cluster-label { margin-right: 6px; font-size: 15px; color: var(--family-color); }
+  .tag, .tag.wheel-term { display: inline; padding: 0; border: 0; background: none; font-size: 15px; letter-spacing: 0; white-space: normal; color: var(--ink); }
+  .flavor-cluster .tag:not(:last-child)::after { content: ", "; }
+
+  /* Detail: facts, flavor and notes read down the left; the Wheel holds the right. */
+  .row.open { margin-left: -20px; padding-left: 20px; background: var(--bg-2); --card-bg: var(--bg-2); }
+  .detail { padding: 10px 20px 24px 0; }
+  .library-grid > .detail { padding: 20px; border-color: var(--edge); border-radius: var(--radius); --card-bg: var(--bg-2); }
+  .bottle-fields { display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto auto auto auto 1fr; column-gap: 32px; }
+  .bottle-fields > * { grid-column: 1; }
+  .detail-flavors { display: contents; }
+  .detail-line { grid-row: 1; gap: 10px 32px; margin: 0 0 18px; }
+  .detail-label { display: block; margin: 0; }
+  .detail-terms { grid-column: 1; grid-row: 2; }
+  .detail-wheel { grid-column: 2; grid-row: 1 / span 5; width: auto; align-self: start; }
+  .notes-stage { grid-row: 3; gap: 28px; }
+  .society { grid-row: 4; }
+  .bottles-section { grid-row: 5; }
+  .detail .flavors { margin: 0; }
+  .note-card { padding: 0; border: 0; background: none; }
+  .note-card h3, .section-label { margin: 0 0 6px; }
+  .note-card p { max-width: 66ch; font-size: 16px; line-height: 1.55; }
+  .bottle-splits { margin: 0; gap: 0; border-top: 1px solid var(--line); }
+  .bottle-splits li { padding: 8px 0; background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
+
+  .library-card { padding: 12px 14px; background: var(--bg-2); border-color: var(--edge); border-radius: var(--radius); }
+  .library-card:hover { border-color: var(--ink); background: var(--hover); --card-bg: var(--hover); }
+  .library-card.open { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  .card-expression { color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.25; }
+  .card-body { flex: 1; align-items: flex-end; }
+
+  /* Filters: a tally sheet. A square to mark, the name, and its count in one column of figures. */
+  .drawer { background: var(--bg-2); border-left: 0; }
+  .drawer-head h2 { font-size: 32px; line-height: 1; }
+  .drawer-footer { background: var(--bg-2); }
+  .drawer .applied-chip, .hist { background: var(--bg); }
+  .drawer .chipset-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+  .drawer .chipset-row .chip, .hist-nas {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 38px; padding: 4px 6px;
+    border: 0; background: none; font-size: 15px; line-height: 1.15; text-align: left; --mark: transparent;
+  }
+  .drawer .hist-nas { grid-template-columns: 16px auto; }
+  .drawer .chip::before { content: ""; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 2px; background: var(--mark); }
+  .drawer .chip[class*="wheel-"], .drawer .chip[class*="smws-theme-"] { --mark: var(--family-color); }
+  .drawer .applied-chip::before { content: none; }
+  .drawer .chipset-row .chip:hover, .hist-nas:hover { background: var(--hover); }
+  .drawer .chipset-row .chip.on, .drawer .hist-nas.on { background: var(--sel); }
+  .drawer .chipset-row .chip.on::before, .drawer .hist-nas.on::before {
+    border-color: var(--on-sel);
+    background: var(--on-sel) linear-gradient(var(--sel), var(--sel)) center / 8px 8px no-repeat;
+  }
+  .drawer .option-count { margin: 0; }
+  .filters { gap: 18px; }
+
+  @media (min-width: 641px) and (max-width: 960px) {
+    .distillery-group, .distillery-group:nth-child(even) { grid-template-columns: 156px minmax(0, 1fr); background: linear-gradient(90deg, var(--board) 156px, transparent 156px); }
+    .distillery-head { padding: 14px 10px; }
+    .distillery-head h2 { font-size: 23px; }
+    .library-head.compact .count { font-size: 14px; }
+    .list { padding-left: 16px; }
+    .row.open { margin-left: -16px; padding-left: 16px; }
+    .row-main, .row-main.open { grid-template-columns: 180px minmax(0, 1fr) 40px; }
+    /* The Wheel sits beside the name and facts, so Characteristics get the full width beneath. */
+    .row.with-wheel:not(.open) .row-wheel { grid-row: 1; align-self: center; padding: 10px 4px 4px 12px; }
+    .row.with-wheel:not(.open) .row-wheel .wheel-picture { width: 60px; height: 60px; }
+    .row.with-wheel:not(.open) > .row-flavors { grid-column: 1 / -1; }
+    .row-main.open { padding-right: 76px; }
+    .row-main > .who { grid-column: 1 / 3; grid-row: 1; }
+    .row-main > :nth-child(4) { grid-column: 3; grid-row: 1; }
+    .list-facts { grid-row: 2; grid-column: 1; }
+    .theme { grid-row: 2; grid-column: 2 / 4; }
+    .bottle-fields { grid-template-columns: minmax(0, 1fr) 220px; column-gap: 20px; }
+    .notes-stage { grid-template-columns: 1fr; gap: 18px; }
+    .library-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .library-head h1 { font-size: 34px; }
+    .library-head.compact h1 { font-size: 24px; }
+    @media (max-width: 350px) { .library-head h1 { font-size: 26px; } .library-head.compact h1 { font-size: 19px; } }
+    .top { margin-bottom: 10px; padding-bottom: 0; }
+    nav { justify-content: space-between; }
+    nav button, nav button.on { padding: 0 6px; }
+    .distillery-group, .distillery-group:nth-child(even) { display: block; background: none; }
+    .distillery-head { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 7px 12px; background: var(--board); border-radius: var(--radius); }
+    .distillery-head h2 { font-size: 24px; line-height: 1; }
+    .distillery-head span { flex: none; font-size: 13px; }
+    .list { border-top: 0; padding: 0; }
+    .phone-line { min-height: 58px; padding: 6px 2px; }
+    .phone-name { font-size: 16px; font-weight: 600; line-height: 1.2; }
+    .phone-facts { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .phone-wheel .wheel-picture { width: 34px; height: 34px; }
+    .phone-row:has(.detail) { background: var(--bg-2); margin: 0 -16px; padding: 0 16px; --card-bg: var(--bg-2); }
+    .library-grid { padding: 8px 0 0; }
+    .phone-tile { justify-content: flex-start; border-radius: var(--radius); }
+    .phone-tile:hover, .phone-tile.open { border-color: var(--ink); }
+    .bottle-fields { display: flex; flex-direction: column; }
+    .detail { padding: 6px 0 24px; }
+    .detail-wheel { order: 0; width: min(100%, 280px); align-self: center; margin: 20px 0 0; }
+    .notes-stage { gap: 20px; }
+    .drawer .chipset-row { gap: 2px 8px; }
+    .drawer .chipset-row .chip { font-size: 14px; gap: 7px; padding: 4px; }
+  }
+}

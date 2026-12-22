@@ -77,7 +77,7 @@ export function WheelPicture({ wheel, bottle, size }: { wheel: WheelFamily[]; bo
         const a1 = a0 + share;
         const ratio = family.lit ? Math.pow(family.strength, FILL_EXPONENT) : 0;
         return (
-          <g key={family.name} className={wheelColorClass(family.color)}>
+          <g key={family.name} className={`${wheelColorClass(family.color)} ${family.lit ? "lit" : "unlit"}`}>
             <path d={sector(R_HUB, R_FIELD, a0, a1)} style={{ fill: FAMILY_FILL, opacity: 0.2 }} />
             {family.lit ? (
               <path
@@ -85,7 +85,7 @@ export function WheelPicture({ wheel, bottle, size }: { wheel: WheelFamily[]; bo
                 style={{ fill: FAMILY_FILL, opacity: 0.6 + 0.4 * ratio }}
               />
             ) : null}
-            <path d={sector(R_FIELD, R_BAND, a0, a1)} style={{ fill: FAMILY_FILL, opacity: family.lit ? 1 : 0.55 }} />
+            <path className="wheel-band" d={sector(R_FIELD, R_BAND, a0, a1)} style={{ fill: FAMILY_FILL, opacity: family.lit ? 1 : 0.55 }} />
             {size === "large" ? <FamilyLabel id={`${labelId}-${i}`} name={family.name} a0={a0} a1={a1} /> : null}
           </g>
         );

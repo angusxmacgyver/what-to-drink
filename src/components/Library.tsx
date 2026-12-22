@@ -119,7 +119,7 @@ export function LibraryCard({
         <span className="card-text">
           {origin ? <span className="card-origin">{origin}</span> : null}
           <span className="card-facts">
-            <span className="card-fact">Age: {row.ageLabel} |</span>
+            <span className="card-fact">Age: {row.ageLabel}<span className="fact-sep"> |</span></span>
             <span className="card-fact">ABV: {row.abvLabel}</span>
           </span>
         </span>
@@ -396,7 +396,7 @@ function DistillerySection({
                   ) : null}
                   <strong><em>{row.bottling}</em></strong>
                 </span>
-                <span className="list-facts">Age: {row.ageLabel} | ABV: {row.abvLabel}</span>
+                <span className="list-facts"><span className="fact">Age: {row.ageLabel}</span><span className="fact-sep"> | </span><span className="fact">ABV: {row.abvLabel}</span></span>
                 <span className={`theme ${smwsThemeClass(row.theme)}`}>{row.theme}</span>
                 {row.stock > 1 ? <span className="stock">×{row.stock}</span> : <span />}
               </button>

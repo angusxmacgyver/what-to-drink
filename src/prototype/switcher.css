@@ -1,0 +1,8 @@
+/* PROTOTYPE chrome, deliberately unlike any direction. */
+.proto-switch { position: fixed; left: 0; top: 50%; z-index: 100; transform: translateY(-50%); display: flex; flex-direction: column; width: 64px; background: #6d28d9; color: #fff; font: 600 13px/1.2 system-ui, sans-serif; text-align: center; box-shadow: 0 2px 12px #0008; }
+.proto-switch button { min-height: 36px; padding: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
+.proto-switch button:hover { background: #5b21b6; }
+.proto-switch button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.proto-switch span { padding: 4px; font-size: 18px; }
+.proto-switch small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; }
+.proto-switch.folded { width: 18px; }
