@@ -8,6 +8,9 @@ import type { Theme } from "../lib/store";
  */
 const DIRECTIONS = [
   { key: "0", name: "Today, unfixed" },
+  { key: "1", name: "Islay labels" },
+  { key: "2", name: "Quiet" },
+  { key: "3", name: "Bold" },
   { key: "4", name: "Cask heads" },
 ];
 
@@ -15,7 +18,7 @@ const params = () => new URLSearchParams(window.location.search);
 
 function readKey(): string {
   const key = params().get("variant");
-  return DIRECTIONS.some((d) => d.key === key) ? key! : "4";
+  return DIRECTIONS.some((d) => d.key === key) ? key! : "1";
 }
 
 /** Read before the first paint, so a link opens in its theme. */

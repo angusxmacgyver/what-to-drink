@@ -1,0 +1,150 @@
+/* PROTOTYPE, throwaway (issue #113). Direction 2: Quiet.
+   One legible family, near-neutral surfaces, space in place of boxes. Color comes from the
+   Families, the Profiles and the green button; in dark, gold only marks the brand and the page you are on. */
+:root[data-direction="2"] {
+  --display: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --radius: 6px;
+
+  &[data-theme="dark"] {
+    --bg: #1f2120; --bg-2: #282b29; --card-bg: #1f2120; --ink: #e6e9e6; --muted: #adb3af; --label: #adb3af; --quiet: #a0a6a2;
+    --line: #373b39; --line-strong: #848b87; --edge: #848b87; --hover: #2f3331; --row-hover: #252826; --chip: #2f3331;
+    --gold: #d6be86; --on-gold: #1f2120; --amber: #d6be86; --mark: #d6be86;
+    --action: #4fa777; --on-action: #0c1510; --action-hover: #66ba8c;
+    --sel: #e6e9e6; --on-sel: #1f2120; --focus: #d6be86; --hist-knob: #e6e9e6; --notice-bg: #2f3331; --stock-bg: #343836; --stock-ink: #e6e9e6;
+  }
+  &[data-theme="light"] {
+    --bg: #f7f8f7; --bg-2: #ffffff; --card-bg: #f7f8f7; --ink: #232826; --muted: #59605c; --label: #59605c; --quiet: #626965;
+    --line: #dde1de; --line-strong: #7c847f; --edge: #7c847f; --hover: #eaedeb; --row-hover: #f0f2f0; --chip: #eaedeb;
+    --gold: #2a6b49; --on-gold: #ffffff; --amber: #2a5e44; --mark: #232826;
+    --action: #2a6b49; --on-action: #ffffff; --action-hover: #1f5538;
+    --sel: #232826; --on-sel: #ffffff; --focus: #2a6b49; --hist-knob: #ffffff; --notice-bg: #eaedeb; --stock-bg: #e4e8e5; --stock-ink: #232826;
+  }
+
+  .app { max-width: 1100px; }
+  h1, h2, .brand { font-weight: 500; letter-spacing: -0.01em; }
+  .brand { font-size: 19px; font-weight: 600; color: var(--mark); }
+  .library-head h1 { font-size: 36px; }
+  .library-head.compact h1 { font-size: 21px; }
+  .top { padding-bottom: 6px; margin-bottom: 28px; border-bottom: 0; }
+  nav { gap: 2px; }
+  nav button, nav button.on { min-height: 44px; padding: 0 12px; background: none; border: 0; border-radius: var(--radius); color: var(--muted); }
+  nav button:hover { background: var(--hover); color: var(--ink); }
+  nav button.on { color: var(--mark); font-weight: 600; }
+  :is(.theme-toggle, .lock-toggle):not(:hover) { border-color: var(--edge); }
+
+  .distillery-groups { gap: 40px; }
+  .distillery-group, .distillery-group:nth-child(even) { padding: 0; border: 0; border-radius: 0; background: none; }
+  .distillery-head { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 12px; margin: 0; padding: 10px 0; }
+  .distillery-head h2 { font-size: 22px; font-weight: 600; }
+  .distillery-head span { font-size: 14px; }
+  .row { border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+
+  /* Row in two halves: what it is on the left, how it tastes on the right. */
+  .row.with-wheel:not(.open) { grid-template-columns: 330px minmax(0, 1fr) auto; column-gap: 28px; align-items: start; }
+  .row.with-wheel:not(.open) > .row-main { grid-column: 1; grid-row: 1; }
+  .row.with-wheel:not(.open) > .row-flavors { grid-column: 2; grid-row: 1; align-self: stretch; padding: 16px 0; }
+  .row.with-wheel:not(.open) > .row-wheel { grid-column: 3; grid-row: 1; padding: 12px 4px 12px 0; }
+  .row-wheel .wheel-picture { width: 60px; height: 60px; }
+  .row-main, .row-main.open { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: baseline; padding: 14px 0; }
+  .row:not(.open):has(.row-flavors:not(:empty)) .row-main { padding-bottom: 14px; }
+  .row-main > .who { grid-column: 1; grid-row: 1; }
+  .row-main > :nth-child(4) { grid-column: 2; grid-row: 1; }
+  .row-main > .list-facts { grid-column: 1 / -1; grid-row: 2; color: var(--muted); font-size: 15px; }
+  .row-main > .theme { grid-column: 1 / -1; grid-row: 3; font-size: 15px; }
+  .row-main.open { max-width: 330px; }
+  .who strong em { font-size: 17px; font-weight: 500; line-height: 1.3; }
+  .fact-sep { opacity: 0; }
+  .theme[class*="smws-theme-"] { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink); }
+  .theme[class*="smws-theme-"]::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--family-color); box-shadow: 0 0 0 1px var(--edge); }
+  .stock { padding: 0 6px; border-radius: 4px; font-weight: 500; }
+
+  /* Characteristics: plain text with a dot for the Family. */
+  .flavor-lane { display: block; }
+  .row-flavors .flavor-lane-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .flavor-lane-label { display: block; margin-bottom: 8px; }
+  .flavor-lane-content { gap: 2px 16px; }
+  .flavor-cluster { display: inline; padding: 0; border: 0; background: none; font-size: 15px; line-height: 1.5; }
+  .flavor-cluster::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--family-color); vertical-align: 1px; }
+  .flavor-cluster-label { margin-right: 5px; font-size: 15px; font-weight: 500; color: var(--ink); }
+  .tag, .tag.wheel-term { display: inline; padding: 0; border: 0; background: none; font-size: 15px; letter-spacing: 0; white-space: normal; color: var(--muted); }
+  .flavor-cluster .tag:not(:last-child)::after { content: ", "; }
+
+  /* Detail: the Wheel on the left, everything read in one column beside it. */
+  .detail { padding: 8px 0 36px; }
+  .library-grid > .detail { padding: 24px; border-color: var(--edge); border-radius: var(--radius); --card-bg: var(--bg-2); }
+  .bottle-fields { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 48px; }
+  .bottle-fields > * { grid-column: 2; }
+  .detail-flavors { display: contents; }
+  .detail-line { grid-row: 1; margin: 0 0 20px; gap: 6px 28px; }
+  .detail-terms { grid-column: 2; grid-row: 2; }
+  .detail-wheel { grid-column: 1; grid-row: 1 / span 5; width: auto; align-self: start; }
+  .notes-stage { grid-row: 3; grid-template-columns: 1fr; gap: 22px; }
+  .society { grid-row: 4; }
+  .bottles-section { grid-row: 5; }
+  .detail .flavors { margin: 0; }
+  .detail .flavor-lane-content { display: block; }
+  .detail .flavor-cluster { display: block; position: relative; padding-left: 140px; }
+  .detail .flavor-cluster::before { position: absolute; left: 0; top: 8px; margin: 0; }
+  .detail .flavor-cluster-label { position: absolute; left: 15px; top: 0; line-height: inherit; }
+  .note-card { padding: 0; border: 0; background: none; }
+  .note-card h3, .section-label { margin: 0 0 4px; }
+  .note-card p { max-width: 66ch; font-size: 16px; line-height: 1.6; }
+  .bottle-splits { margin: 0; gap: 4px; }
+  .bottle-splits li { padding: 4px 0; background: none; }
+
+  .library-grid { padding-top: 6px; gap: 14px; }
+  .library-card { padding: 14px 16px; background: none; border-color: var(--edge); border-radius: var(--radius); --card-bg: var(--bg); }
+  .library-card:hover { background: var(--hover); border-color: var(--ink); --card-bg: var(--hover); }
+  .library-card.open { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .card-expression { color: var(--ink); font-size: 16px; font-weight: 500; line-height: 1.3; }
+  .card-facts { color: var(--muted); }
+  .card-body { flex: 1; align-items: flex-end; }
+
+  /* Filters: one option to a line, no boxes but the mark. */
+  .drawer { width: min(420px, 100%); }
+  .drawer-head h2 { font-size: 24px; }
+  .filters { gap: 22px; }
+  .drawer .chipset-row { display: grid; gap: 0; }
+  .drawer .chipset-row .chip { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 36px; padding: 2px 8px 2px 2px; border: 0; background: none; font-size: 16px; text-align: left; --dot: transparent; }
+  .drawer .chipset-row .chip::before { content: ""; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 5px; background: radial-gradient(var(--dot) 0 5px, transparent 5.5px); }
+  .drawer .chipset-row .chip:is([class*="wheel-"], [class*="smws-theme-"]) { --dot: var(--family-color); }
+  .drawer .chipset-row .chip:hover { background: var(--hover); }
+  .drawer .chipset-row .chip.on { background: none; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .drawer .chipset-row .chip.on:hover { background: var(--hover); }
+  .drawer .chipset-row .chip.on::before { border: 5px solid var(--sel); background: var(--on-sel); }
+  .drawer .option-count { margin: 0; color: var(--muted); }
+
+  @media (min-width: 641px) and (max-width: 960px) {
+    .row.with-wheel:not(.open) { grid-template-columns: 236px minmax(0, 1fr) auto; column-gap: 20px; }
+    .row-main.open { max-width: 236px; }
+    .row.with-wheel:not(.open) > .row-wheel { padding-left: 0; }
+    .row-wheel .wheel-picture { width: 52px; height: 52px; }
+    .flavor-cluster, .flavor-cluster-label, .tag, .tag.wheel-term { font-size: 14px; }
+    .bottle-fields { grid-template-columns: 200px minmax(0, 1fr); column-gap: 28px; }
+  }
+  @media (max-width: 640px) {
+    .library-head h1 { font-size: 28px; }
+    .library-head.compact h1 { font-size: 17px; }
+    @media (max-width: 350px) { .library-head h1 { font-size: 21px; } .library-head.compact h1 { font-size: 14px; } }
+    .top { margin-bottom: 8px; padding-bottom: 0; }
+    nav { justify-content: space-between; }
+    nav button, nav button.on { padding: 0 4px; }
+    .distillery-groups { gap: 22px; }
+    .distillery-head { justify-content: space-between; padding: 8px 0; }
+    .distillery-head h2 { font-size: 19px; }
+    .distillery-head span { font-size: 13px; }
+    .phone-line { min-height: 58px; padding: 6px 0; }
+    .phone-name { font-size: 16px; font-weight: 500; line-height: 1.25; }
+    .phone-facts { font-size: 14px; }
+    .phone-wheel .wheel-picture { width: 32px; height: 32px; }
+    .phone-tile { justify-content: flex-start; border-radius: var(--radius); }
+    .phone-tile:hover, .phone-tile.open { border-color: var(--ink); }
+    .phone-tile-name { font-weight: 400; }
+    .bottle-fields { display: flex; flex-direction: column; }
+    .detail { padding: 6px 0 28px; }
+    .detail-wheel { width: min(100%, 250px); align-self: center; margin-top: 20px; }
+    .detail .flavor-cluster { padding-left: 122px; }
+  }
+}

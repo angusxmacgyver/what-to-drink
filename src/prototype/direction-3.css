@@ -1,0 +1,173 @@
+/* PROTOTYPE, throwaway (issue #113). Direction 3: Bold.
+   Solid bottle green, distillery names at poster size, and the age as the biggest figure in the row.
+   Dark is green all the way down; light is white with green blocks. */
+:root[data-direction="3"] {
+  --display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --body: "Sofia Sans", system-ui, sans-serif;
+  --radius: 2px;
+
+  &[data-theme="dark"] {
+    --bg: #0b2a1d; --bg-2: #12382a; --card-bg: #0b2a1d; --block: #061a12; --block-ink: #f5c62e; --block-muted: #b4cbbd;
+    --ink: #f3f7f2; --muted: #b4cbbd; --label: #f5c62e; --quiet: #a5bfb0; --line: #2a5542; --line-strong: #7fa08e; --edge: #7fa08e;
+    --hover: #194636; --row-hover: #103424; --chip: #194636;
+    --gold: #f5c62e; --on-gold: #0b2a1d; --amber: #f7d463; --figure: #f5c62e;
+    --action: #62d48f; --on-action: #062015; --action-hover: #84e2a9;
+    --sel: #f5c62e; --on-sel: #0b2a1d; --focus: #ffffff; --hist-knob: #f3f7f2; --notice-bg: #194636; --stock-bg: #f3f7f2; --stock-ink: #0b2a1d;
+  }
+  &[data-theme="light"] {
+    --bg: #ffffff; --bg-2: #e8f0ea; --card-bg: #ffffff; --block: #0b4a2f; --block-ink: #ffffff; --block-muted: #c7dccf;
+    --ink: #0a1f15; --muted: #44584d; --label: #0b4a2f; --quiet: #50645a; --line: #c3d3c8; --line-strong: #5f7a6c; --edge: #5f7a6c;
+    --hover: #d9e6dd; --row-hover: #eef4f0; --chip: #d9e6dd;
+    --gold: #0b4a2f; --on-gold: #ffffff; --amber: #0b4a2f; --figure: #0b4a2f;
+    --action: #0b7a41; --on-action: #ffffff; --action-hover: #085f32;
+    --sel: #0a1f15; --on-sel: #ffffff; --focus: #0a1f15; --hist-knob: #ffffff; --notice-bg: #d9e6dd; --stock-bg: #0a1f15; --stock-ink: #ffffff;
+  }
+
+  .app { max-width: 1200px; }
+  h1, h2, .brand { font-weight: 900; letter-spacing: -0.005em; text-transform: uppercase; }
+  .brand { font-size: 36px; line-height: 1; color: var(--figure); }
+  .library-head h1 { font-size: 92px; line-height: 0.82; }
+  .library-head.compact h1 { font-size: 40px; }
+  .library-head .count { font-size: 17px; font-weight: 600; }
+  .top { padding-bottom: 12px; margin-bottom: 18px; border-bottom-width: 0; }
+  nav { gap: 0; }
+  nav button, nav button.on { min-height: 44px; padding: 0 16px; background: none; border: 0; border-radius: var(--radius); font-size: 17px; font-weight: 700; color: var(--ink); }
+  nav button:hover { background: var(--hover); }
+  nav button.on { background: var(--sel); color: var(--on-sel); }
+  .filters-pill, .filters-pill.active, .view-toggle button { font-weight: 700; }
+  .filters-pill, .filters-pill.active, .view-toggle { border-width: 2px; }
+
+  /* The distillery is a poster: one solid block, edge to edge. */
+  .distillery-groups { gap: 28px; }
+  .distillery-group, .distillery-group:nth-child(even) { padding: 0; border: 0; border-radius: 0; background: none; }
+  .distillery-head { flex-direction: row; align-items: flex-end; margin: 0; padding: 12px 18px 10px; background: var(--block); }
+  .distillery-head h2 { font-size: 66px; line-height: 0.8; color: var(--block-ink); }
+  .distillery-head span { font-size: 16px; font-weight: 600; color: var(--block-muted); }
+  .list { border: 0; }
+  .row { position: relative; border-bottom: 2px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+
+  /* Age at full size on the left with the ABV under it; the rest hangs off that edge. */
+  .row-main, .row-main.open { display: grid; grid-template-columns: minmax(0, 1fr) 210px 44px; gap: 4px 16px; align-items: baseline; min-height: 0; padding: 16px 0 6px 158px; }
+  .row:not(.open) { min-height: 116px; }
+  .row.with-wheel:not(.open) { align-items: start; align-content: center; }
+  .row:not(.open):has(.row-flavors:not(:empty)) .row-main { padding-bottom: 6px; }
+  .row-flavors:not(:empty) { padding: 0 0 16px 158px; }
+  .list-facts { position: absolute; left: 18px; top: 12px; width: 134px; display: grid; gap: 2px; }
+  .list-facts .fact:first-child { font: 900 62px/0.86 var(--display); color: var(--figure); font-variant-numeric: tabular-nums; }
+  .list-facts .fact:last-child { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .list-facts .fact-k { font: 600 15px/1 var(--body); color: var(--muted); letter-spacing: 0; }
+  .list-facts .fact:first-child .fact-k { display: block; margin-bottom: 3px; }
+  .row-main.open { padding-right: 118px; }
+  .fact-sep { display: none; }
+  .who strong em { font-size: 20px; font-weight: 800; line-height: 1.2; }
+  .theme[class*="smws-theme-"] { display: flex; align-items: baseline; gap: 9px; padding: 0; border: 0; background: none; font-weight: 600; }
+  .theme[class*="smws-theme-"]::before { content: ""; flex: none; align-self: center; width: 20px; height: 14px; background: var(--family-color); box-shadow: 0 0 0 1px var(--edge); }
+  .stock { border-radius: var(--radius); font-weight: 800; font-size: 15px; }
+  .row-wheel { padding: 10px 14px 10px 20px; }
+  .row-wheel .wheel-picture { width: 84px; height: 84px; }
+
+  /* Characteristics: the Subgroup on a solid block of its Family's color. */
+  .flavor-lane { display: block; }
+  .row-flavors .flavor-lane-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .flavor-lane-label { display: block; margin-bottom: 8px; }
+  .flavor-lane-content { gap: 4px 14px; }
+  .flavor-cluster { display: inline; padding: 0; border: 0; background: none; font-size: 15px; line-height: 1.6; }
+  .flavor-cluster-label { margin-right: 6px; padding: 1px 6px; font-weight: 700; background: var(--family-color); color: var(--wheel-lit-ink); }
+  .tag, .tag.wheel-term { display: inline; padding: 0; border: 0; background: none; font-size: 15px; letter-spacing: 0; white-space: normal; color: var(--ink); }
+  .flavor-cluster .tag:not(:last-child)::after { content: ", "; }
+
+  .detail-label, .section-label, .note-card h3, .flavor-lane-label, .chipset-label, .hist-head { font-size: 16px; font-weight: 800; }
+  .row.open { background: var(--bg-2); --card-bg: var(--bg-2); }
+  .detail { padding: 8px 24px 32px 158px; }
+  .library-grid > .detail { padding: 24px; border: 2px solid var(--figure); border-radius: var(--radius); --card-bg: var(--bg-2); }
+  .bottle-fields { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto auto 1fr; column-gap: 36px; }
+  .bottle-fields > * { grid-column: 1; }
+  .detail-flavors { display: contents; }
+  .detail-line { grid-row: 1; margin: 0 0 20px; gap: 10px 32px; font-size: 18px; font-weight: 600; }
+  .detail-label { display: block; margin: 0; }
+  .detail-terms { grid-column: 1; grid-row: 2; }
+  .detail-wheel { grid-column: 2; grid-row: 1 / span 5; width: auto; align-self: start; }
+  .notes-stage { grid-row: 3; grid-template-columns: 1fr; gap: 22px; }
+  .society { grid-row: 4; }
+  .bottles-section { grid-row: 5; }
+  .detail .flavors { margin: 0; }
+  .note-card { padding: 0; border: 0; background: none; }
+  .note-card h3, .section-label { margin: 0 0 4px; }
+  .note-card p { max-width: 62ch; font-size: 18px; line-height: 1.5; }
+  .bottle-splits { margin: 0; gap: 4px; }
+  .bottle-splits li { background: var(--chip); border-radius: var(--radius); font-weight: 600; }
+
+  .library-grid { padding-top: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .library-card { padding: 14px; border: 2px solid var(--edge); border-radius: var(--radius); }
+  .library-card:hover { border-color: var(--ink); background: var(--hover); --card-bg: var(--hover); }
+  .library-card.open { border-color: var(--figure); box-shadow: inset 0 0 0 3px var(--figure); }
+  .card-expression { color: var(--ink); font-size: 18px; font-weight: 800; line-height: 1.2; }
+  .card-body { flex: 1; align-items: flex-end; }
+  .card-facts { font-size: 15px; font-weight: 600; }
+
+  /* Filters: solid blocks that flip when chosen. */
+  .drawer { border-left: 0; }
+  .drawer-head { margin: -20px -20px 0; padding: 14px 20px; background: var(--block); }
+  .drawer-head h2 { font-size: 50px; line-height: 0.85; color: var(--block-ink); }
+  .drawer-close { color: var(--block-ink); border-color: var(--block-muted); }
+  .drawer .pick-foot .roll { font-size: 19px; font-weight: 800; }
+  .roll { font-weight: 800; }
+  .filters { gap: 20px; }
+  .drawer .chipset-row { gap: 5px; }
+  .drawer .chipset-row .chip { display: inline-flex; align-items: center; padding: 5px 9px; font-size: 15px; font-weight: 600; background: var(--bg-2); }
+  .drawer .chipset-row .chip:hover { background: var(--hover); }
+  .drawer .chipset-row .chip:is([class*="wheel-"], [class*="smws-theme-"]) { padding-left: 24px; background: linear-gradient(90deg, var(--family-color) 16px, transparent 16px) var(--bg-2); }
+  .drawer .chipset-row .chip.on, .hist-nas.on { background: var(--sel); border-color: var(--sel); color: var(--on-sel); }
+  .drawer .chipset-row .chip.on:is([class*="wheel-"], [class*="smws-theme-"]) { background: linear-gradient(90deg, var(--family-color) 16px, transparent 16px) var(--sel); }
+
+  @media (min-width: 641px) and (max-width: 960px) {
+    .library-head h1 { font-size: 72px; }
+    .distillery-head { padding: 10px 14px 8px; }
+    .distillery-head h2 { font-size: 50px; }
+    .row-main, .row-main.open { grid-template-columns: minmax(0, 1fr) 44px; padding-left: 124px; }
+    .row-main > .who { grid-column: 1; grid-row: 1; }
+    .row-main > .theme { grid-column: 1 / -1; grid-row: 2; }
+    .row-main > :nth-child(4) { grid-column: 2; grid-row: 1; }
+    .list-facts { left: 14px; width: 108px; }
+    .list-facts .fact:first-child { font-size: 50px; }
+    .row.with-wheel:not(.open) .row-wheel { grid-row: 1; align-self: center; padding: 10px 10px 4px 12px; }
+    .row.with-wheel:not(.open) .row-wheel .wheel-picture { width: 64px; height: 64px; }
+    .row.with-wheel:not(.open) > .row-flavors { grid-column: 1 / -1; }
+    .row-flavors:not(:empty) { padding-left: 124px; }
+    .detail { padding: 12px 16px 28px; }
+    .row-main.open { padding-right: 0; }
+    .row.open .detail { padding-top: 48px; }
+    .bottle-fields { grid-template-columns: minmax(0, 1fr) 270px; column-gap: 24px; }
+  }
+  @media (max-width: 640px) {
+    .brand { font-size: 32px; }
+    .library-head h1 { font-size: 38px; }
+    .library-head.compact h1 { font-size: 28px; }
+    @media (max-width: 350px) { .library-head h1 { font-size: 28px; } .library-head.compact h1 { font-size: 21px; } }
+    .library-head .count { font-size: 13px; }
+    .top { margin-bottom: 12px; padding-bottom: 0; }
+    nav { gap: 4px; }
+    nav button, nav button.on { flex: 1; padding: 0 2px; font-size: 16px; }
+    .distillery-groups { gap: 14px; }
+    .distillery-head { margin: 0 -16px; padding: 9px 16px 7px; }
+    .distillery-head h2 { font-size: 36px; }
+    .distillery-head span { font-size: 13px; }
+    .phone-line { min-height: 60px; padding: 6px 0; }
+    .phone-name { font-size: 17px; font-weight: 800; line-height: 1.15; }
+    .phone-facts { font-size: 15px; font-weight: 600; }
+    .phone-wheel .wheel-picture { width: 42px; height: 42px; }
+    .row:not(.open) { min-height: 0; }
+    .phone-row:has(.detail) { background: var(--bg-2); margin: 0 -16px; padding: 0 16px; --card-bg: var(--bg-2); }
+    .library-grid.phone-mosaic { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .phone-tile { justify-content: flex-start; border-radius: var(--radius); border-width: 2px; }
+    .phone-tile:hover, .phone-tile.open { border-color: var(--figure); }
+    .phone-tile-name { font-weight: 700; }
+    .bottle-fields { display: flex; flex-direction: column; }
+    .detail { padding: 6px 0 24px; }
+    .detail-wheel { width: min(100%, 320px); align-self: center; margin-top: 20px; }
+    .note-card p { font-size: 17px; }
+    .drawer-head { margin: -14px -16px 0; padding: 10px 16px; }
+    .drawer-head h2 { font-size: 40px; }
+  }
+}

@@ -57,14 +57,14 @@
 
   /* The ledger: every fact in its own column, and the same columns open or closed. */
   .row-main, .row-main.open {
-    display: grid; grid-template-columns: minmax(0, 1fr) 180px 196px 40px; gap: 4px 16px; align-items: baseline;
+    display: grid; grid-template-columns: minmax(0, 1fr) 188px 196px 40px; gap: 4px 16px; align-items: baseline;
     padding: 14px 0 6px; font-variant-numeric: tabular-nums;
   }
   .row:not(.open):has(.row-flavors:not(:empty)) .row-main { padding-bottom: 6px; }
   .row-main.open { padding-right: 96px; }
   .row-flavors:not(:empty) { padding: 0 0 14px; }
   .who strong em { font-size: 18px; font-weight: 600; line-height: 1.25; }
-  .list-facts { display: grid; grid-template-columns: 72px 1fr; gap: 12px; }
+  .list-facts { display: grid; grid-template-columns: 82px 1fr; gap: 12px; }
   .fact-sep { display: none; }
   .theme[class*="smws-theme-"] { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; }
   .theme[class*="smws-theme-"]::before { content: ""; flex: none; width: 11px; height: 11px; background: var(--family-color); box-shadow: 0 0 0 1px var(--edge); }
@@ -140,7 +140,7 @@
     .library-head.compact .count { font-size: 14px; }
     .list { padding-left: 16px; }
     .row.open { margin-left: -16px; padding-left: 16px; }
-    .row-main, .row-main.open { grid-template-columns: 180px minmax(0, 1fr) 40px; }
+    .row-main, .row-main.open { grid-template-columns: 188px minmax(0, 1fr) 40px; }
     /* The Wheel sits beside the name and facts, so Characteristics get the full width beneath. */
     .row.with-wheel:not(.open) .row-wheel { grid-row: 1; align-self: center; padding: 10px 4px 4px 12px; }
     .row.with-wheel:not(.open) .row-wheel .wheel-picture { width: 60px; height: 60px; }
@@ -164,7 +164,7 @@
     .distillery-group, .distillery-group:nth-child(even) { display: block; background: none; }
     .distillery-head { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 7px 12px; background: var(--board); border-radius: var(--radius); }
     .distillery-head h2 { font-size: 24px; line-height: 1; }
-    .distillery-head span { flex: none; font-size: 13px; }
+    .distillery-head span { font-size: 13px; }
     .list { border-top: 0; padding: 0; }
     .phone-line { min-height: 58px; padding: 6px 2px; }
     .phone-name { font-size: 16px; font-weight: 600; line-height: 1.2; }

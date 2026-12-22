@@ -396,7 +396,7 @@ function DistillerySection({
                   ) : null}
                   <strong><em>{row.bottling}</em></strong>
                 </span>
-                <span className="list-facts"><span className="fact">Age: {row.ageLabel}</span><span className="fact-sep"> | </span><span className="fact">ABV: {row.abvLabel}</span></span>
+                <span className="list-facts"><span className="fact"><span className="fact-k">Age: </span>{row.ageLabel}</span><span className="fact-sep"> | </span><span className="fact"><span className="fact-k">ABV: </span>{row.abvLabel}</span></span>
                 <span className={`theme ${smwsThemeClass(row.theme)}`}>{row.theme}</span>
                 {row.stock > 1 ? <span className="stock">×{row.stock}</span> : <span />}
               </button>

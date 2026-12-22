@@ -3,8 +3,16 @@
    --label --edge --quiet --action --on-action --action-hover --sel --on-sel --focus --hover --radius --display --body */
 :root:not([data-direction="0"]) {
   scrollbar-gutter: stable;
-  &[data-theme="dark"] { color-scheme: dark; }
-  &[data-theme="light"] { color-scheme: light; }
+  &[data-theme="dark"] {
+    color-scheme: dark; --wheel-lit-ink: #111814;
+    --wheel-yellow: #e0c04a; --wheel-orange: #f0934a; --wheel-violet: #b79bf5; --wheel-green: #7cc254;
+    --wheel-blue: #6db0f2; --wheel-grey: #a9b4ba; --wheel-brown: #cf9c69; --wheel-red: #f58079;
+  }
+  &[data-theme="light"] {
+    color-scheme: light; --wheel-lit-ink: #ffffff;
+    --wheel-yellow: #6b5900; --wheel-orange: #97450f; --wheel-violet: #5b37a6; --wheel-green: #33641a;
+    --wheel-blue: #1d5a96; --wheel-grey: #4f595e; --wheel-brown: #6f451c; --wheel-red: #a12428;
+  }
 
   body { font-family: var(--body); }
   h1, h2, .brand { font-family: var(--display); letter-spacing: 0; }
@@ -53,7 +61,7 @@
   .chip:hover { border-color: var(--ink); background: var(--hover); }
   .chip.on, .chip[class*="wheel-"]:not(.wheel-neutral).on, .chip[class*="smws-theme-"].on { background: var(--sel); border-color: var(--sel); color: var(--on-sel); box-shadow: none; }
   .chip.quiet:not(.on) { opacity: 1; color: var(--quiet); }
-  .chip .option-count { min-width: 3ch; text-align: right; }
+  .chip .option-count { min-width: 2em; text-align: right; }
   .chipset-head { min-height: 24px; align-items: center; }
   .chipset-clear { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
   .family-dot { box-shadow: 0 0 0 1px var(--edge); }
@@ -123,6 +131,9 @@
     .library-head.compact .view-toggle { grid-row: 1; grid-column: 3; }
     .library-head.compact .count { display: none; }
     .drawer { padding: 14px 16px; gap: 12px; }
+    /* NAS keeps its own line, so a changing count can't push the From and To fields down. */
+    .hist-nas { flex: 1 0 100%; }
+    .distillery-head span { flex: 0 1 auto; white-space: normal; text-align: right; text-wrap: balance; }
     .applied-bar { left: 12px; right: 12px; }
     .applied-bar .roll { min-width: 124px; }
     .back-to-top { right: 12px; bottom: 84px; }
