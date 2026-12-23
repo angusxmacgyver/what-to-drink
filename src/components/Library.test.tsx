@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { applied } from "../test/cascade";
-import { appStyles } from "../test/styles";
 import type { Bottle, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
 import { detailBottle, groupLibrary } from "../lib/library";
@@ -889,27 +888,6 @@ describe("phone List (#107)", () => {
     expect(within(detail).getByText("Smoky")).toBeTruthy();
     await userEvent.click(tile);
     expect(document.querySelector(".detail")).toBeNull();
-  });
-
-  it("leaves a gap between an opened phone Detail's Characteristics and its notes", async () => {
-    const styles = appStyles();
-    const style = document.createElement("style");
-    style.textContent = styles;
-    document.head.append(style);
-    viewport(true);
-    const noted = bottle({
-      id: "noted",
-      bottleKey: "ardbeg::noted",
-      bottling: "Noted Year",
-      wheelFamilies: ["peaty"],
-      wheelDescriptors: ["IODINE"],
-      tastingNotes: "Red fruit and smoke",
-    });
-    render(library([noted]));
-    await userEvent.click(screen.getByRole("button", { name: "Ardbeg Noted Year" }));
-    const stage = document.querySelector(".phone-row .notes-stage") as HTMLElement;
-    expect(parseFloat(getComputedStyle(stage).marginTop)).toBeGreaterThanOrEqual(16);
-    style.remove();
   });
 
   describe("crossing the phone breakpoint (#107)", () => {

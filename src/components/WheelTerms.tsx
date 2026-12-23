@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import type { Bottle, WheelFamily } from "../types";
 import { wheelColorClass } from "../lib/colors";
 import { detailBottle } from "../lib/library";
+import { usePhone } from "../lib/usePhone";
 import { byFamily, subgroupClusters } from "../lib/wheel";
 import { WheelPicture } from "./WheelPicture";
 
@@ -30,18 +32,34 @@ export function WheelClusters({ wheel, bottles, onClick }: Terms & { onClick?: (
   );
 }
 
-/** An opened bottle's flavor: its Characteristics on the left, and the large wheel on the right. */
-export function FlavorSection({ wheel, bottles, onClick }: Terms & { onClick?: () => void }) {
+/**
+ * The top of an opened bottle's Detail: its facts, its Characteristics and the large wheel. The wheel sits beside
+ * the other two, or on a phone between them. The markup follows the order shown, so a screen reader hears it too.
+ */
+export function FlavorSection({ wheel, bottles, facts, onClick }: Terms & { facts: ReactNode; onClick?: () => void }) {
+  const phone = usePhone();
+  const terms = <WheelClusters wheel={wheel} bottles={bottles} onClick={onClick} />;
+  const picture = wheel.length ? (
+    <div className="detail-wheel">
+      <WheelPicture wheel={wheel} bottle={detailBottle(bottles)} size="large" />
+    </div>
+  ) : null;
+  if (phone) {
+    return (
+      <>
+        {facts}
+        {picture}
+        {terms}
+      </>
+    );
+  }
   return (
-    <div className="detail-flavors">
-      <div className="detail-terms">
-        <WheelClusters wheel={wheel} bottles={bottles} onClick={onClick} />
+    <div className="detail-top">
+      <div className="detail-beside">
+        {facts}
+        {terms}
       </div>
-      {wheel.length ? (
-        <div className="detail-wheel">
-          <WheelPicture wheel={wheel} bottle={detailBottle(bottles)} size="large" />
-        </div>
-      ) : null}
+      {picture}
     </div>
   );
 }

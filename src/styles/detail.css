@@ -14,23 +14,83 @@
   .detail.landed { transition: none; }
 }
 
-.detail .flavors { margin-top: 12px; }
-
-/* Opened detail: characteristics fill the left, the large wheel sits on the right. */
-.detail-flavors {
-  display: flex;
-  align-items: center;
-  gap: 24px;
+/* It sits on Raised, wherever it opens. */
+.detail {
+  padding: var(--space-8) var(--space-16) var(--space-16);
+  background: var(--raised);
+  --surface: var(--raised);
 }
 
-.detail-terms {
+.library-grid > .detail {
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+}
+
+.library-grid.phone-mosaic > .detail { padding: var(--space-16); }
+
+/* On a phone, an opened row's Raised runs to the screen's edges and its text stays on the page's margin. */
+@media (max-width: 960px) {
+  .library-panel .phone-row.open {
+    margin-inline: calc(-1 * var(--space-24));
+    padding-inline: var(--space-24);
+  }
+}
+
+.phone-row > .detail { padding-inline: 0; }
+
+/* On a laptop, an opened row's Raised reaches the double rule, and the Detail lines up with the expression's name. */
+@media (min-width: 961px) {
+  .library-panel .row.open:not(.phone-row) {
+    margin-left: calc(-1 * var(--space-16));
+    padding-left: var(--space-16);
+  }
+
+  .library-panel .row:not(.phone-row) > .detail {
+    padding-left: var(--row-wheel-room, 0px);
+    padding-right: var(--space-24);
+    padding-bottom: var(--space-24);
+  }
+}
+
+/* The gap is the only space between blocks, so a missing block leaves none behind. */
+.bottle-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+/* Region, casks and Characteristics beside the Wheel. A phone has none of this: there the Wheel is a block of its own. */
+.detail-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-24);
+}
+
+.detail-top:has(> :empty:only-child),
+.detail-beside:empty { display: none; }
+
+.detail-beside {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
 }
 
 .detail-wheel {
-  width: 300px;
+  align-self: center;
+  width: min(100%, 240px);
+}
+
+.detail-top > .detail-wheel {
   flex: none;
+  align-self: flex-start;
+  width: 280px;
+}
+
+@media (max-width: 960px) {
+  .detail-top > .detail-wheel { width: 230px; }
 }
 
 .detail-wheel .wheel-picture {
@@ -39,41 +99,29 @@
   height: auto;
 }
 
-@media (max-width: 640px) {
-  .detail-flavors {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .detail-wheel {
-    width: min(100%, 300px);
-    align-self: center;
-  }
+/* Every label sits above its words, so Characteristics get the full width beside the Wheel. */
+.detail .flavor-lane {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
 
-.detail {
-  padding: 4px 8px 22px;
-}
-
-.bottles-section {
-  margin-top: 24px;
-}
-
-.section-label {
-  margin: 0 0 10px;
+.section-label,
+.note-card h3 {
+  margin: 0 0 var(--space-4);
   font-size: var(--type-14);
-  color: var(--gold);
+  color: var(--identity);
   font-family: var(--font-sans);
   font-weight: 600;
 }
 
+/* One box per bottle. */
 .bottle-splits {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .bottle-splits li {
@@ -81,87 +129,62 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 8px 12px;
-  background: var(--chip);
-  border-radius: 8px;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-8) var(--space-12);
+  background: var(--hover);
+  border-radius: var(--corner);
 }
 
 .bottle-splits .owner-actions {
   margin-top: 0;
 }
 
-.notes-stage {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin: 0 0 28px;
-}
-
-.notes-stage.solo {
-  grid-template-columns: 1fr;
-}
-
-.note-card {
-  background: var(--card-bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 18px 20px 20px;
-}
-
-.note-card h3 {
-  margin: 0 0 10px;
-  font-size: var(--type-14);
-  color: var(--gold);
-  font-family: var(--font-sans);
-  font-weight: 600;
-}
+/* The usual hover fill is the box's own. */
+.bottle-splits .danger:not(:disabled):hover { background: var(--raised); }
 
 .note-card p {
   margin: 0;
   font-family: var(--font-serif);
   font-size: var(--type-18);
   line-height: 1.5;
-  color: var(--ink);
+  color: var(--text);
   white-space: pre-wrap;
-  max-width: 76ch;
+  /* At most 76 characters a line. A ch is this font's wide zero, so 61 of them hold 76 letters. */
+  max-width: 61ch;
 }
 
 /* Region and the casks on one line under the opened bottle's header. */
 .detail-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 24px;
-  margin: 0 0 22px;
-  color: var(--ink);
+  gap: var(--space-4) var(--space-24);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-16);
 }
 
 .detail-label {
-  margin-right: 6px;
+  margin-right: var(--space-4);
   font-size: var(--type-14);
-  color: var(--gold);
+  color: var(--identity);
   font-weight: 600;
-}
-
-.society {
-  margin-top: 24px;
 }
 
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 14px 24px;
+  gap: var(--space-12) var(--space-24);
   margin: 0;
 }
 
 .field dt {
   font-size: var(--type-14);
-  color: var(--gold);
+  color: var(--identity);
   font-weight: 600;
 }
 
 .field dd {
-  margin: 4px 0 0;
+  margin: var(--space-4) 0 0;
   white-space: pre-wrap;
 }
 
@@ -194,13 +217,3 @@
   color: var(--amber);
   margin: 0 0 10px;
 }
-
-@media (max-width: 760px) {
-  .notes-stage {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* An opened phone Detail: a gap between its Characteristics and the notes beneath them. */
-.phone-row .notes-stage,
-.phone-mosaic > .detail .notes-stage { margin-top: 16px; }

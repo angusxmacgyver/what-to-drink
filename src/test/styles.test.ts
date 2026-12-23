@@ -18,7 +18,7 @@ describe("the stylesheet tests read", () => {
 
   it("keeps the order the app applies, from the page to the owner screens", () => {
     const styles = appStyles();
-    const areas = [":root,", ".row-main {", ".library-card {", ".flavor-cluster {", ".note-card {", ".drawer {", ".row-main.grave {", ".donut {", ".confirm-dialog {"];
+    const areas = [":root,", ".row-main {", ".library-card {", ".flavor-cluster {", ".bottle-fields {", ".drawer {", ".row-main.grave {", ".donut {", ".confirm-dialog {"];
     const places = areas.map((selector) => styles.indexOf(selector));
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
