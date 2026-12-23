@@ -1,0 +1,103 @@
+/* PROTOTYPE, throwaway (issue #118). Spacing, rows, cards and the Detail on option 5, through `?space=A` or `B`.
+   Without it, option 5 keeps the spacing it had. One scale of six steps: 4 8 12 16 24 32. */
+:root[data-direction="5"][data-type][data-space] {
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+
+  /* Rows and cards, both versions. */
+  .distillery-groups { gap: var(--s5); }
+  .distillery-head { padding: var(--s3); gap: var(--s1); }
+  .row-main, .row-main.open { gap: var(--s1) var(--s4); padding: var(--s3) 0 var(--s1); }
+  .row:not(.open):has(.row-flavors:not(:empty)) .row-main { padding-bottom: var(--s2); }
+  .row-flavors:not(:empty) { padding: 0 0 var(--s3); }
+  .row .row-flavors .flavor-lane-content { gap: var(--s1); }
+  .row.with-wheel:not(.open) > .row-wheel { padding: var(--s2) var(--s4) var(--s2) var(--s1); }
+  .library-grid { gap: var(--s2); }
+  .library-card { gap: var(--s1); padding: var(--s3); }
+  /* The Wheel and details center on each other at the foot of the card, in a space three lines tall, so neither a
+     wrapped title nor a wrapped ABV moves the Wheel. */
+  .card-body { flex: none; align-items: center; gap: var(--s3); min-height: 66px; margin-top: auto; }
+
+  /* Detail: Characteristics beside the Wheel, then Tasting notes over Notes at full width. */
+  .detail { padding: var(--s2) var(--s5) var(--s5); }
+  .library-grid > .detail { padding: var(--s4) var(--s5) var(--s5); }
+  .bottle-fields { column-gap: var(--s5); grid-template-rows: auto 1fr; }
+  .bottle-fields > :is(.notes-stage, .society, .bottles-section) { grid-column: 1 / -1; grid-row: auto; }
+  .detail-wheel { grid-row: 1 / span 2; }
+  .detail-terms { grid-row: 2; }
+  .detail-line { margin: 0 0 var(--s4); gap: var(--s1) var(--s5); }
+  .flavor-lane-label, .note-card h3, .section-label { margin-bottom: var(--s1); }
+  .notes-stage { display: flex; flex-direction: column; gap: var(--s4); margin: var(--s4) 0 0; }
+  .note-card p { max-width: 76ch; line-height: 1.5; }
+  .society, .bottles-section { margin-top: var(--s4); }
+  .bottle-splits { gap: var(--s1); }
+  .bottle-splits li { padding: var(--s2) var(--s3); }
+
+  /* An opened name stays where it was, clear of the Wheel's column. */
+  @media (min-width: 961px) { .detail, .row-main.open { padding-left: 92px; } .library-grid > .detail { padding-left: var(--s5); } }
+  @media (min-width: 641px) and (max-width: 960px) {
+    .distillery-groups { gap: var(--s4); }
+    .detail { padding: var(--s2) var(--s4) var(--s4); }
+    .row-main.open { padding-left: 76px; }
+    .row.with-wheel:not(.open) > .row-wheel { padding: var(--s2) var(--s4) var(--s1) 0; }
+  }
+
+  @media (max-width: 640px) {
+    .distillery-groups { gap: var(--s4); }
+    .distillery-head { padding: var(--s2) 0; }
+    .phone-line { min-height: 56px; gap: var(--s3); padding: var(--s1) 0; }
+    /* While its Detail is open, an expression's line stays pinned under the distillery, so it can be collapsed
+       from anywhere in the Detail. */
+    .phone-row:has(.detail) > .phone-line, .phone-mosaic > .detail > .phone-line {
+      position: sticky; top: calc(var(--library-head-h, 0px) + var(--distillery-h, 40px)); z-index: 4;
+      width: calc(100% + 32px); margin: 0 -16px; padding-inline: 16px; border-bottom: 1px solid var(--line); background: var(--bg-2);
+    }
+    .phone-row > .detail { padding-top: var(--s2); }
+    /* The Detail leads with its facts, then the Wheel, then Characteristics and the rest. */
+    .detail { padding: 0 0 var(--s4); }
+    .detail-line { order: -2; margin-bottom: 0; }
+    .detail-wheel { order: -1; width: min(100%, 240px); margin: var(--s3) 0; }
+    /* The Grid is three across, each name under its Wheel. */
+    .library-grid.phone-mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+    .phone-tile .wheel-picture { width: 72px; }
+    .phone-tile-name { font-family: var(--name-font); font-weight: 600; line-height: 1.2; }
+    .phone-mosaic > .detail { padding: 0 var(--s4) var(--s4); }
+    .phone-mosaic > .detail > .phone-line { margin-bottom: var(--s2); }
+  }
+}
+
+/* A: the distillery's banner is filled at every width. Up to an iPad held upright it lies across the top, so rows
+   get the full width; wider screens keep it at the side. */
+:root[data-direction="5"][data-type][data-space="A"] {
+  @media (max-width: 960px) {
+    .distillery-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--s4); padding: var(--s1) var(--s3); border-bottom: 4px double var(--name); background: var(--banner); }
+    .distillery-head h2 { color: var(--banner-ink); }
+    .distillery-head span { color: var(--banner-muted); }
+    .library-panel .distillery-head { top: var(--library-head-h, 0px); }
+    .library-grid { padding-top: var(--s2); }
+  }
+  @media (min-width: 741px) and (max-width: 960px) {
+    .distillery-group, .distillery-group:nth-child(even) { display: block; }
+    .distillery-head span { white-space: nowrap; }
+    .list, .library-grid { padding-left: 0; border-left: 0; }
+
+    .row.open { margin-left: 0; padding-left: 0; }
+    .row.with-wheel:not(.open) { grid-template-columns: 84px minmax(0, 1fr); }
+    .row.with-wheel:not(.open) > .row-wheel { grid-row: 1 / span 2; padding: var(--s2) var(--s3) var(--s2) var(--s1); }
+    .row-wheel .wheel-picture { width: 68px; height: 68px; }
+    .row.with-wheel:not(.open) > .row-flavors { grid-column: 2; }
+    .row-main, .row-main.open { grid-template-columns: minmax(0, 1fr) 176px 168px 32px; gap: var(--s1) var(--s3); }
+    .row-main.open { padding-left: 84px; }
+    .row-main > .who { grid-column: 1; }
+    .row-main > .theme { grid-column: 2; grid-row: 1; }
+    .row-main > .list-facts { grid-column: 3; grid-row: 1; }
+    .list-facts { grid-template-columns: 80px auto; gap: var(--s1); }
+    .row-main > :nth-child(4) { grid-column: 4; }
+  }
+}
+
+/* B: the distillery stays at the side on an iPad, with three cards across from 800px. */
+:root[data-direction="5"][data-type][data-space="B"] {
+  @media (min-width: 741px) and (max-width: 960px) {
+    .library-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  }
+}

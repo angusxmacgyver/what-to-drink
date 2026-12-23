@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Bottle, FilterState, WheelFamily } from "../types";
 import { smwsThemeClass } from "../lib/colors";
@@ -179,8 +179,11 @@ export function ExpressionDetail({
   onFlavorsClick,
   landed = false,
   showProfile = false,
+  head,
   ...actions
 }: Actions & {
+  /** PROTOTYPE (#118): a phone Grid's Detail opens with the expression's line, pinned while it scrolls. */
+  head?: ReactNode;
   bottles: Bottle[];
   wheel: WheelFamily[];
   onFlavorsClick?: () => void;
@@ -191,6 +194,7 @@ export function ExpressionDetail({
   const shown = detailBottle(bottles);
   return (
     <div className={landed ? "detail landed" : "detail"}>
+      {head}
       <BottleFields
         bottle={shown}
         showProfile={showProfile}
@@ -329,7 +333,27 @@ function DistillerySection({
                   onToggle={() => onToggle(row.bottleKey)}
                 />
                 {expanded ? (
-                  <ExpressionDetail bottles={row.bottles} wheel={wheel} landed={landed} showProfile {...actions} />
+                  <ExpressionDetail
+                    bottles={row.bottles}
+                    wheel={wheel}
+                    landed={landed}
+                    showProfile
+                    head={
+                      <button
+                        type="button"
+                        className="phone-line"
+                        aria-expanded
+                        aria-label={`Close ${row.distillery} ${row.bottling}`}
+                        onClick={() => onToggle(row.bottleKey)}
+                      >
+                        <span className="phone-text">
+                          <strong className="phone-name"><em>{row.bottling}</em></strong>
+                          <span className="phone-facts">{phoneFacts(row)}</span>
+                        </span>
+                      </button>
+                    }
+                    {...actions}
+                  />
                 ) : null}
               </Fragment>
             );
@@ -615,6 +639,28 @@ export function Library({
     return () => document.removeEventListener("keydown", onKey);
   }, [openKey, filtersOpen]);
 
+  // PROTOTYPE (#118): an opened phone row pins its line under the distillery's, which can wrap to two lines.
+  useLayoutEffect(() => {
+    if (!phone || !openKey) return;
+    const group = document.getElementById(rowId(openKey))?.closest<HTMLElement>(".distillery-group");
+    const name = group?.querySelector<HTMLElement>(".distillery-head");
+    if (!group || !name || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => group.style.setProperty("--distillery-h", `${name.offsetHeight}px`));
+    observer.observe(name);
+    return () => observer.disconnect();
+  }, [phone, openKey, layout]);
+
+  // Collapsing once the row or tile has scrolled under the distillery's line brings it back to just below that
+  // line, not wherever the shorter page lands.
+  const toggle = (key: string) => {
+    if (openKey !== key) return setOpenKey(key);
+    const row = document.getElementById(rowId(key));
+    const edge = row?.closest(".distillery-group")?.querySelector(".distillery-head")?.getBoundingClientRect().bottom;
+    if (!phone || !row || edge === undefined || edge - row.getBoundingClientRect().top < 1) return setOpenKey(null);
+    flushSync(() => setOpenKey(null));
+    window.scrollBy({ top: row.getBoundingClientRect().top - edge, behavior: "instant" });
+  };
+
   return (
     <section className="panel library-panel" style={{ "--library-head-h": `${headHeight}px` } as CSSProperties}>
       <div ref={headTop} />
@@ -665,7 +711,7 @@ export function Library({
             layout={layout}
             phone={phone}
             openKey={openKey}
-            onToggle={(key) => setOpenKey(openKey === key ? null : key)}
+            onToggle={toggle}
             picked={settled}
             pulseKey={pulseKey}
             landedKey={landedKey}

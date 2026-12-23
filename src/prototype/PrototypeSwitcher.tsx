@@ -38,6 +38,13 @@ const CHARS = [
 /** Core controls on option 5 (issue #117), through `?controls=B`; K turns them on and off. */
 const readControls = () => (params().get("controls") === "B" ? "B" : "");
 
+/** Spacing, rows, cards and Detail on option 5 (issue #118), through `?space=`; S steps through them. */
+const SPACES = [
+  { key: "", name: "Before" },
+  { key: "A", name: "Banner on top" },
+  { key: "B", name: "Banner at side" },
+];
+
 const params = () => new URLSearchParams(window.location.search);
 
 function readKey(): string {
@@ -53,6 +60,11 @@ function readType(): string {
 function readChars(): string {
   const chars = params().get("chars") ?? "A";
   return CHARS.some((c) => c.key === chars) ? chars : "A";
+}
+
+function readSpace(): string {
+  const space = params().get("space") ?? "";
+  return SPACES.some((s) => s.key === space) ? space : "";
 }
 
 /** Read before the first paint, so a link opens in its theme. */
@@ -73,6 +85,7 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
   const [type, setType] = useState(readType);
   const [chars, setChars] = useState(readChars);
   const [controls, setControls] = useState(readControls);
+  const [space, setSpace] = useState(readSpace);
   const [folded, setFolded] = useState(() => window.innerWidth < 900);
   const at = DIRECTIONS.findIndex((d) => d.key === key);
 
@@ -91,6 +104,11 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
     if (controls) document.documentElement.dataset.controls = controls;
     else delete document.documentElement.dataset.controls;
   }, [controls]);
+
+  useLayoutEffect(() => {
+    if (space) document.documentElement.dataset.space = space;
+    else delete document.documentElement.dataset.space;
+  }, [space]);
 
   // Rows change height between directions, so hold the first bottle in view where it was.
   const hold = (change: () => void) => {
@@ -131,6 +149,14 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
     writeParam("controls", next);
     setControls(next);
   };
+  const spaceAt = SPACES.findIndex((s) => s.key === space);
+  const stepSpace = () => {
+    const next = SPACES[(spaceAt + 1) % SPACES.length].key;
+    hold(() => {
+      writeParam("space", next);
+      setSpace(next);
+    });
+  };
   const flip = () => {
     const next = theme === "dark" ? "light" : "dark";
     writeParam("theme", next);
@@ -148,6 +174,7 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
       else if (event.key.toLowerCase() === "f" && key === "5") stepType();
       else if (event.key.toLowerCase() === "c" && key === "5") stepChars();
       else if (event.key.toLowerCase() === "k" && key === "5") stepControls();
+      else if (event.key.toLowerCase() === "s" && key === "5") stepSpace();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -186,6 +213,12 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
             <button type="button" aria-label="Turn the new controls on or off" onClick={stepControls}>
               Controls
               <small>{controls ? "New" : "Before"}</small>
+            </button>
+          ) : null}
+          {key === "5" ? (
+            <button type="button" aria-label="Next spacing version" onClick={stepSpace}>
+              Space {space || "now"}
+              <small>{SPACES[spaceAt].name}</small>
             </button>
           ) : null}
           <button type="button" onClick={flip}>
