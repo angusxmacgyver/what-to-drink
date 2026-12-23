@@ -1,5 +1,7 @@
 /* The whole stylesheet, one file per area. Order matters: at equal specificity a later rule wins,
    so a rule may only move to another file if no element can match it and a rule it passes over. */
+@import "./fonts.css";
+@import "./theme.css";
 @import "./page.css";
 @import "./list.css";
 @import "./grid.css";

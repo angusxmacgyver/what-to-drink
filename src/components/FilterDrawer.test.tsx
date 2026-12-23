@@ -65,7 +65,7 @@ describe("FiltersButton", () => {
       expect(getComputedStyle(pill()).minHeight).toBe("44px");
     });
 
-    it("shows an amber focus ring when focused", () => {
+    it("shows the focus ring when focused", () => {
       const button = pill();
       button.focus();
       expect(button).toHaveFocus();
@@ -74,7 +74,7 @@ describe("FiltersButton", () => {
       const ring = [...document.styleSheets[0].cssRules].find(
         (rule) => (rule as CSSStyleRule).selectorText === ".filters-pill:focus-visible",
       ) as CSSStyleRule;
-      expect(ring.style.outlineColor).toBe("var(--amber)");
+      expect(ring.style.outlineColor).toBe("var(--focus)");
     });
   });
 });

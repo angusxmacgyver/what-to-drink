@@ -1,63 +1,4 @@
-/* Theme colors, the page, and the controls every screen shares. */
-
-:root,
-[data-theme="dark"] {
-  --bg: #2b1710;
-  --bg-2: #3d2416;
-  --ink: #f4e4cf;
-  --muted: #c9a888;
-  --line: #5a3a24;
-  --gold: #c4632a;
-  --amber: #e6a563;
-  --danger: #d97a5c;
-  --chip: #4a2c17;
-  --stock-bg: #6b3f1f;
-  --stock-ink: #f4e4cf;
-  --on-gold: #2b1710;
-  --line-strong: #7a4f30;
-  --row-hover: #35200f;
-  --card-bg: #33200f;
-  --danger-ink: #ffd8cc;
-  --notice-bg: #4a3111;
-  --wheel-yellow: #d6b43c;
-  --wheel-orange: #e8843a;
-  --wheel-violet: #a383ec;
-  --wheel-green: #62ab3c;
-  --wheel-blue: #4f9ae6;
-  --wheel-grey: #949ea4;
-  --wheel-brown: #b98552;
-  --wheel-red: #e05a55;
-  --hist-knob: #f4e4cf;
-}
-
-[data-theme="light"] {
-  --bg: #efe3cf;
-  --bg-2: #fdf8ee;
-  --ink: #2e2013;
-  --muted: #6b5638;
-  --line: #c9b48a;
-  --gold: #c97a3d;
-  --amber: #8a4a1f;
-  --danger: #a3341f;
-  --chip: #dccba9;
-  --stock-bg: #d7bd8e;
-  --stock-ink: #2e2013;
-  --on-gold: #fdf8ee;
-  --line-strong: #a1552b;
-  --row-hover: #e6d7bb;
-  --card-bg: #fff8ec;
-  --danger-ink: #6b1f0f;
-  --notice-bg: #f0dfb8;
-  --wheel-yellow: #7a6610;
-  --wheel-orange: #a14d17;
-  --wheel-violet: #5b37a6;
-  --wheel-green: #386b1a;
-  --wheel-blue: #1d5a96;
-  --wheel-grey: #565f64;
-  --wheel-brown: #74491f;
-  --wheel-red: #a12428;
-  --hist-knob: #fff8ec;
-}
+/* The page, and the controls every screen shares. */
 
 * {
   box-sizing: border-box;
@@ -74,17 +15,33 @@ body,
 }
 
 body {
-  font-family: "Source Sans 3", system-ui, sans-serif;
-  font-size: 16px;
+  font-family: var(--font-sans);
+  font-size: var(--type-16);
   line-height: 1.45;
+  /* A missing weight or slant should look missing, not be faked. */
+  font-synthesis: none;
 }
 
 h1,
 h2,
 .brand {
-  font-family: Fraunces, Georgia, serif;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+strong {
+  font-weight: 600;
+}
+
+/* An expression's name, on every screen. */
+.who em,
+.card-expression,
+.phone-name em,
+.phone-tile-name,
+.merge-preview em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
 }
 
 button,
@@ -95,12 +52,17 @@ textarea {
   color: inherit;
 }
 
+::placeholder {
+  color: var(--text-quiet);
+  opacity: 1;
+}
+
 a {
   color: var(--amber);
 }
 
 .app {
-  max-width: 1120px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 20px 24px 80px;
 }
@@ -118,7 +80,7 @@ a {
 .brand {
   background: none;
   border: 0;
-  font-size: 22px;
+  font-size: var(--type-24);
   cursor: pointer;
 }
 
@@ -138,32 +100,32 @@ nav button,
 .roll,
 .owner-actions button,
 .owner-form button,
-.lock-popover button {
+.lock-popover button,
+.recovery > button {
   background: var(--chip);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-edge);
   color: var(--ink);
+  font-weight: 500;
   padding: 8px 14px;
   border-radius: 999px;
   cursor: pointer;
 }
 
-nav button.on,
-.roll {
+nav button.on {
   background: var(--gold);
   color: var(--on-gold);
   border-color: var(--gold);
 }
 
 .eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: var(--type-14);
   color: var(--gold);
   margin: 0 0 8px;
+  font-weight: 600;
 }
 
 .panel h1 {
-  font-size: clamp(40px, 7vw, 72px);
+  font-size: var(--type-52);
   margin: 0 0 12px;
   line-height: 0.95;
 }
@@ -199,10 +161,9 @@ nav button.on,
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--type-14);
   color: var(--muted);
+  font-weight: 600;
 }
 
 .filters input:not([type="range"]),
@@ -211,12 +172,11 @@ nav button.on,
 .owner-form select,
 .owner-form textarea {
   background: var(--bg-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-edge);
   border-radius: 8px;
   padding: 8px 10px;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 15px;
+  font-size: var(--type-16);
+  font-weight: 400;
 }
 
 .chip[class*="family-"],
@@ -227,9 +187,9 @@ nav button.on,
 
 .chip[class*="family-"].on,
 .chip[class*="wheel-"]:not(.wheel-neutral).on {
-  background: var(--family-color);
+  background: color-mix(in srgb, var(--family-color) 35%, var(--chip-on));
   border-color: var(--family-color);
-  color: var(--on-gold);
+  color: var(--chip-on-text);
 }
 
 .chip.wheel-neutral {
@@ -249,9 +209,9 @@ nav button.on,
 }
 
 .chip[class*="smws-theme-"].on {
-  background: color-mix(in srgb, var(--family-color) 55%, var(--bg-2));
+  background: color-mix(in srgb, var(--family-color) 35%, var(--chip-on));
   box-shadow: inset 0 0 0 1px var(--family-color);
-  color: var(--ink);
+  color: var(--chip-on-text);
 }
 
 .back-to-top {
@@ -266,7 +226,7 @@ nav button.on,
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-edge);
   background: var(--bg-2);
   color: var(--ink);
   cursor: pointer;
@@ -307,7 +267,7 @@ nav button.on,
 .theme-toggle,
 .lock-toggle {
   background: var(--chip);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-edge);
   color: var(--ink);
   width: 36px;
   height: 36px;
@@ -333,8 +293,6 @@ nav button.on,
   align-items: center;
   gap: 8px;
   margin-bottom: 16px;
-  text-transform: none;
-  letter-spacing: 0;
   color: var(--ink);
 }
 
@@ -346,9 +304,17 @@ nav button.on,
 }
 
 .roll {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
   margin: 8px 0 16px;
   padding: 12px 28px;
-  font-size: 18px;
+  font-size: var(--type-16);
+}
+
+.roll:not(:disabled):hover {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
 }
 
 .danger {
@@ -369,12 +335,13 @@ nav button.on,
 
 .chip {
   background: var(--chip);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-edge);
   color: var(--ink);
   border-radius: 999px;
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: var(--type-16);
   cursor: pointer;
+  font-weight: 500;
 }
 
 .chip:hover {
@@ -382,7 +349,7 @@ nav button.on,
 }
 
 .chip .option-count { margin-left: 6px; }
-.chip.quiet:not(.on) { opacity: 0.45; }
+.chip.quiet:not(.on) { background: var(--raised); color: var(--text-quiet); }
 
 .chip.on {
   background: var(--gold);
@@ -396,4 +363,8 @@ nav button.on,
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+@media (max-width: 640px) {
+  .panel h1 { font-size: var(--type-32); }
 }

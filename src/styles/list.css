@@ -73,8 +73,7 @@
   white-space: nowrap;
 }
 
-.phone-name em { font-style: italic; }
-.phone-facts { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.phone-facts { color: var(--muted); font-size: var(--type-14); white-space: nowrap; }
 .phone-wheel { flex: none; display: flex; }
 .phone-wheel .wheel-picture { display: block; width: 28px; height: 28px; }
 
@@ -121,10 +120,10 @@
 
 .who em {
   color: var(--muted);
-  font-style: italic;
+  font-size: var(--type-18);
 }
 
-.who strong em { color: var(--ink); font-weight: 700; }
+.who strong em { color: var(--ink); }
 .list-facts { white-space: nowrap; }
 
 .theme {
@@ -148,10 +147,10 @@
   justify-self: end;
   background: var(--stock-bg);
   color: var(--stock-ink);
-  font-weight: 700;
+  font-weight: 600;
   border-radius: 999px;
   padding: 2px 8px;
-  font-size: 13px;
+  font-size: var(--type-14);
 }
 
 .distillery-groups { display: flex; flex-direction: column; gap: 18px; }
@@ -171,8 +170,8 @@
   background: var(--bg);
 }
 
-.distillery-head h2 { margin: 0; font-size: 20px; line-height: 1.2; }
-.distillery-head span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.distillery-head h2 { margin: 0; font-family: var(--font-stencil); font-size: var(--type-32); font-weight: 800; line-height: 0.95; }
+.distillery-head span { color: var(--muted); font-size: var(--type-14); white-space: nowrap; }
 
 @media (max-width: 760px) {
   .row-main {
@@ -182,6 +181,11 @@
   .distillery-group { padding: 10px; }
 
   .distillery-head { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 960px) {
+  .distillery-head h2 { font-size: var(--type-24); }
+  .theme { font-size: var(--type-14); }
 }
 
 /* The Pick on a phone (#107): a gold edge on its line, a gold ring on its tile. */

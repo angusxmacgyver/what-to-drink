@@ -31,7 +31,7 @@
 .lock-error {
   margin: 0;
   color: var(--danger-ink);
-  font-size: 13px;
+  font-size: var(--type-14);
 }
 
 .owner-form,
@@ -72,7 +72,7 @@
 
 .wheel-report {
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: var(--type-14);
 }
 
 .wheel-report p { margin: 0; }
