@@ -57,7 +57,7 @@
   cursor: pointer;
 }
 
-.phone-line:hover { background: var(--row-hover); }
+.phone-line:hover { background: var(--row-hover); --surface: var(--row-hover); }
 
 .phone-text {
   flex: 1;
@@ -82,6 +82,7 @@
 .row:not(.open):has(.row-main:hover, .row-flavors:hover, .row-wheel:hover) .row-flavors,
 .row:not(.open):has(.row-main:hover, .row-flavors:hover, .row-wheel:hover) .row-wheel {
   background: var(--row-hover);
+  --surface: var(--row-hover);
 }
 
 /* A collapsed row with a Flavor Wheel: title and characteristics on the left, the wheel on the right, centered on the whole row. */

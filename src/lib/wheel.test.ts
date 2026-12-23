@@ -111,37 +111,37 @@ describe("subgroupClusters", () => {
 
   it("gathers each Subgroup's Descriptors under it in its Family's color, Subgroups in wheel order", () => {
     expect(subgroupClusters(wheel, [terms(["medicinal", "Citric"], ["iodine", "LEMON ZEST", "orange"])])).toEqual([
-      { subgroup: "Citric", color: "Orange", descriptors: ["lemon zest", "orange"] },
-      { subgroup: "Medicinal", color: "Green", descriptors: ["iodine"] },
+      { subgroup: "Citric", family: "Fruity", color: "Orange", descriptors: ["lemon zest", "orange"] },
+      { subgroup: "Medicinal", family: "Peaty", color: "Green", descriptors: ["iodine"] },
     ]);
   });
 
   it("shows a Subgroup with no Descriptors, and a Descriptor under its wheel Subgroup when the bottle lacks it", () => {
     expect(subgroupClusters(wheel, [terms(["Dried Fruit"], ["TCP"])])).toEqual([
-      { subgroup: "Dried Fruit", color: "Orange", descriptors: [] },
-      { subgroup: "Medicinal", color: "Green", descriptors: ["TCP"] },
+      { subgroup: "Dried Fruit", family: "Fruity", color: "Orange", descriptors: [] },
+      { subgroup: "Medicinal", family: "Peaty", color: "Green", descriptors: ["TCP"] },
     ]);
   });
 
   it("gathers the terms of every bottle given, once each", () => {
     expect(subgroupClusters(wheel, [terms(["Citric"], ["orange"]), terms([], ["Orange", "raisin"])])).toEqual([
-      { subgroup: "Citric", color: "Orange", descriptors: ["orange"] },
-      { subgroup: "Dried Fruit", color: "Orange", descriptors: ["raisin"] },
+      { subgroup: "Citric", family: "Fruity", color: "Orange", descriptors: ["orange"] },
+      { subgroup: "Dried Fruit", family: "Fruity", color: "Orange", descriptors: ["raisin"] },
     ]);
   });
 
   it("keeps stray Subgroups as typed, and stray Descriptors in a neutral Other cluster, last", () => {
     expect(subgroupClusters(wheel, [terms(["Citrus", "Citric"], ["orange", "raisins", "Raisins"])])).toEqual([
-      { subgroup: "Citric", color: "Orange", descriptors: ["orange"] },
-      { subgroup: "Citrus", color: "", descriptors: [] },
-      { subgroup: "Other", color: "", descriptors: ["raisins"] },
+      { subgroup: "Citric", family: "Fruity", color: "Orange", descriptors: ["orange"] },
+      { subgroup: "Citrus", family: null, color: "", descriptors: [] },
+      { subgroup: "Other", family: null, color: "", descriptors: ["raisins"] },
     ]);
   });
 
   it("folds a stray Subgroup typed as Other into the Other cluster", () => {
-    expect(subgroupClusters(wheel, [terms(["other"], [])])).toEqual([{ subgroup: "Other", color: "", descriptors: [] }]);
+    expect(subgroupClusters(wheel, [terms(["other"], [])])).toEqual([{ subgroup: "Other", family: null, color: "", descriptors: [] }]);
     expect(subgroupClusters(wheel, [terms(["Other"], ["raisins"])])).toEqual([
-      { subgroup: "Other", color: "", descriptors: ["raisins"] },
+      { subgroup: "Other", family: null, color: "", descriptors: ["raisins"] },
     ]);
   });
 

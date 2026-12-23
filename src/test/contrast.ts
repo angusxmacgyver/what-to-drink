@@ -8,7 +8,7 @@ export type Theme = "dark" | "light";
 export const THEMES: Theme[] = ["dark", "light"];
 
 type Rgba = [red: number, green: number, blue: number, alpha: number];
-type Rule = { selectors: string[]; declarations: Map<string, string> };
+export type Rule = { selectors: string[]; declarations: Map<string, string> };
 
 /** Splits on a separator, leaving anything inside brackets whole. */
 function split(text: string, separator: string): string[] {
@@ -23,8 +23,15 @@ function split(text: string, separator: string): string[] {
   return parts.map((part) => part.trim());
 }
 
-/** Every rule that applies at any width, in order. Rules inside an at-rule, such as a width query, are left out. */
-function topLevelRules(css: string): Rule[] {
+/** Whether a width query holds. Any other at-rule, such as a container or motion query, never does. */
+function holds(atRule: string, width: number): boolean {
+  const query = atRule.match(/^@media ((?:\((?:min|max)-width: \d+px\)(?: and )?)+)$/)?.[1];
+  if (!query) return false;
+  return [...query.matchAll(/(min|max)-width: (\d+)px/g)].every(([, end, px]) => (end === "min" ? width >= Number(px) : width <= Number(px)));
+}
+
+/** Every rule that applies at any width, in order. Given a width, also the rules inside the width queries it meets. */
+export function rulesOf(css: string, width?: number): Rule[] {
   const rules: Rule[] = [];
   let depth = 0;
   let from = 0;
@@ -35,7 +42,9 @@ function topLevelRules(css: string): Rule[] {
       selector = text.slice(from, i).trim();
       from = i + 1;
     } else if (text[i] === "}" && --depth === 0) {
-      if (!selector.startsWith("@")) {
+      if (selector.startsWith("@")) {
+        if (width !== undefined && holds(selector, width)) rules.push(...rulesOf(text.slice(from, i), width));
+      } else {
         const declarations = split(text.slice(from, i), ";").filter(Boolean).map((line): [string, string] => {
           const colon = line.indexOf(":");
           return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
@@ -48,7 +57,7 @@ function topLevelRules(css: string): Rule[] {
   return rules;
 }
 
-const rules = topLevelRules(appStyles());
+const rules = rulesOf(appStyles());
 
 /** What the stylesheet last says for a selector, written exactly as it is there. A border or outline gives its color. */
 export function declared(selector: string, property: string): string {

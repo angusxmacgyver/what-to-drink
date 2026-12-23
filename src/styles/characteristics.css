@@ -4,44 +4,74 @@
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-4);
   min-width: 0;
 }
 
+.flavors.toggles { cursor: pointer; }
 .flavor-lane { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: start; }
 
-.flavor-lane-label,
-.flavor-cluster-label {
-  color: var(--muted);
+.flavor-lane-label {
+  color: var(--identity);
   font-size: var(--type-14);
   font-weight: 600;
 }
 
-.flavor-lane-content { display: flex; flex-wrap: wrap; gap: 6px; }
+.flavor-lane-content { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+
+/* A two-part tag per Subgroup: its name on the stronger tint, then its Descriptors. The tints are
+   see-through, so they mix into whatever is behind them: the page, a hovered row or the Detail. */
+.flavor-family { display: contents; }
 
 .flavor-cluster {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px; border-left: 3px solid var(--family-color);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--family-color) 8%, transparent);
+  display: flex;
+  max-width: 100%;
+  border-left: 3px solid var(--family-color);
+  border-radius: var(--corner-tag);
+  color: var(--text);
+  font-size: var(--type-14);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
-.flavor-cluster-label { color: var(--ink); }
-.flavors.toggles { cursor: pointer; }
+.flavor-cluster > :last-child { border-radius: 0 var(--corner-tag) var(--corner-tag) 0; }
 
-.tag {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-radius: 999px;
-  padding: 2px 9px;
-  font-size: var(--type-14);
-  line-height: 1.4;
+.flavor-cluster-label {
+  flex: none;
+  /* Only a long stray term reaches this. It wraps and leaves its Descriptors room. */
+  max-width: 200px;
+  padding: 1px 7px 2px 8px;
+  border-right: 1px solid var(--family-color);
+  background: color-mix(in srgb, var(--family-color) 26%, transparent);
+  font-weight: 600;
+}
+
+.flavor-cluster-label:last-child { padding-right: 8px; border-right: 0; }
+
+.flavor-descriptors {
+  min-width: 0;
+  padding: 1px 8px 2px 7px;
+  background: color-mix(in srgb, var(--family-color) 11%, transparent);
+}
+
+/* On a laptop, the Detail draws each Family as one block, its Subgroups running along the line. */
+@media (min-width: 1240px) {
+  .detail .flavor-lane-content { flex-flow: column nowrap; }
+
+  .detail .flavor-family {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    border-left: 3px solid var(--family-color);
+    border-radius: var(--corner-tag);
+    background: color-mix(in srgb, var(--family-color) 13%, transparent);
+  }
+
+  .detail .flavor-cluster { border-left: 0; }
+  .detail .flavor-cluster > :last-child { border-radius: 0; }
+  /* 15% over the block's 13% comes to the name's 26%. */
+  .detail .flavor-cluster-label { background: color-mix(in srgb, var(--family-color) 15%, transparent); }
+  .detail .flavor-descriptors { background: none; }
 }
 
 .wheel-yellow { --family-color: var(--wheel-yellow); }
@@ -52,23 +82,7 @@
 .wheel-grey { --family-color: var(--wheel-grey); }
 .wheel-brown { --family-color: var(--wheel-brown); }
 .wheel-red { --family-color: var(--wheel-red); }
-.wheel-neutral { --family-color: var(--muted); }
-
-.tag.wheel-term {
-  border: 1px solid var(--family-color);
-  background: color-mix(in srgb, var(--family-color) 12%, transparent);
-  color: var(--ink);
-}
-
-.tag.wheel-term.term-family {
-  background: color-mix(in srgb, var(--family-color) 32%, var(--bg-2));
-  font-weight: 600;
-}
-
-.tag.wheel-term.wheel-neutral {
-  border-style: dashed;
-  background: transparent;
-}
+.wheel-neutral { --family-color: var(--text-muted); }
 
 .smws-theme-young-spritely { --family-color: #c58bc1; }
 .smws-theme-sweet-fruity-mellow { --family-color: #a65eac; }
@@ -92,17 +106,14 @@
 .smws-theme-smoky-fruity { --family-color: #78bb43; }
 .smws-theme-other { --family-color: var(--line-strong); }
 
-/* The Family name, white, curved inside the outer band of the large wheel. */
+/* The Family's name, curved inside the outer band of the large wheel. Its size is in the drawing's own units. */
 .wheel-picture-label {
-  font: 800 6.6px/1 system-ui, sans-serif;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  fill: #fff;
-  stroke: rgba(0, 0, 0, 0.25);
-  stroke-width: 0.5px;
-  paint-order: stroke;
+  font: 600 9.4px/1 var(--font-sans);
+  fill: var(--on-wheel);
   pointer-events: none;
 }
+
+.unlit .wheel-picture-label { fill: var(--text); }
 
 @media (max-width: 760px) {
   .flavor-lane { grid-template-columns: 1fr; }

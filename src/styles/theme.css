@@ -58,6 +58,8 @@
   --wheel-grey: #a9b4ba;
   --wheel-brown: #cf9c69;
   --wheel-red: #f58079;
+  /* A Family's name on its lit Wheel band. */
+  --on-wheel: #111814;
 }
 
 [data-theme="light"] {
@@ -92,6 +94,7 @@
   --wheel-grey: #4f595e;
   --wheel-brown: #6f451c;
   --wheel-red: #a12428;
+  --on-wheel: #ffffff;
 }
 
 /* OLD NAMES, for rules no reskin ticket has reached yet. Use none of these in new work.
