@@ -13,10 +13,8 @@
 .flavor-lane-label,
 .flavor-cluster-label {
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--type-14);
+  font-weight: 600;
 }
 
 .flavor-lane-content { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -31,7 +29,7 @@
   background: color-mix(in srgb, var(--family-color) 8%, transparent);
 }
 
-.flavor-cluster-label { color: var(--ink); letter-spacing: 0.06em; }
+.flavor-cluster-label { color: var(--ink); }
 .flavors.toggles { cursor: pointer; }
 
 .tag {
@@ -42,8 +40,7 @@
   white-space: nowrap;
   border-radius: 999px;
   padding: 2px 9px;
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-size: var(--type-14);
   line-height: 1.4;
 }
 
@@ -65,7 +62,7 @@
 
 .tag.wheel-term.term-family {
   background: color-mix(in srgb, var(--family-color) 32%, var(--bg-2));
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tag.wheel-term.wheel-neutral {

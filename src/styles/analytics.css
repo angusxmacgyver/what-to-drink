@@ -18,16 +18,13 @@
 }
 
 .stat strong {
-  font-family: Fraunces, Georgia, serif;
-  font-size: 34px;
+  font-size: var(--type-32);
   line-height: 1;
   color: var(--amber);
 }
 
 .stat span {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--type-14);
   color: var(--muted);
 }
 
@@ -47,13 +44,13 @@
 }
 
 .chart-card h2 {
-  font-size: 22px;
+  font-size: var(--type-24);
   margin: 0 0 14px;
 }
 
 .takeaway {
   margin: 14px 0 0;
-  font-size: 14px;
+  font-size: var(--type-14);
   color: var(--muted);
 }
 
@@ -69,7 +66,7 @@
   display: flex;
   align-items: center;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--type-14);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -81,7 +78,7 @@
 }
 
 .stack-bar .seg.closed {
-  background: var(--chip);
+  background: var(--hover);
   color: var(--ink);
 }
 
@@ -98,7 +95,7 @@
   align-items: center;
   gap: 10px;
   padding: 4px 0;
-  font-size: 14px;
+  font-size: var(--type-14);
 }
 
 .bar-label {
@@ -109,7 +106,7 @@
 
 .bar-track {
   height: 12px;
-  background: var(--chip);
+  background: var(--hover);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -125,7 +122,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-14);
 }
 
 .bar-columns {
@@ -153,7 +150,7 @@
   width: 100%;
   display: flex;
   align-items: flex-end;
-  background: var(--chip);
+  background: var(--hover);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -165,7 +162,7 @@
 }
 
 .bar-columns .bar-label {
-  font-size: 12px;
+  font-size: var(--type-14);
   color: var(--muted);
   max-width: 100%;
 }
@@ -200,8 +197,8 @@
 
 .donut-seg.not-peaty,
 .swatch.not-peaty {
-  stroke: var(--amber);
-  background: var(--amber);
+  stroke: var(--control-edge);
+  background: var(--control-edge);
 }
 
 .donut-seg.untagged,
@@ -211,17 +208,14 @@
 }
 
 .donut-value {
-  font-family: Fraunces, Georgia, serif;
   font-size: 8px;
-  font-weight: 900;
+  font-weight: 600;
   fill: var(--ink);
   text-anchor: middle;
 }
 
 .donut-caption {
   font-size: 3.2px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   fill: var(--muted);
   text-anchor: middle;
 }
@@ -233,7 +227,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--type-14);
 }
 
 .legend li {
@@ -289,7 +283,7 @@
 
 .radar-open {
   fill: none;
-  stroke: var(--amber);
+  stroke: var(--text);
   stroke-width: 2.5;
   stroke-dasharray: 6 4;
 }
@@ -308,7 +302,7 @@
 
 .swatch.open-line {
   height: 0;
-  border-top: 3px dashed var(--amber);
+  border-top: 3px dashed var(--text);
   border-radius: 0;
 }
 
@@ -320,9 +314,7 @@
 
 .palate-group h3 {
   margin: 0 0 6px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--type-14);
   color: var(--family-color, var(--gold));
 }
 
@@ -334,8 +326,7 @@
 }
 
 .palate-word {
-  font-family: Fraunces, Georgia, serif;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--family-color, var(--ink));
 }

@@ -7,12 +7,11 @@
 .list-head {
   cursor: default;
   color: var(--gold);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--type-14);
   padding-top: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
+  font-weight: 600;
 }
 
 .list-head:hover {

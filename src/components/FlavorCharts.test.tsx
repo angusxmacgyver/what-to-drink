@@ -29,4 +29,10 @@ describe("PalateCloud", () => {
     expect(screen.getByRole("heading", { name: "Fruity" }).closest("section")).toHaveClass("wheel-orange");
     expect(screen.getByText("orange")).toBeInTheDocument();
   });
+
+  it("fades no Descriptor, however few bottles carry it, so its color stays readable", () => {
+    const descriptors = [{ label: "orange", count: 20 }, { label: "lime", count: 1 }];
+    render(<PalateCloud groups={[{ family: "Fruity", color: "Orange", descriptors }]} />);
+    expect(screen.getByText("lime").style.opacity).toBe("");
+  });
 });

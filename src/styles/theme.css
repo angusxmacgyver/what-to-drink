@@ -1,0 +1,118 @@
+/* The design system's colors and scales, from DESIGN.md. Rules use these names and never a raw color. */
+
+:root {
+  --font-stencil: "Big Shoulders Stencil", "Arial Narrow", Impact, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+
+  --type-14: 14px;
+  --type-16: 16px;
+  --type-18: 18px;
+  --type-24: 24px;
+  --type-32: 32px;
+  --type-52: 52px;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  /* Controls and cards; Characteristics tags. */
+  --corner: 4px;
+  --corner-tag: 2px;
+}
+
+:root,
+[data-theme="dark"] {
+  --page: #1c1c1c;
+  --raised: #292928;
+  --hover: #333331;
+  --row-hover: #242423;
+  --text: #f2f1ee;
+  --text-muted: #b9b6ae;
+  --text-quiet: #a5a29a;
+  --identity: #c9a968;
+  --hairline: #3d3c39;
+  --control-edge: #8c8a82;
+  --banner: #292928;
+  --banner-name: #d9bf87;
+  --banner-count: #b9b6ae;
+  --action: #1fb25a;
+  --action-hover: #45c878;
+  --on-action: #0c1a0e;
+  --selected: #f2f1ee;
+  --on-selected: #1c1c1c;
+  --danger-edge: #e5534b;
+  --danger-text: #ff9d94;
+  --focus: #e3c98f;
+  /* A selected chip: what its color is mixed into, and its text. */
+  --chip-on: #f2f1ee;
+  --chip-on-text: #1c1c1c;
+  --wheel-yellow: #e0c04a;
+  --wheel-orange: #f0934a;
+  --wheel-violet: #b79bf5;
+  --wheel-green: #7cc254;
+  --wheel-blue: #6db0f2;
+  --wheel-grey: #a9b4ba;
+  --wheel-brown: #cf9c69;
+  --wheel-red: #f58079;
+}
+
+[data-theme="light"] {
+  --page: #ffffff;
+  --raised: #e8f0ea;
+  --hover: #d9e6dd;
+  --row-hover: #eef4f0;
+  --text: #0a1f15;
+  --text-muted: #44584d;
+  --text-quiet: #50645a;
+  --identity: #0b4a2f;
+  --hairline: #c3d3c8;
+  --control-edge: #5f7a6c;
+  --banner: #0b4a2f;
+  --banner-name: #ffffff;
+  --banner-count: #c7dccf;
+  --action: #006b4f;
+  --action-hover: #00523c;
+  --on-action: #ffffff;
+  --selected: #0a1f15;
+  --on-selected: #ffffff;
+  --danger-edge: #b42318;
+  --danger-text: #b42318;
+  --focus: #0a1f15;
+  --chip-on: #ffffff;
+  --chip-on-text: #0a1f15;
+  --wheel-yellow: #6b5900;
+  --wheel-orange: #97450f;
+  --wheel-violet: #5b37a6;
+  --wheel-green: #33641a;
+  --wheel-blue: #1d5a96;
+  --wheel-grey: #4f595e;
+  --wheel-brown: #6f451c;
+  --wheel-red: #a12428;
+}
+
+/* OLD NAMES, for rules no reskin ticket has reached yet. Use none of these in new work.
+   #137 deletes this whole block. */
+:root {
+  --bg: var(--page);
+  --bg-2: var(--raised);
+  --card-bg: var(--raised);
+  --chip: var(--raised);
+  --notice-bg: var(--raised);
+  --hist-knob: var(--raised);
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --line: var(--hairline);
+  --line-strong: var(--control-edge);
+  --gold: var(--identity);
+  --amber: var(--identity);
+  --on-gold: var(--on-selected);
+  --danger: var(--danger-edge);
+  --danger-ink: var(--danger-text);
+  --stock-bg: var(--hover);
+  --stock-ink: var(--text);
+}
+/* END OF OLD NAMES */
