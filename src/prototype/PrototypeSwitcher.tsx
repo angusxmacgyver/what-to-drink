@@ -26,6 +26,15 @@ const TYPES = [
   { key: "F", name: "Stencil distillery" },
 ];
 
+/** Characteristics on option 5 (issue #116), through `?chars=`; C steps through them. A is option 5 as it was. */
+const CHARS = [
+  { key: "A", name: "Tags" },
+  { key: "B", name: "Two-part tags" },
+  { key: "C", name: "Detail list" },
+  { key: "D", name: "Family list" },
+  { key: "F", name: "Chosen" },
+];
+
 const params = () => new URLSearchParams(window.location.search);
 
 function readKey(): string {
@@ -36,6 +45,11 @@ function readKey(): string {
 function readType(): string {
   const type = params().get("type") ?? "";
   return TYPES.some((t) => t.key === type) ? type : "";
+}
+
+function readChars(): string {
+  const chars = params().get("chars") ?? "A";
+  return CHARS.some((c) => c.key === chars) ? chars : "A";
 }
 
 /** Read before the first paint, so a link opens in its theme. */
@@ -54,6 +68,7 @@ function writeParam(name: string, value: string) {
 export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (next: Theme) => void }) {
   const [key, setKey] = useState(readKey);
   const [type, setType] = useState(readType);
+  const [chars, setChars] = useState(readChars);
   const [folded, setFolded] = useState(() => window.innerWidth < 900);
   const at = DIRECTIONS.findIndex((d) => d.key === key);
 
@@ -64,6 +79,10 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
     if (type) document.documentElement.dataset.type = type;
     else delete document.documentElement.dataset.type;
   }, [type]);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.chars = chars;
+  }, [chars]);
 
   // Rows change height between directions, so hold the first bottle in view where it was.
   const hold = (change: () => void) => {
@@ -91,6 +110,14 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
       setType(next);
     });
   };
+  const charsAt = CHARS.findIndex((c) => c.key === chars);
+  const stepChars = () => {
+    const next = CHARS[(charsAt + 1) % CHARS.length].key;
+    hold(() => {
+      writeParam("chars", next);
+      setChars(next);
+    });
+  };
   const flip = () => {
     const next = theme === "dark" ? "light" : "dark";
     writeParam("theme", next);
@@ -106,6 +133,7 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
       else if (event.key === "ArrowRight") step(1);
       else if (event.key.toLowerCase() === "t") flip();
       else if (event.key.toLowerCase() === "f" && key === "5") stepType();
+      else if (event.key.toLowerCase() === "c" && key === "5") stepChars();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -132,6 +160,12 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
             <button type="button" aria-label="Next font pairing" onClick={stepType}>
               Font {type || "now"}
               <small>{TYPES[typeAt].name}</small>
+            </button>
+          ) : null}
+          {key === "5" ? (
+            <button type="button" aria-label="Next Characteristics version" onClick={stepChars}>
+              Chars {chars}
+              <small>{CHARS[charsAt].name}</small>
             </button>
           ) : null}
           <button type="button" onClick={flip}>

@@ -1,0 +1,59 @@
+/* PROTOTYPE, throwaway (issue #116). How Descriptors sit inside their Subgroup on option 5, through `?chars=A` to `D`,
+   and F, the version chosen from B and D.
+   A is option 5 as it was, so it has no rules. C and D change the Detail only; the rows keep A's tags. */
+
+/* The Family wrapper takes no space of its own unless a version draws it. */
+.flavor-family { display: contents; }
+
+/* B, and F everywhere but the laptop Detail: a two-part tag. The Subgroup on a stronger tint, a thin divider,
+   then its Descriptors. */
+:root[data-direction="5"]:is([data-chars="B"], [data-chars="F"]) {
+  .flavor-cluster { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 0; background: color-mix(in srgb, var(--family-color) 11%, var(--card-bg)); }
+  .flavor-cluster-label { flex: none; margin: 0; padding: 1px 7px 2px 8px; line-height: inherit; border-right: 1px solid var(--family-color); background: color-mix(in srgb, var(--family-color) 26%, var(--card-bg)); }
+  .flavor-cluster-label:last-child { padding-right: 8px; border-right: 0; }
+  .flavor-descriptors { min-width: 0; padding: 1px 8px 2px 7px; }
+}
+
+/* F, the chosen version: on a laptop, the Detail draws each Family as one block with its Subgroups running along
+   the line. Rows, iPad (landscape too, bar the 13-inch) and phone keep B's tags. */
+@media (min-width: 1240px) {
+  :root[data-direction="5"][data-chars="F"] .detail {
+    .flavor-lane-content { display: flex; flex-flow: column nowrap; align-items: stretch; gap: 4px; }
+    .flavor-family { display: flex; flex-wrap: wrap; gap: 2px 6px; border-left: 3px solid var(--family-color); border-radius: 2px; background: color-mix(in srgb, var(--family-color) 13%, var(--card-bg)); }
+    .flavor-cluster { border: 0; border-radius: 0; background: none; }
+  }
+}
+
+/* C: in the Detail, one line per Subgroup, names in one column and Descriptors in the next. */
+:root[data-direction="5"]:is([data-chars="C"], [data-chars="D"]) .detail {
+  --names: 128px;
+  .flavor-lane-content { display: flex; flex-flow: column nowrap; align-items: stretch; gap: 4px; }
+  .flavor-cluster { display: block; position: relative; padding: 3px 10px 3px calc(var(--names) + 10px); background: color-mix(in srgb, var(--family-color) 13%, var(--card-bg)); }
+  .flavor-cluster-label { position: absolute; left: 10px; top: 3px; margin: 0; line-height: inherit; white-space: nowrap; }
+  /* No Descriptors leaves the line empty, so it needs its own height. */
+  .flavor-cluster:not(:has(.tag)) { min-height: 27px; }
+}
+
+/* D: C, with neighboring Subgroups of one Family joined into a block with a single edge. */
+:root[data-direction="5"][data-chars="D"] .detail .flavor-lane-content {
+  gap: 0;
+  .flavor-family + .flavor-family > .flavor-cluster:first-child { margin-top: 6px; }
+  :is(.wheel-yellow + .wheel-yellow,
+    .wheel-orange + .wheel-orange,
+    .wheel-violet + .wheel-violet,
+    .wheel-green + .wheel-green,
+    .wheel-blue + .wheel-blue,
+    .wheel-grey + .wheel-grey,
+    .wheel-brown + .wheel-brown,
+    .wheel-red + .wheel-red,
+    .wheel-neutral + .wheel-neutral) { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  :is(.wheel-yellow:has(+ .wheel-yellow),
+    .wheel-orange:has(+ .wheel-orange),
+    .wheel-violet:has(+ .wheel-violet),
+    .wheel-green:has(+ .wheel-green),
+    .wheel-blue:has(+ .wheel-blue),
+    .wheel-grey:has(+ .wheel-grey),
+    .wheel-brown:has(+ .wheel-brown),
+    .wheel-red:has(+ .wheel-red),
+    .wheel-neutral:has(+ .wheel-neutral)) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
