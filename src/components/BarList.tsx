@@ -30,7 +30,7 @@ export function BarList({ title, entries, takeaway, layout = "rows" }: Props) {
           ))}
         </ul>
       ) : (
-        <ul className="bar-columns">
+        <ul className={`bar-columns${entries.some((e) => e.label === "Unknown") ? " with-unknown" : ""}`}>
           {entries.map((e) => (
             <li key={e.label}>
               <span className="bar-count">{e.count}</span>

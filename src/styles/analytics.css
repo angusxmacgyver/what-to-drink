@@ -180,25 +180,25 @@
   text-align: center;
 }
 
-/* With an Unknown age there are seven columns, too many for a phone's card to label, so they lie down as rows. */
-@container (max-width: 300px) {
-  .bar-columns:has(> :nth-child(7)) {
+/* "Unknown" is wider than a column in any but a wide card, so a chart that counts it lies down as rows. */
+@container (max-width: 460px) {
+  .bar-columns.with-unknown {
     display: block;
     height: auto;
   }
 
-  .bar-columns:has(> :nth-child(7)) li {
+  .bar-columns.with-unknown li {
     grid-template: auto / minmax(90px, 34%) minmax(0, 1fr) 36px;
     align-items: center;
     gap: var(--space-8);
     padding: var(--space-4) 0;
   }
 
-  .bar-columns:has(> :nth-child(7)) .bar-label { order: -1; justify-self: start; color: var(--text); }
-  .bar-columns:has(> :nth-child(7)) .bar-count { order: 1; justify-self: end; }
-  .bar-columns:has(> :nth-child(7)) .bar-column { height: 12px; }
+  .bar-columns.with-unknown .bar-label { order: -1; justify-self: start; color: var(--text); }
+  .bar-columns.with-unknown .bar-count { order: 1; justify-self: end; }
+  .bar-columns.with-unknown .bar-column { height: 12px; }
 
-  .bar-columns:has(> :nth-child(7)) .bar-fill {
+  .bar-columns.with-unknown .bar-fill {
     width: var(--share);
     min-width: var(--space-4);
     height: 100%;

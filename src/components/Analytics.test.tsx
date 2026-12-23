@@ -27,6 +27,17 @@ const chart = (title: string) => within(card(title)).getByRole("img");
 const legend = (title: string) => within(card(title)).getAllByRole("listitem").map((item) => item.textContent!.trim());
 /** Each part a chart draws, as its share of the whole. */
 const slices = (title: string) => [...chart(title).querySelectorAll("[stroke-dasharray]")].map((slice) => parseFloat(slice.getAttribute("stroke-dasharray")!));
+/** The room between each slice and the next, all the way round. The ring is 100 long and starts at the top. */
+const gapsBetween = (title: string) => {
+  const placed = [...chart(title).querySelectorAll("[stroke-dasharray]")].map((slice, i) => {
+    const start = 25 - Number(slice.getAttribute("stroke-dashoffset"));
+    return { start, end: start + slices(title)[i] };
+  });
+  return placed.map(({ end }, i) => (placed[i + 1]?.start ?? placed[0].start + 100) - end);
+};
+/** A length a rule gives, in px, with a step of a scale followed to its value. */
+const lengthOf = (element: Element, property: string, width = 1280) =>
+  parseFloat(applied(element, property, width)!.replace(/var\((--[\w-]+)\)/g, (_, step: string) => applied(element, step, width)!));
 const colorOf = (element: Element, property: string) => applied(element, property, 1280);
 const swatch = (title: string, name: string) => {
   const item = within(card(title)).getAllByRole("listitem").find((one) => one.textContent!.includes(name))!;
@@ -44,11 +55,21 @@ describe("the Peat chart", () => {
     expect(drawn).toHaveLength(3);
     expect(drawn[0]).toBeGreaterThan(drawn[1]);
     expect(drawn[1]).toBeGreaterThan(drawn[2]);
-    // The ring is 100 long. What the slices leave is the gaps, and the ring behind them shows there.
-    const gaps = 100 - drawn.reduce((sum, length) => sum + length, 0);
-    expect(gaps).toBeGreaterThan(1);
-    expect(gaps).toBeLessThan(5);
     expect(colorOf(chart("Peat").querySelector("circle")!, "stroke")).toBe("var(--page)");
+  });
+
+  it.each([
+    ["even shares", [6, 3, 1]],
+    ["one bottle among hundreds", [400, 0, 1]],
+    ["two single bottles among hundreds", [400, 1, 1]],
+  ])("leaves the same gap after every slice, right round the ring, with %s", (_, [peat, notPeaty, untagged]) => {
+    render(<Analytics catalog={catalog(bottles(peat, peaty), bottles(notPeaty, fruity), bottles(untagged))} />);
+    const gaps = gapsBetween("Peat");
+    expect(gaps).toHaveLength([peat, notPeaty, untagged].filter(Boolean).length);
+    for (const gap of gaps) expect(gap).toBeCloseTo(gaps[0], 5);
+    // At the drawing's size, 1 is a little over 4px.
+    expect(gaps[0]).toBeGreaterThan(0.5);
+    expect(gaps[0]).toBeLessThan(2);
   });
 
   it("draws one kind as a whole ring, and nothing for a kind with no bottles", () => {
@@ -87,6 +108,20 @@ describe("the shelf", () => {
   });
 });
 
+describe("the smallest counts", () => {
+  it("still show, as a bar or a part of the shelf at least 4px long, with a gap in the page color beside it", () => {
+    render(<Analytics catalog={catalog(bottles(1, { distillery: "Ardbeg", age: 20 }), bottles(400, { status: "Closed", distillery: "Laphroaig", age: 12 }))} />);
+    const smallest = (title: string) => [...card(title).querySelectorAll('[style*="%"]')].at(-1)!;
+    expect(lengthOf(smallest("Top producers"), "min-width")).toBeGreaterThanOrEqual(4);
+    expect(lengthOf(smallest("Age"), "min-height")).toBeGreaterThanOrEqual(4);
+    const shelf = chart("The shelf");
+    const [, , basis] = colorOf(shelf.children[0], "flex")!.split(" ");
+    expect(parseFloat(basis.startsWith("var(") ? colorOf(shelf, basis.slice(4, -1))! : basis)).toBeGreaterThanOrEqual(4);
+    expect(lengthOf(shelf, "gap")).toBeGreaterThanOrEqual(2);
+    expect(colorOf(shelf, "background")).toBe("var(--page)");
+  });
+});
+
 describe("the bar charts", () => {
   const bars = (title: string) => within(card(title)).getAllByRole("listitem").map((item) => item.querySelectorAll('[style*="%"]').length);
 
@@ -102,6 +137,59 @@ describe("the bar charts", () => {
       [...card(title).querySelectorAll('[style*="%"]')].map((bar) => (colorOf(bar, side) === "var(--share)" ? colorOf(bar, "--share") : colorOf(bar, side)));
     expect(drawn("Top producers", "width")).toEqual(["100%", "25%"]);
     expect(drawn("Age", "height")).toEqual(["100%", "25%"]);
+  });
+});
+
+describe("the flavor radar", () => {
+  /** How far a line reaches along each Family's spoke, from 0 at the center to 1 at the rim. */
+  const reach = (line: Element) => {
+    const drawing = chart("Flavor fingerprint");
+    const spokes = [...drawing.querySelectorAll("line")].map((spoke) => ["x1", "y1", "x2", "y2"].map((end) => Number(spoke.getAttribute(end))));
+    const names = [...drawing.querySelectorAll("text")].map((name) => name.textContent!);
+    const points = line.getAttribute("points")!.split(" ").map((point) => point.split(",").map(Number));
+    return Object.fromEntries(
+      points.map(([x, y], i) => {
+        const [cx, cy, rimX, rimY] = spokes[i];
+        return [names[i], Number((Math.hypot(x - cx, y - cy) / Math.hypot(rimX - cx, rimY - cy)).toFixed(3))];
+      }),
+    );
+  };
+
+  it("draws Open bottles from the open ones alone, and Whole cellar from them all", () => {
+    render(<Analytics catalog={catalog(bottles(1, peaty), bottles(3, { ...fruity, status: "Closed" }))} />);
+    const [cellar, open] = [...chart("Flavor fingerprint").querySelectorAll("polygon")].slice(-2);
+    expect(reach(open)).toEqual({ Peaty: 1, Fruity: 0, Sweet: 0 });
+    expect(reach(cellar)).toEqual({ Peaty: 0.25, Fruity: 0.75, Sweet: 0 });
+  });
+});
+
+describe("the palate cloud", () => {
+  it("draws a Descriptor larger the more bottles carry it, and equal counts alike", () => {
+    render(<Analytics catalog={catalog(bottles(20, peaty), bottles(8, fruity), bottles(2, { ...fruity, wheelDescriptors: ["lime"] }), bottles(2, { wheelDescriptors: ["honey"] }))} />);
+    const [iodine, orange, lime, honey] = ["iodine", "orange", "lime", "honey"].map((word) => lengthOf(within(card("Palate")).getByText(word), "font-size"));
+    expect(iodine).toBeGreaterThan(orange);
+    expect(orange).toBeGreaterThan(lime);
+    expect(lime).toBe(honey);
+  });
+});
+
+describe("corners", () => {
+  it("are 4px on every card and bar", () => {
+    render(<Analytics catalog={catalog(bottles(3, peaty))} />);
+    const figures = ["Bottles", "Producers", "Median ABV"].map((label) => screen.getByText(label).parentElement!);
+    const cards = screen.getAllByRole("article");
+    const bars = ["Where it's from", "Top producers", "Age", "ABV"].map((title) => card(title).querySelector('[style*="%"]')!);
+    const rounded = [...figures, ...cards, ...bars, ...bars.map((bar) => bar.parentElement!), chart("The shelf").children[0]];
+    expect(rounded).toHaveLength(3 + 8 + 4 + 4 + 1);
+    for (const element of rounded) expect([element.className, lengthOf(element, "border-radius")]).toEqual([element.className, 4]);
+  });
+
+  it("are 4px at the two ends of the shelf, and square at the gap", () => {
+    render(<Analytics catalog={catalog(bottles(3), bottles(2, { status: "Closed" }))} />);
+    const [open, closed] = [...chart("The shelf").children].map((part) => colorOf(part, "border-radius"));
+    expect(open).toBe("var(--corner) 0 0 var(--corner)");
+    expect(closed).toBe("0 var(--corner) var(--corner) 0");
+    expect(colorOf(chart("The shelf"), "--corner")).toBe("4px");
   });
 });
 
