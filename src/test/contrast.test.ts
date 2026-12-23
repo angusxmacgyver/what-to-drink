@@ -77,7 +77,7 @@ const fill = (selector: string) => declared(selector, "background");
 describe.each(THEMES)("contrast in %s, for the rules the app has now", (theme) => {
   it("text is at least 4.5:1", () => {
     const labels = [".eyebrow", ".section-label", ".detail-label", ".field dt", ".note-card h3", ".list-head", ".your-dram", ".card-where", ".constraint-flag", ".chipset-label", ".textish", ".stat span", ".lock-error", "a"];
-    const filled = [".roll", ".filters-badge", ".stock", '.view-toggle button[aria-pressed="true"]', ".stack-bar .seg.open", ".stack-bar .seg.closed"];
+    const filled = [".roll", ".filters-badge", ".stock", '.view-toggle button[aria-pressed="true"]'];
     expect(
       tooFaint(theme, TEXT, [
         ...labels.flatMap((selector) => ["var(--page)", "var(--raised)"].map((under) => from(theme, selector, "color", under))),
@@ -90,7 +90,7 @@ describe.each(THEMES)("contrast in %s, for the rules the app has now", (theme) =
 
   it("control edges and chart fills are at least 3:1", () => {
     const controls = [".view-toggle", ".bordered", ".library-card", ".hist-brush", ".hist-grip"];
-    const fills = [".roll", ".hist-bar", ".hist-bar.on", ".bar-track .bar-fill", ".swatch.peaty", ".swatch.not-peaty"];
+    const fills = [".roll", ".hist-bar", ".hist-bar.on", ".bar-fill", ".swatch.peaty", ".swatch.not-peaty", ".swatch.untagged", ".seg.open", ".seg.closed"];
     expect(
       tooFaint(theme, EDGE, [
         ...controls.flatMap((selector) => ["var(--page)", "var(--raised)"].map((under) => from(theme, selector, "border", under))),
