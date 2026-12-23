@@ -5,8 +5,7 @@ import { appliedChips, removeChip, type AppliedChip as Chip } from "../lib/appli
 /** One removable applied filter, shared by the Applied tray and the floating Applied bar. */
 export function AppliedChip({ chip, onRemove, children }: { chip: Chip; onRemove: () => void; children?: ReactNode }) {
   return (
-    <button type="button" className="chip applied-chip" aria-label={`Remove ${chip.label}`} onClick={onRemove}>
-      {chip.swatch ? <span className={`family-dot ${chip.swatch}`} aria-hidden="true" /> : null}
+    <button type="button" className={["chip applied-chip", chip.swatch].filter(Boolean).join(" ")} aria-label={`Remove ${chip.label}`} onClick={onRemove}>
       <span>{chip.label}</span>
       {children}
     </button>
@@ -41,7 +40,7 @@ export function AppliedTray({ filters, wheel = [], onChange, title, flagId = nul
               </AppliedChip>
             ))}
           </div>
-          <button type="button" className="chipset-clear" onClick={() => onChange(cleared)}>
+          <button type="button" className="textish" onClick={() => onChange(cleared)}>
             Clear all
           </button>
         </>

@@ -92,6 +92,7 @@ export function MergeImportPanel({
           <div className="owner-actions">
             <button
               type="button"
+              className="bordered"
               disabled={selected.size === 0}
               onClick={() => {
                 const bottles = rows.filter((r) => selected.has(r.bottle.id)).map((r) => r.bottle);
@@ -102,7 +103,7 @@ export function MergeImportPanel({
             >
               Add {selected.size} bottle{selected.size === 1 ? "" : "s"}
             </button>
-            <button type="button" onClick={reset}>
+            <button type="button" className="bordered" onClick={reset}>
               Cancel
             </button>
           </div>

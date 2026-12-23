@@ -1,4 +1,10 @@
+import type { CSSProperties } from "react";
 import { splitBalancedRow } from "../lib/colors";
+
+/** Room for a chip's count: as many digits as the highest count it can show. */
+export function countRoom(most: number | undefined): CSSProperties | undefined {
+  return most === undefined ? undefined : ({ "--count-room": `${String(most).length}ch` } as CSSProperties);
+}
 
 type Props = {
   label: string;
@@ -9,9 +15,11 @@ type Props = {
   colorFor?: (option: string) => string;
   minSecondRow?: number;
   counts?: Record<string, number>;
+  /** The highest count each option can show, so that a chip keeps its width when its count changes. */
+  mostCounts?: Record<string, number>;
 };
 
-export function ChipSelect({ label, options, value, onChange, emptyHint, colorFor, minSecondRow = 0, counts }: Props) {
+export function ChipSelect({ label, options, value, onChange, emptyHint, colorFor, minSecondRow = 0, counts, mostCounts = counts }: Props) {
   const toggle = (option: string) => {
     onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option]);
   };
@@ -24,7 +32,7 @@ export function ChipSelect({ label, options, value, onChange, emptyHint, colorFo
         .filter(Boolean)
         .join(" ");
       return (
-        <button key={option} type="button" className={classes} aria-pressed={on} onClick={() => toggle(option)}>
+        <button key={option} type="button" className={classes} style={countRoom(mostCounts?.[option])} aria-pressed={on} onClick={() => toggle(option)}>
           {option}
           {counts ? <span className="option-count">{count}</span> : null}
         </button>
@@ -36,7 +44,7 @@ export function ChipSelect({ label, options, value, onChange, emptyHint, colorFo
       <div className="chipset-head">
         <span className="chipset-label">{label}</span>
         {value.length ? (
-          <button type="button" className="chipset-clear" onClick={() => onChange([])}>
+          <button type="button" className="textish chipset-clear" onClick={() => onChange([])}>
             Clear
           </button>
         ) : null}

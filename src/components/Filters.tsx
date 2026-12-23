@@ -1,4 +1,4 @@
-import type { Bottle, FilterState, WheelFamily } from "../types";
+import { emptyFilters, type Bottle, type FilterState, type WheelFamily } from "../types";
 import { ChipSelect } from "./ChipSelect";
 import { RangeHistogram } from "./RangeHistogram";
 import { LAST_THIRD, matchesFilters, optionCounts, withoutRange, type CountFacet } from "../lib/library";
@@ -46,7 +46,10 @@ export function Filters({
   const colorFor = (level: WheelLevel) => (term: string) => wheelTermClass(wheel, level, term);
 
   const counts = (facet: CountFacet, options: string[]) => optionCounts(bottles, filters, facet, options);
+  // Filters only ever lower a count, so the highest is the one with nothing applied.
+  const most = (facet: CountFacet, options: string[]) => optionCounts(bottles, emptyFilters(), facet, options);
   const placeCounts = counts("place", ["house", "apartment"]);
+  const mostPlaces = most("place", ["house", "apartment"]);
 
   const others = (axis: "age" | "abv") => bottles.filter((b) => matchesFilters(b, withoutRange(filters, axis)));
   const ageSource = others("age");
@@ -86,6 +89,7 @@ export function Filters({
           set({ place: last === "House" ? "house" : last === "Apartment" ? "apartment" : null });
         }}
         counts={{ House: placeCounts.house, Apartment: placeCounts.apartment }}
+        mostCounts={{ House: mostPlaces.house, Apartment: mostPlaces.apartment }}
       />
       {showStatus ? (
         <ChipSelect
@@ -96,6 +100,7 @@ export function Filters({
             set({ statuses: picked.filter((option) => option !== LAST_THIRD), lastThird: picked.includes(LAST_THIRD) })
           }
           counts={{ ...counts("status", statuses), ...counts("lastThird", [LAST_THIRD]) }}
+          mostCounts={{ ...most("status", statuses), ...most("lastThird", [LAST_THIRD]) }}
         />
       ) : null}
       <ChipSelect
@@ -105,6 +110,7 @@ export function Filters({
         onChange={(themes) => set({ themes })}
         colorFor={smwsThemeClass}
         counts={counts("theme", themes)}
+        mostCounts={most("theme", themes)}
       />
       {ageHistogram || abvHistogram ? (
         <div className="hist-pair">
@@ -116,7 +122,12 @@ export function Filters({
               from={filters.ageMin === "" ? ageHistogram.min : Number(filters.ageMin)}
               to={filters.ageMax === "" ? ageHistogram.max : Number(filters.ageMax)}
               onChange={setAge}
-              nas={{ included: filters.includeNas, count: nas, onToggle: () => set({ includeNas: !filters.includeNas }) }}
+              nas={{
+                included: filters.includeNas,
+                count: nas,
+                most: nasCount(bottles.map((b) => b.age)),
+                onToggle: () => set({ includeNas: !filters.includeNas }),
+              }}
             />
           ) : null}
           {abvHistogram ? (
@@ -138,6 +149,7 @@ export function Filters({
           value={filters.regions}
           onChange={(regions) => set({ regions })}
           counts={counts("region", regions)}
+          mostCounts={most("region", regions)}
         />
       ) : null}
       <ChipSelect
@@ -147,6 +159,7 @@ export function Filters({
         onChange={(nextFamilies) => onChange(scopeWheelFilters(wheel, filters, { families: nextFamilies }))}
         colorFor={colorFor("family")}
         counts={counts("family", families)}
+        mostCounts={most("family", families)}
       />
       <ChipSelect
         label="Subgroup"
@@ -156,6 +169,7 @@ export function Filters({
         emptyHint="Pick a Family to narrow by Subgroup."
         colorFor={colorFor("subgroup")}
         counts={counts("sub", subs)}
+        mostCounts={most("sub", subs)}
       />
       <ChipSelect
         label="Descriptor"
@@ -165,6 +179,7 @@ export function Filters({
         emptyHint="Pick a Subgroup to narrow by Descriptor."
         colorFor={colorFor("descriptor")}
         counts={counts("descriptor", descriptors)}
+        mostCounts={most("descriptor", descriptors)}
       />
     </div>
   );

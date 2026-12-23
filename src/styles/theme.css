@@ -47,8 +47,10 @@
   --danger-edge: #e5534b;
   --danger-text: #ff9d94;
   --focus: #e3c98f;
-  /* A selected chip: what its color is mixed into, and its text. */
+  /* A selected chip: what its color is mixed into, and its text. One with no color has a fill and a border of its own. */
   --chip-on: #f2f1ee;
+  --chip-on-plain: #f2f1ee;
+  --chip-on-plain-edge: #8a6a2c;
   --chip-on-text: #1c1c1c;
   --wheel-yellow: #e0c04a;
   --wheel-orange: #f0934a;
@@ -83,6 +85,8 @@
   --danger-text: #b42318;
   --focus: #0a1f15;
   --chip-on: #ffffff;
+  --chip-on-plain: #bfd8c8;
+  --chip-on-plain-edge: #0b4a2f;
   --chip-on-text: #0a1f15;
   --wheel-yellow: #6b5900;
   --wheel-orange: #97450f;

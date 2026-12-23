@@ -40,7 +40,7 @@ export function OwnerLock({ owner, onUnlock, onLock, onManage }: Props) {
     <div className="lock-wrap" ref={rootRef}>
       <button
         type="button"
-        className="lock-toggle"
+        className="icon-button"
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={owner ? "Owner tools" : "Enter owner PIN"}
@@ -55,6 +55,7 @@ export function OwnerLock({ owner, onUnlock, onLock, onManage }: Props) {
             <>
               <button
                 type="button"
+                className="bordered"
                 onClick={() => {
                   onManage();
                   close();
@@ -64,6 +65,7 @@ export function OwnerLock({ owner, onUnlock, onLock, onManage }: Props) {
               </button>
               <button
                 type="button"
+                className="bordered"
                 onClick={() => {
                   onLock();
                   close();
@@ -95,7 +97,7 @@ export function OwnerLock({ owner, onUnlock, onLock, onManage }: Props) {
                 }}
               />
               {error ? <p className="lock-error">{error}</p> : null}
-              <button type="submit">Unlock</button>
+              <button type="submit" className="bordered">Unlock</button>
             </form>
           )}
         </div>
