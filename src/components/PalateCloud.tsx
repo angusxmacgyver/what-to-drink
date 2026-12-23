@@ -21,7 +21,7 @@ export function PalateCloud({ groups }: Props) {
                 <span
                   key={descriptor.label}
                   className="palate-word"
-                  style={{ fontSize: `${12 + (descriptor.count / max) * 14}px` }}
+                  style={{ fontSize: `${14 + (descriptor.count / max) * 12}px` }}
                   title={`${descriptor.count} bottles`}
                 >
                   {descriptor.label}

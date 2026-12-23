@@ -6,8 +6,8 @@ type Props = {
   takeaway: string;
 };
 
-const W = 580;
-const H = 360;
+const W = 400;
+const H = 310;
 const CX = W / 2;
 const CY = H / 2;
 const R = 120;
@@ -38,7 +38,7 @@ export function FlavorRadar({ spokes, takeaway }: Props) {
             ))}
             {spokes.map((spoke, i) => {
               const [x, y] = point(i, n, 1);
-              const [lx, ly] = point(i, n, 1.12);
+              const [lx, ly] = point(i, n, 1.15);
               const anchor = Math.abs(lx - CX) < 8 ? "middle" : lx > CX ? "start" : "end";
               const color = wheelColorClass(spoke.color);
               return (

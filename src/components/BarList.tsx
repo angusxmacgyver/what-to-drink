@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Entry } from "../lib/analytics";
 
 type Props = {
@@ -10,6 +11,9 @@ type Props = {
 export function BarList({ title, entries, takeaway, layout = "rows" }: Props) {
   const max = Math.max(1, ...entries.map((e) => e.count));
 
+  const bar = (e: Entry) =>
+    e.count ? <span className="bar-fill" style={{ "--share": `${(e.count / max) * 100}%` } as CSSProperties} /> : null;
+
   return (
     <article className="chart-card">
       <h2>{title}</h2>
@@ -19,7 +23,7 @@ export function BarList({ title, entries, takeaway, layout = "rows" }: Props) {
             <li key={e.label}>
               <span className="bar-label">{e.label}</span>
               <span className="bar-track">
-                <span className="bar-fill" style={{ width: `${(e.count / max) * 100}%` }} />
+                {bar(e)}
               </span>
               <span className="bar-count">{e.count}</span>
             </li>
@@ -31,7 +35,7 @@ export function BarList({ title, entries, takeaway, layout = "rows" }: Props) {
             <li key={e.label}>
               <span className="bar-count">{e.count}</span>
               <span className="bar-column">
-                <span className="bar-fill" style={{ height: `${(e.count / max) * 100}%` }} />
+                {bar(e)}
               </span>
               <span className="bar-label">{e.label}</span>
             </li>

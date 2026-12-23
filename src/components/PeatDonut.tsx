@@ -7,7 +7,22 @@ type Props = {
   takeaway: string;
 };
 
+/** Makes the ring 100 long, so a share is a length. */
 const RADIUS = 15.9155;
+const GAP = 0.8;
+/** The least a kind with any bottles is drawn, so that one bottle among hundreds can be seen. */
+const SLIVER = 1.2;
+
+/** Each kind's length on the ring. Gaps come out of the whole, and slivers out of the largest. */
+function lengths(counts: number[]): number[] {
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  const kinds = counts.filter(Boolean).length;
+  const room = kinds > 1 ? 100 - kinds * GAP : 100;
+  const drawn = counts.map((count) => (count ? Math.max(SLIVER, (count / total) * room) : 0));
+  const over = drawn.reduce((sum, length) => sum + length, 0) - room;
+  const largest = drawn.indexOf(Math.max(...drawn));
+  return drawn.map((length, i) => (total && i === largest ? length - over : length));
+}
 
 export function PeatDonut({ peaty, notPeaty, untagged, takeaway }: Props) {
   const total = peaty + notPeaty + untagged || 1;
@@ -16,7 +31,8 @@ export function PeatDonut({ peaty, notPeaty, untagged, takeaway }: Props) {
     { key: "not-peaty", label: "Not peaty", count: notPeaty },
     { key: "untagged", label: "Untagged", count: untagged },
   ];
-  let offset = 0;
+  const drawn = lengths(segments.map((seg) => seg.count));
+  let offset = GAP / 2;
 
   return (
     <article className="chart-card">
@@ -24,8 +40,9 @@ export function PeatDonut({ peaty, notPeaty, untagged, takeaway }: Props) {
       <div className="donut-wrap">
         <svg viewBox="0 0 42 42" className="donut" role="img" aria-label={takeaway}>
           <circle className="donut-hole" cx="21" cy="21" r={RADIUS} />
-          {segments.map((seg) => {
-            const length = (seg.count / total) * 100;
+          {segments.map((seg, i) => {
+            const length = drawn[i];
+            if (!length) return null;
             const circle = (
               <circle
                 key={seg.key}
@@ -37,7 +54,7 @@ export function PeatDonut({ peaty, notPeaty, untagged, takeaway }: Props) {
                 strokeDashoffset={25 - offset}
               />
             );
-            offset += length;
+            offset += length + GAP;
             return circle;
           })}
           <text x="21" y="21" className="donut-value">
