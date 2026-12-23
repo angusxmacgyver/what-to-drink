@@ -8,6 +8,7 @@
 
 **Next session (as of 16 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
+- **Reskin (planning).** The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111). Direction, palette, type, Characteristics, core controls and spacing are settled on the throwaway branch `prototype/reskin-direction`. Next is [Approve the design system](https://github.com/angusxmacgyver/what-to-drink/issues/119). No production code yet.
 - **Filter drawer:** #53, then #32, which lands after it. #54 and #85 are shipped. The prototype is on `proto/filter-drawer`, and an unmerged #53 build may exist on another machine.
 - **Detail reorder (#96):** in review as one PR, the last of #47's first slices. The header (#102) and the Bottles list (#103) are merged. It is `ready-for-agent`, and #98 blocks #37.
 - **Drams (#9):** #37 first, then #38, #39, #41, and #42. #28 closed on 2 Dec 2026, so nothing blocks #37.
