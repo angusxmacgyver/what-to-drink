@@ -133,8 +133,9 @@ export function LibraryCard({
   );
 }
 
+// The number never parts from its word, so a narrow banner breaks its counts only between the two.
 function itemCount(count: number, singular: string) {
-  return `${count} ${singular}${count === 1 ? "" : "s"}`;
+  return `${count}\u00a0${singular}${count === 1 ? "" : "s"}`;
 }
 
 export function DistilleryHeader({
@@ -150,7 +151,7 @@ export function DistilleryHeader({
     <header className="distillery-head">
       <h2>{distillery}</h2>
       <span>
-        {itemCount(expressions, "expression")} · {itemCount(bottles, "bottle")}
+        {itemCount(expressions, "expression")}{"\u00a0· "}{itemCount(bottles, "bottle")}
       </span>
     </header>
   );
@@ -226,20 +227,20 @@ function PhoneRow({
   onToggle: () => void;
 }) {
   const name = `${row.distillery} ${row.bottling}`;
-  const classes = ["row", "phone-row", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ");
+  const classes = ["row", "phone-row", expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ");
   return (
     <article id={rowId(row.bottleKey)} className={classes}>
       <button type="button" className="phone-line" aria-expanded={expanded} aria-label={name} title={name} onClick={onToggle}>
-        <span className="phone-text">
-          <strong className="phone-name"><em>{row.bottling}</em></strong>
-          <span className="phone-facts">{phoneFacts(row)}</span>
-        </span>
-        {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
         {wheel.length ? (
           <span className="phone-wheel">
             <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
           </span>
         ) : null}
+        <span className="phone-text">
+          <strong className="phone-name"><em>{row.bottling}</em></strong>
+          <span className="phone-facts">{phoneFacts(row)}</span>
+        </span>
+        {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
       </button>
       {expanded ? (
         <ExpressionDetail bottles={row.bottles} wheel={wheel} onFlavorsClick={onToggle} landed={landed} showProfile {...actions} />
@@ -382,7 +383,7 @@ function DistillerySection({
             <article
               key={row.bottleKey}
               id={rowId(row.bottleKey)}
-              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : "", showWheel ? "with-wheel" : ""]
+              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : "", wheel.length ? "with-wheel" : ""]
                 .filter(Boolean)
                 .join(" ")}
             >
@@ -392,15 +393,19 @@ function DistillerySection({
                 aria-expanded={expanded}
                 onClick={() => onToggle(row.bottleKey)}
               >
+                {isPicked ? (
+                  <span className="your-dram">Your dram · Bottle is at: {picked?.location || "not tagged yet"}</span>
+                ) : null}
                 <span className="who">
-                  {isPicked ? (
-                    <span className="your-dram">Your dram · Bottle is at: {picked?.location || "not tagged yet"}</span>
-                  ) : null}
                   <strong><em>{row.bottling}</em></strong>
                 </span>
-                <span className="list-facts">Age: {row.ageLabel} | ABV: {row.abvLabel}</span>
                 <span className={`theme ${smwsThemeClass(row.theme)}`}>{row.theme}</span>
-                {row.stock > 1 ? <span className="stock">×{row.stock}</span> : <span />}
+                <span className="list-facts">
+                  <span><span className="fact-label">Age:</span> {row.ageLabel}</span>
+                  <span className="fact-bar"> | </span>
+                  <span><span className="fact-label">ABV:</span> {row.abvLabel}</span>
+                </span>
+                {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
               </button>
               {expanded ? (
                 <ExpressionDetail

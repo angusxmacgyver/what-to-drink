@@ -4,7 +4,7 @@ import { rulesOf, type Rule } from "./contrast";
 /**
  * What the real stylesheet gives a rendered element. The test environment doesn't apply the app's
  * styles, so this does: inline style first, then the strongest matching rule, then an SVG attribute,
- * then the parent's value for a property that inherits.
+ * then the parent's value for a property that inherits. Name a pseudo-element, such as `::after`, to ask about that instead.
  */
 const rulesAt = new Map<number, Rule[]>();
 const inherits = (property: string) => property.startsWith("--") || ["color", "fill", "stroke"].includes(property);
@@ -23,19 +23,21 @@ function matches(element: Element, selector: string): boolean {
   }
 }
 
-export function applied(element: Element, property: string, width: number): string | undefined {
+export function applied(element: Element, property: string, width: number, pseudo: "" | "::before" | "::after" = ""): string | undefined {
   if (!rulesAt.has(width)) rulesAt.set(width, rulesOf(appStyles(), width));
   const inline = (element as HTMLElement | SVGElement).style.getPropertyValue(property);
-  if (inline) return inline;
+  if (inline && !pseudo) return inline;
   let best: { value: string; strength: number } | undefined;
   for (const rule of rulesAt.get(width)!) {
     const value = rule.declarations.get(property);
     if (value === undefined) continue;
     for (const selector of rule.selectors) {
-      if (matches(element, selector) && (!best || strength(selector) >= best.strength)) best = { value, strength: strength(selector) };
+      if (!selector.endsWith(pseudo)) continue;
+      if (matches(element, pseudo ? selector.slice(0, -pseudo.length) : selector) && (!best || strength(selector) >= best.strength)) best = { value, strength: strength(selector) };
     }
   }
   if (best) return best.value;
+  if (pseudo) return inherits(property) ? applied(element, property, width) : undefined;
   const attribute = element.getAttribute(property);
   if (attribute) return attribute;
   return inherits(property) && element.parentElement ? applied(element.parentElement, property, width) : undefined;

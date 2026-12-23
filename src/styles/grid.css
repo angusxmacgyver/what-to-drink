@@ -50,7 +50,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pick-pulse { animation: none; }
 }
-.your-dram { font-size: var(--type-14); color: var(--gold); font-weight: 600; }
+.your-dram { font-size: var(--type-14); color: var(--identity); font-weight: 600; }
 .card-where { font-weight: 600; color: var(--amber); }
 
 .card-distillery,
