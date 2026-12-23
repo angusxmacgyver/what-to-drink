@@ -905,27 +905,6 @@ describe("phone List (#107)", () => {
     expect(document.querySelector(".detail")).toBeNull();
   });
 
-  it("leaves a gap between an opened phone Detail's Characteristics and its notes", async () => {
-    const styles = appStyles();
-    const style = document.createElement("style");
-    style.textContent = styles;
-    document.head.append(style);
-    viewport(true);
-    const noted = bottle({
-      id: "noted",
-      bottleKey: "ardbeg::noted",
-      bottling: "Noted Year",
-      wheelFamilies: ["peaty"],
-      wheelDescriptors: ["IODINE"],
-      tastingNotes: "Red fruit and smoke",
-    });
-    render(library([noted]));
-    await userEvent.click(screen.getByRole("button", { name: "Ardbeg Noted Year" }));
-    const stage = document.querySelector(".phone-row .notes-stage") as HTMLElement;
-    expect(parseFloat(getComputedStyle(stage).marginTop)).toBeGreaterThanOrEqual(16);
-    style.remove();
-  });
-
   describe("crossing the phone breakpoint (#107)", () => {
     // A stand-in for the phone check that can fire its change event, as a window crossing it would.
     function crossable(start: boolean) {

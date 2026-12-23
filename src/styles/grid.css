@@ -148,11 +148,8 @@
 
 .library-grid > .detail {
   grid-column: 1 / -1;
-  background: var(--bg-2);
-  --surface: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px 18px 18px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--corner);
 }
 
 /* Phone Grid (#107): a mosaic of Wheel pictures, four across, each with the expression's name under it. */

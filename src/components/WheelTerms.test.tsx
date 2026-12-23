@@ -109,7 +109,8 @@ describe.each(THEMES)("Characteristics' colors in %s", (theme) => {
     for (const color of COLORS) {
       const family = `var(--wheel-${color.toLowerCase()})`;
       const parts = [...screen.getByRole("group", { name: color }).children];
-      for (const surface of SURFACES) {
+      // The Detail fills its own surface, Raised, so nothing under it shows through.
+      for (const surface of detail ? ["var(--raised)"] : SURFACES) {
         [name, descriptors].forEach((share, i) => {
           const difference = contrast(theme, `color-mix(in srgb, ${family} ${share}%, ${surface})`, behind(parts[i], surface, width), { "--family-color": family });
           expect(difference).toBeLessThan(1.005);

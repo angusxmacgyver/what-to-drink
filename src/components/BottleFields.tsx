@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import type { Bottle, SmwsExtras } from "../types";
+import type { Bottle, SmwsExtras, WheelFamily } from "../types";
+import { FlavorSection } from "./WheelTerms";
 
 function Field({ label, value }: { label: string; value: string }) {
   if (!value) return null;
@@ -67,32 +68,35 @@ function SocietyFields({ smws }: { smws: SmwsExtras | null }) {
 }
 
 /**
- * The opened bottle's Detail, in order: the line, the flavor (passed in), Tasting notes, Notes,
- * Society, then whatever the caller adds after (the Bottles list, or a Graveyard's Date finished).
+ * The opened bottle's Detail, in order: the line and the flavor, Tasting notes, Notes, Society, then
+ * whatever the caller adds after (the Bottles list, or a Graveyard's Date finished). `bottles` are all the
+ * expression's bottles, whose wheel terms are shown together.
  */
 export function BottleFields({
   bottle,
+  bottles = [bottle],
+  wheel = [],
   showProfile = false,
-  flavor,
+  onFlavorsClick,
   children,
 }: {
   bottle: Bottle;
+  bottles?: Bottle[];
+  wheel?: WheelFamily[];
   showProfile?: boolean;
-  flavor?: ReactNode;
+  onFlavorsClick?: () => void;
   children?: ReactNode;
 }) {
-  const hasNotes = Boolean(bottle.notes);
-  const hasTasting = Boolean(bottle.tastingNotes);
   return (
     <div className="bottle-fields">
-      <DetailLine bottle={bottle} showProfile={showProfile} />
-      {flavor}
-      {hasNotes || hasTasting ? (
-        <div className={hasNotes && hasTasting ? "notes-stage" : "notes-stage solo"}>
-          <NoteCard label="Tasting notes" body={bottle.tastingNotes} />
-          <NoteCard label="Notes" body={bottle.notes} />
-        </div>
-      ) : null}
+      <FlavorSection
+        wheel={wheel}
+        bottles={bottles}
+        facts={<DetailLine bottle={bottle} showProfile={showProfile} />}
+        onClick={onFlavorsClick}
+      />
+      <NoteCard label="Tasting notes" body={bottle.tastingNotes} />
+      <NoteCard label="Notes" body={bottle.notes} />
       <SocietyFields smws={bottle.smws} />
       {children}
     </div>
