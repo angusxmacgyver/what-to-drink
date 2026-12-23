@@ -2,7 +2,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applied, behind } from "../test/cascade";
-import { contrast, role, THEMES } from "../test/contrast";
+import { contrast, role, rulesOf, THEMES } from "../test/contrast";
+import { appStyles } from "../test/styles";
 import { visitBottle } from "../test/visitCatalog";
 import type { Bottle, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
@@ -295,6 +296,13 @@ describe("the owner's actions in the Detail", () => {
         expect(surfaces).toContain("var(--hover)");
         expect(contrast(theme, applied(words, "color", 1280) ?? "var(--text)", surfaces)).toBeGreaterThanOrEqual(4.5);
       }
+    }
+    // Kill sits in a filled box, so the usual hover fill would not show.
+    const hovered = rulesOf(appStyles(), 1280).filter((rule) => rule.declarations.has("background") && rule.selectors.some((selector) => selector.includes(":hover") && red[0].matches(selector.replace(":hover", ""))));
+    const fill = hovered.at(-1)!.declarations.get("background")!;
+    for (const theme of THEMES) {
+      expect(contrast(theme, fill, ["var(--hover)"])).toBeGreaterThan(1.05);
+      expect(contrast(theme, "var(--danger-text)", [fill])).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

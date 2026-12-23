@@ -139,6 +139,9 @@
   margin-top: 0;
 }
 
+/* The usual hover fill is the box's own. */
+.bottle-splits .danger:not(:disabled):hover { background: var(--raised); }
+
 .note-card p {
   margin: 0;
   font-family: var(--font-serif);
