@@ -14,7 +14,7 @@ const R_LABEL_TOP = 113.3;
 const R_LABEL_BOTTOM = 118.2;
 /** Tuning knob: fill radius = strength ^ FILL_EXPONENT, so area tracks strength. 1 = linear. */
 const FILL_EXPONENT = 0.5;
-/** The family's color comes from its wheel class (see `.wheel-*` in index.css). */
+/** The family's color comes from its wheel class (see `.wheel-*` in styles/characteristics.css). */
 const FAMILY_FILL = "var(--family-color)";
 
 const polar = (radius: number, degrees: number): [number, number] => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { cleanup, render } from "@testing-library/react";
-import { readFileSync } from "node:fs";
+import { appStyles } from "../test/styles";
 import { emptyFilters } from "../types";
 import { FilterDrawer, FiltersButton, trapTab } from "./FilterDrawer";
 
@@ -51,8 +51,7 @@ describe("FiltersButton", () => {
       cleanup();
       document.head.innerHTML = "";
     });
-    // Vitest strips CSS imports, so the stylesheet is read from disk.
-    const styles = readFileSync("src/index.css", "utf8");
+    const styles = appStyles();
     const pill = () => {
       const style = document.createElement("style");
       style.textContent = styles;

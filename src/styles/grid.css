@@ -1,0 +1,192 @@
+/* The Library as a Grid: cards, the phone's mosaic, and the Pick's mark and pulse.
+   The pulse also plays on List rows. It stays here because a card is styled before it and a phone tile after it. */
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.library-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  /* The card's width sizes its Wheel picture (see the container query below). */
+  container-type: inline-size;
+  /* The Wheel picture's spokes and hub take the card's background, not the page's. */
+  --card-bg: var(--bg-2);
+}
+
+.library-card:hover,
+.library-card.open {
+  border-color: var(--gold);
+}
+
+.library-card.open {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.library-card.picked { box-shadow: 0 0 0 3px var(--gold); }
+.library-card.open.picked { box-shadow: inset 0 0 0 1px var(--gold), 0 0 0 3px var(--gold); }
+@keyframes pick-pulse {
+  0% { box-shadow: 0 0 0 0 transparent; transform: scale(1); }
+  35% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--gold) 35%, transparent); transform: scale(1.02); }
+  70% { box-shadow: 0 0 0 3px var(--gold); transform: scale(1); }
+  100% { box-shadow: var(--pulse-rest); transform: scale(1); }
+}
+.pick-pulse { --pulse-rest: 0 0 0 3px var(--gold); animation: pick-pulse 1100ms ease-in-out both; border-radius: 12px; }
+.row.pick-pulse { --pulse-rest: 0 0 0 0 transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pick-pulse { animation: none; }
+}
+.your-dram { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.card-where { font-weight: 700; color: var(--amber); }
+
+.card-distillery,
+.card-expression,
+.card-origin {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.card-distillery {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-expression {
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.card-origin {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* The title spans the card; ×N sits at its top-right, on the title's line. */
+.card-titlerow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.card-titlerow .card-expression {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-titlerow .stock {
+  flex: none;
+}
+
+/* Origin and Age/ABV stack under the title, top-aligned; the Wheel picture sits on the right. */
+.card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.card-wheel {
+  flex: none;
+  align-self: center;
+  display: flex;
+}
+
+.card-wheel .wheel-picture {
+  display: block;
+  width: 76px;
+  height: 76px;
+}
+
+@container (max-width: 250px) {
+  .card-wheel .wheel-picture {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 14px;
+}
+
+/* Age and ABV each stay whole; the line wraps between them when the card is narrow. */
+.card-fact {
+  white-space: nowrap;
+}
+
+.library-grid > .detail {
+  grid-column: 1 / -1;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px 18px;
+}
+
+/* Phone Grid (#107): a mosaic of Wheel pictures, four across, each with the expression's name under it. */
+.library-grid.phone-mosaic {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+
+.phone-tile {
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.phone-tile:hover,
+.phone-tile.open { border-color: var(--gold); }
+
+.phone-tile .wheel-picture { display: block; width: 100%; height: auto; }
+
+.phone-tile-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.phone-tile.picked { box-shadow: 0 0 0 2px var(--gold); }
