@@ -122,6 +122,11 @@ describe("a Detail with something missing", () => {
     { missing: "a Flavor Wheel", bottle: { wheelDescriptors: [] }, gone: ["Characteristics", "Wheel"], wheelList: [] },
     { missing: "all of them", bottle: none, gone: ["Primary cask", "Secondary cask", "Characteristics", "Tasting notes", "Notes", "Society"] },
     {
+      missing: "everything beside the Wheel",
+      bottle: { ...none, region: "", theme: "" },
+      gone: PARTS.filter((part) => part !== "Bottles"),
+    },
+    {
       missing: "all of them, its Region, Profile and the Flavor Wheel",
       bottle: { ...none, region: "", theme: "" },
       gone: PARTS.filter((part) => part !== "Bottles").concat("Wheel"),
@@ -152,21 +157,69 @@ describe("a Detail with something missing", () => {
 });
 
 describe("the Detail's look", () => {
-  it.each(PLACES)("keeps every block clear of the one above it, from the %s", async (place) => {
+  /** The space left between two parts one above the other, or nothing when they sit side by side. */
+  const spaceBetween = (above: Element, below: Element, width: number) => {
+    let shared = above.parentElement!;
+    while (!shared.contains(below)) shared = shared.parentElement!;
+    return applied(shared, "display", width) === "flex" && applied(shared, "flex-direction", width) === "column" ? px(applied(shared, "gap", width)) : undefined;
+  };
+
+  it.each(PLACES)("stacks its blocks, Tasting notes above Notes, each clear of the one above, from the %s", async (place) => {
     for (const phone of [true, false]) {
       onPhone(phone);
       const detail = await openFrom(place);
-      const notes = within(detail).getByText("Notes").parentElement!;
-      const stack = notes.parentElement!;
-      expect(stack).toContainElement(within(detail).getByText("Tasting notes"));
-      for (const last of ["Bottles", "Date finished"].flatMap((name) => within(detail).queryAllByText(name))) expect(stack).toContainElement(last);
+      const part = (name: string) => within(detail).getByText(name);
+      const wheelPicture = within(detail).getByRole("img", { name: "Flavor Wheel" });
+      const last = part(place === "Graveyard" ? "Date finished" : "Bottles");
+      const top = phone ? [part("Region"), wheelPicture, part("Characteristics")] : [part("Region"), part("Characteristics")];
+      const blocks = [...top, part("Tasting notes"), part("Notes"), part("Society"), last];
       for (const width of phone ? [PHONE] : WIDTHS.slice(1)) {
-        expect(applied(stack, "flex-direction", width)).toBe("column");
-        expect(px(applied(stack, "gap", width))).toBeGreaterThanOrEqual(16);
+        expect(blocks.slice(1).map((block, i) => spaceBetween(blocks[i], block, width))).toEqual(blocks.slice(1).map(() => 16));
+        if (!phone) expect(spaceBetween(wheelPicture, part("Tasting notes"), width)).toBe(16);
       }
       cleanup();
       localStorage.clear();
     }
+  });
+
+  it("lines its text up with the expression's name on a laptop, and with a row that has no Wheel", async () => {
+    onPhone(false);
+    for (const wheelList of [wheel, []]) {
+      const detail = await openFrom("List", [full], wheelList);
+      const line = screen.getByRole("button", { name: /Ten/ });
+      const inset = (element: Element) => {
+        const value = applied(element, "padding-left", 1280);
+        return value?.startsWith("var(--row-wheel-room") ? (applied(element, "--row-wheel-room", 1280) ?? "0px") : (value ?? "0px");
+      };
+      expect(parseFloat(inset(detail))).toBe(parseFloat(inset(line)));
+      expect(parseFloat(inset(detail))).toBe(wheelList.length ? 92 : 0);
+      cleanup();
+    }
+  });
+
+  it("fills an opened row to the double rule on a laptop and to the screen's edges on a phone, and its name stays put", async () => {
+    onPhone(false);
+    const wide = (await openFrom("List")).closest("article")!;
+    expect([applied(wide, "margin-left", 1280), applied(wide, "padding-left", 1280)]).toEqual(["calc(-1 * var(--space-16))", "var(--space-16)"]);
+    expect(applied(wide, "margin-left", 820)).toBeUndefined();
+    cleanup();
+    onPhone(true);
+    const narrow = (await openFrom("List")).closest("article")!;
+    // Both sizes of phone: upright, and held sideways.
+    for (const width of [PHONE, 812]) {
+      expect([applied(narrow, "margin-inline", width), applied(narrow, "padding-inline", width)]).toEqual(["calc(-1 * var(--space-24))", "var(--space-24)"]);
+    }
+    await userEvent.click(screen.getByRole("button", { name: /Ten/ }));
+    expect(applied(narrow, "margin-inline", PHONE)).toBeUndefined();
+  });
+
+  it.each(THEMES)("tells an open Grid Detail and each bottle's box from what is behind them in %s", async (theme) => {
+    const detail = await openFrom("Grid");
+    const edge = applied(detail, "border", 1280)!.replace("1px solid ", "");
+    expect(contrast(theme, edge, ["var(--raised)"])).toBeGreaterThanOrEqual(3);
+    expect(contrast(theme, edge, ["var(--page)"])).toBeGreaterThanOrEqual(3);
+    const box = within(detail).getByText("Open · House shelf").parentElement!;
+    expect(contrast(theme, applied(box, "background", 1280)!, ["var(--raised)"])).toBeGreaterThan(1.1);
   });
 
   it.each(PLACES)("sits on Raised with a Wheel to match, from the %s", async (place) => {
@@ -236,5 +289,12 @@ describe("the owner's actions in the Detail", () => {
     expect(onEdit.mock.calls).toEqual([[backup]]);
     const red = screen.getAllByRole("button").filter((button) => applied(button, "color", 1280) === "var(--danger-text)");
     expect(red.map((button) => button.textContent)).toEqual(["Kill → Graveyard", "Kill → Graveyard"]);
+    for (const theme of THEMES) {
+      for (const words of screen.getAllByRole("listitem").flatMap((line) => [line.firstElementChild!, ...within(line).getAllByRole("button")])) {
+        const surfaces = behind(words, "var(--page)", 1280);
+        expect(surfaces).toContain("var(--hover)");
+        expect(contrast(theme, applied(words, "color", 1280) ?? "var(--text)", surfaces)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
