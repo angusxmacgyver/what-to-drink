@@ -1,0 +1,11 @@
+/* The whole stylesheet, one file per area. Order matters: at equal specificity a later rule wins,
+   so a rule may only move to another file if no element can match it and a rule it passes over. */
+@import "./page.css";
+@import "./list.css";
+@import "./grid.css";
+@import "./characteristics.css";
+@import "./detail.css";
+@import "./filters.css";
+@import "./graveyard.css";
+@import "./analytics.css";
+@import "./owner.css";

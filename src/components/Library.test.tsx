@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { appStyles } from "../test/styles";
 import type { Bottle, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
 import { detailBottle, groupLibrary } from "../lib/library";
@@ -618,7 +618,7 @@ describe("opened list row header (#96)", () => {
   });
 
   it("lays an opened header out from the left, and a collapsed one on its columns", () => {
-    const styles = readFileSync("src/index.css", "utf8");
+    const styles = appStyles();
     const style = document.createElement("style");
     style.textContent = styles;
     document.head.append(style);
@@ -906,7 +906,7 @@ describe("phone List (#107)", () => {
   });
 
   it("leaves a gap between an opened phone Detail's Characteristics and its notes", async () => {
-    const styles = readFileSync("src/index.css", "utf8");
+    const styles = appStyles();
     const style = document.createElement("style");
     style.textContent = styles;
     document.head.append(style);

@@ -1,0 +1,112 @@
+/* Characteristics, the colors of Families and Profiles, and the Wheel picture's lettering. */
+
+.flavors {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.flavor-lane { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: start; }
+
+.flavor-lane-label,
+.flavor-cluster-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.flavor-lane-content { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.flavor-cluster {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px; border-left: 3px solid var(--family-color);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--family-color) 8%, transparent);
+}
+
+.flavor-cluster-label { color: var(--ink); letter-spacing: 0.06em; }
+.flavors.toggles { cursor: pointer; }
+
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.wheel-yellow { --family-color: var(--wheel-yellow); }
+.wheel-orange { --family-color: var(--wheel-orange); }
+.wheel-violet { --family-color: var(--wheel-violet); }
+.wheel-green { --family-color: var(--wheel-green); }
+.wheel-blue { --family-color: var(--wheel-blue); }
+.wheel-grey { --family-color: var(--wheel-grey); }
+.wheel-brown { --family-color: var(--wheel-brown); }
+.wheel-red { --family-color: var(--wheel-red); }
+.wheel-neutral { --family-color: var(--muted); }
+
+.tag.wheel-term {
+  border: 1px solid var(--family-color);
+  background: color-mix(in srgb, var(--family-color) 12%, transparent);
+  color: var(--ink);
+}
+
+.tag.wheel-term.term-family {
+  background: color-mix(in srgb, var(--family-color) 32%, var(--bg-2));
+  font-weight: 700;
+}
+
+.tag.wheel-term.wheel-neutral {
+  border-style: dashed;
+  background: transparent;
+}
+
+.smws-theme-young-spritely { --family-color: #c58bc1; }
+.smws-theme-sweet-fruity-mellow { --family-color: #a65eac; }
+.smws-theme-spicy-sweet { --family-color: #743b88; }
+.smws-theme-spicy-dry { --family-color: #f7aa55; }
+.smws-theme-deep-rich-dried-fruits { --family-color: #ec7d2e; }
+.smws-theme-old-dignified { --family-color: #bd3c40; }
+.smws-theme-light-delicate { --family-color: #75c6d3; }
+.smws-theme-juicy-oak-vanilla { --family-color: #58a8ce; }
+.smws-theme-oily-coastal { --family-color: #2876a1; }
+.smws-theme-lightly-peated { --family-color: #acd48c; }
+.smws-theme-peated { --family-color: #70b74b; }
+.smws-theme-heavily-peated { --family-color: #2c7b3c; }
+.smws-theme-fragrant-floral { --family-color: #ed788b; }
+.smws-theme-toasted-oak-vanilla { --family-color: #f5a139; }
+.smws-theme-sweet-zesty { --family-color: #f26a0e; }
+.smws-theme-dried-fruits-spices { --family-color: #df1018; }
+.smws-theme-ripe-fruits-honey { --family-color: #98217f; }
+.smws-theme-coastal-maritime { --family-color: #0e7498; }
+.smws-theme-bold-peaty { --family-color: #078648; }
+.smws-theme-smoky-fruity { --family-color: #78bb43; }
+.smws-theme-other { --family-color: var(--line-strong); }
+
+/* The Family name, white, curved inside the outer band of the large wheel. */
+.wheel-picture-label {
+  font: 800 6.6px/1 system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.25);
+  stroke-width: 0.5px;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .flavor-lane { grid-template-columns: 1fr; }
+}

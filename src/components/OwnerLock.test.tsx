@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { appStyles } from "../test/styles";
 import { OwnerLock } from "./OwnerLock";
 
 describe("the owner popover's stacking, with the app's stylesheet", () => {
@@ -9,8 +9,7 @@ describe("the owner popover's stacking, with the app's stylesheet", () => {
     cleanup();
     document.head.innerHTML = "";
   });
-  // Vitest strips CSS imports, so the stylesheet is read from disk.
-  const styles = readFileSync("src/index.css", "utf8");
+  const styles = appStyles();
   const layer = (el: Element) => Number(getComputedStyle(el).zIndex);
 
   it("shows over the sticky Library header, and under the Applied bar and the filter drawer", async () => {

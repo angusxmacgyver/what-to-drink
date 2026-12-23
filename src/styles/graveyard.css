@@ -1,0 +1,20 @@
+/* The Graveyard's own columns and labels, over the List's rows. */
+
+.row-main.grave {
+  grid-template-columns: minmax(220px, 2.2fr) 70px 80px 160px;
+}
+
+.list-head {
+  cursor: default;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.list-head:hover {
+  background: none;
+}
