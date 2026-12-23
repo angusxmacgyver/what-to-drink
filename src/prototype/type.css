@@ -1,0 +1,67 @@
+/* PROTOTYPE, throwaway (issue #115). Six font pairings on option 5, through `?type=A` to `F`, all on one
+   scale of six sizes: 14 16 18 24 32 52. Without `?type=`, option 5 keeps the type it was approved with.
+   Wheel and chart lettering scales with its picture, so it sits outside the scale. Analytics isn't covered. */
+:root[data-direction="5"][data-type] {
+  --name-font: var(--display); --title-weight: 600; --title-track: -0.01em; --title-lead: 1.1;
+  --t1: 14px; --t2: 16px; --t3: 18px; --t4: 24px; --t5: 32px; --t6: 52px;
+  /* Distillery names by width: laptop, iPad, phone. */
+  --dist: var(--t4); --dist-mid: var(--t3); --dist-phone: var(--t4);
+
+  &[data-type="A"] { --display: "Source Serif 4", Georgia, serif; --body: "Hanken Grotesk", system-ui, sans-serif; }
+  &[data-type="B"] { --display: "Brygada 1918", Georgia, serif; --body: "Hanken Grotesk", system-ui, sans-serif; }
+  &[data-type="C"] { --display: "Literata", Georgia, serif; --body: "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+  /* Condensed faces read a step smaller, so distilleries go one step up. */
+  &[data-type="D"] {
+    --display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; --body: "Hanken Grotesk", system-ui, sans-serif;
+    --name-font: "Source Serif 4", Georgia, serif; --title-weight: 800; --title-track: 0; --title-lead: 0.95;
+    --dist: var(--t5); --dist-mid: var(--t4);
+  }
+  &[data-type="E"] {
+    --display: "Big Shoulders Stencil", "Arial Narrow", sans-serif; --body: "Barlow", system-ui, sans-serif;
+    --name-font: "Barlow", system-ui, sans-serif; --title-weight: 800; --title-track: 0; --title-lead: 0.95;
+    --dist: var(--t5); --dist-mid: var(--t4);
+  }
+  /* A, with the stencil on distillery names only. */
+  &[data-type="F"] {
+    --display: "Source Serif 4", Georgia, serif; --body: "Hanken Grotesk", system-ui, sans-serif;
+    --dist: var(--t5); --dist-mid: var(--t4);
+    .distillery-head h2 { font-family: "Big Shoulders Stencil", "Arial Narrow", sans-serif; font-weight: 800; letter-spacing: 0; line-height: 0.95; }
+  }
+
+  h1, h2, .brand { font-weight: var(--title-weight); letter-spacing: var(--title-track); }
+
+  /* 14: facts, tags, labels, counts */
+  .detail-label, .section-label, .note-card h3, .field dt, .eyebrow, .your-dram, .constraint-flag, .chipset-label,
+  .hist-head, .hist-readout, .hist-axis, .hist-unit, .filters label, .flavor-lane-label, .flavor-cluster, .flavor-cluster-label,
+  .tag, .tag.wheel-term, .result .tag, .stock, .list-head, .card-origin, .card-facts, .lock-error, .wheel-report, .chipset-clear,
+  .chipset-hint, .filters-badge, .multi-label, .multi-count, .multi-option, .multi-clear, .owner-form label,
+  .distillery-head span, .library-head .count, .phone-facts, .phone-tile-name { font-size: var(--t1); }
+  /* 16: buttons, navigation, inputs, chips */
+  .roll, .applied-bar .roll, .drawer .pick-foot .roll, .fancy-mode, .multi-summary, .owner-form textarea,
+  .chip, .drawer .chipset-row .chip { font-size: var(--t2); }
+  /* 18: expression names and notes */
+  .who strong em, .card-expression, .phone-name { font-family: var(--name-font); font-size: var(--t3); }
+  .note-card p { font-family: var(--name-font); font-size: var(--t3); }
+  .walk { font-size: var(--t3); }
+  /* 24 */
+  .brand, .library-head.compact h1 { font-size: var(--t4); }
+  .distillery-head h2 { font-size: var(--dist); line-height: var(--title-lead); }
+  /* 32 */
+  .drawer-head h2, .result h2 { font-size: var(--t5); line-height: var(--title-lead); }
+  /* 52 */
+  .library-head h1, .panel h1 { font-size: var(--t6); }
+  .library-head.compact h1 { font-size: var(--t4); }
+
+  @media (min-width: 741px) and (max-width: 960px) { .distillery-head h2 { font-size: var(--dist-mid); } }
+  @media (max-width: 640px) {
+    .library-head h1, .panel h1 { font-size: var(--t5); }
+    .library-head.compact h1 { font-size: var(--t4); }
+    .distillery-head h2 { font-size: var(--dist-phone); }
+    /* A serif title is too wide to share a phone's line with the count or, scrolled, the buttons. */
+    &:is([data-type="A"], [data-type="B"], [data-type="C"], [data-type="F"]) {
+      .library-head .count { max-width: 112px; line-height: 1.15; text-align: right; }
+      .library-head.compact h1 { font-size: var(--t3); }
+    }
+    @media (max-width: 350px) { .library-head h1 { font-size: var(--t4); } .library-head.compact h1 { font-size: var(--t3); } }
+  }
+}

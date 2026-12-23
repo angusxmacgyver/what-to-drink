@@ -15,11 +15,27 @@ const DIRECTIONS = [
   { key: "5", name: "Islay banner" },
 ];
 
+/** Font pairings on option 5 (issue #115), through `?type=`; F steps through them. "" is the type as approved. */
+const TYPES = [
+  { key: "", name: "As approved" },
+  { key: "A", name: "Source Serif" },
+  { key: "B", name: "Brygada" },
+  { key: "C", name: "Literata" },
+  { key: "D", name: "Condensed" },
+  { key: "E", name: "Barrel stencil" },
+  { key: "F", name: "Stencil distillery" },
+];
+
 const params = () => new URLSearchParams(window.location.search);
 
 function readKey(): string {
   const key = params().get("variant");
   return DIRECTIONS.some((d) => d.key === key) ? key! : "5";
+}
+
+function readType(): string {
+  const type = params().get("type") ?? "";
+  return TYPES.some((t) => t.key === type) ? type : "";
 }
 
 /** Read before the first paint, so a link opens in its theme. */
@@ -30,30 +46,49 @@ export function askedTheme(): Theme | null {
 
 function writeParam(name: string, value: string) {
   const next = params();
-  next.set(name, value);
+  if (value) next.set(name, value);
+  else next.delete(name);
   window.history.replaceState(null, "", `?${next}`);
 }
 
 export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (next: Theme) => void }) {
   const [key, setKey] = useState(readKey);
+  const [type, setType] = useState(readType);
   const [folded, setFolded] = useState(() => window.innerWidth < 900);
   const at = DIRECTIONS.findIndex((d) => d.key === key);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.direction = key;
   }, [key]);
+  useLayoutEffect(() => {
+    if (type) document.documentElement.dataset.type = type;
+    else delete document.documentElement.dataset.type;
+  }, [type]);
 
   // Rows change height between directions, so hold the first bottle in view where it was.
-  const step = (by: number) => {
-    const next = DIRECTIONS[(at + by + DIRECTIONS.length) % DIRECTIONS.length].key;
+  const hold = (change: () => void) => {
     const row = [...document.querySelectorAll<HTMLElement>("[id^='library-']")].find(
       (el) => el.getBoundingClientRect().top > 140,
     );
     const before = row?.getBoundingClientRect().top ?? 0;
-    writeParam("variant", next);
-    setKey(next);
+    change();
     requestAnimationFrame(() => {
       if (row && window.scrollY > 0) window.scrollBy(0, row.getBoundingClientRect().top - before);
+    });
+  };
+  const step = (by: number) => {
+    const next = DIRECTIONS[(at + by + DIRECTIONS.length) % DIRECTIONS.length].key;
+    hold(() => {
+      writeParam("variant", next);
+      setKey(next);
+    });
+  };
+  const typeAt = TYPES.findIndex((t) => t.key === type);
+  const stepType = () => {
+    const next = TYPES[(typeAt + 1) % TYPES.length].key;
+    hold(() => {
+      writeParam("type", next);
+      setType(next);
     });
   };
   const flip = () => {
@@ -70,6 +105,7 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
       if (event.key === "ArrowLeft") step(-1);
       else if (event.key === "ArrowRight") step(1);
       else if (event.key.toLowerCase() === "t") flip();
+      else if (event.key.toLowerCase() === "f" && key === "5") stepType();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -92,6 +128,12 @@ export function PrototypeSwitcher({ theme, onTheme }: { theme: Theme; onTheme: (
           <button type="button" aria-label="Next direction" onClick={() => step(1)}>
             ▶
           </button>
+          {key === "5" ? (
+            <button type="button" aria-label="Next font pairing" onClick={stepType}>
+              Font {type || "now"}
+              <small>{TYPES[typeAt].name}</small>
+            </button>
+          ) : null}
           <button type="button" onClick={flip}>
             {theme === "dark" ? "Dark" : "Light"}
           </button>
