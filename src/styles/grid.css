@@ -181,8 +181,12 @@
   cursor: pointer;
 }
 
-.phone-tile:hover,
 .phone-tile.open { border-color: var(--identity); }
+
+/* Not on a touch screen, where a tile stays hovered after a tap and would look open when it is closed. */
+@media (hover: hover) {
+  .phone-tile:hover { border-color: var(--identity); }
+}
 
 .phone-tile .wheel-picture { display: block; width: 72px; height: 72px; }
 

@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { applied } from "../test/cascade";
-import { contrast, THEMES } from "../test/contrast";
+import { contrast, THEMES, rulesOf } from "../test/contrast";
 import type { Bottle, WheelFamily } from "../types";
+import { appStyles } from "../test/styles";
 import { emptyFilters } from "../types";
 import { Library } from "./Library";
 
@@ -43,7 +44,7 @@ function bottle(overrides: Partial<Bottle>): Bottle {
 }
 
 const ten = bottle({});
-const spare = bottle({ id: "spare", status: "Closed", location: "Crate" });
+const backup = bottle({ id: "backup", status: "Closed", location: "Crate" });
 const beastie = bottle({ id: "beastie", bottleKey: "ardbeg::beastie", bottling: "Wee Beastie", age: "NAS", abv: 47.4 });
 
 const phone = () =>
@@ -52,7 +53,7 @@ const phone = () =>
 /** The Grid with nothing open. A Pick opens by itself, so it is closed again. */
 async function showGrid({ pick }: { pick?: Bottle } = {}) {
   render(
-    <Library bottles={[ten, spare, beastie]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo favorLastThird={false} onFavorLastThird={() => {}} pick={pick ?? null} onPick={() => {}} owner={false} />,
+    <Library bottles={[ten, backup, beastie]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo favorLastThird={false} onFavorLastThird={() => {}} pick={pick ?? null} onPick={() => {}} owner={false} />,
   );
   await userEvent.click(screen.getByRole("button", { name: "Grid" }));
   if (pick) await userEvent.click(one());
@@ -246,5 +247,13 @@ describe.each([320, 375, 812])("a tile in a phone's Grid at %i", (width) => {
     await userEvent.click(one());
     expect(one().nextElementSibling).toHaveClass("detail");
     expect(applied(one().nextElementSibling!, "grid-column", width)).toBe("1 / -1");
+  });
+});
+
+describe("a phone tile that was tapped closed", () => {
+  // A touch screen keeps an element hovered after a tap, so a hover border would still mark the tile as open.
+  it("takes no border from a hover, except where there is a pointer that hovers", () => {
+    const hovered = rulesOf(appStyles(), 375).filter((rule) => rule.selectors.some((selector) => selector.includes(".phone-tile:hover")));
+    expect(hovered).toEqual([]);
   });
 });
