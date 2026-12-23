@@ -1,0 +1,49 @@
+/* PROTOTYPE, throwaway (issue #117). The core controls on option 5, through `?controls=B`.
+   Without it, option 5 keeps the controls it was approved with. */
+:root[data-direction="5"][data-controls="B"] {
+  /* Navigation: no borders. The underline alone marks the screen, so no word changes width. */
+  nav button, nav button.on { font-weight: 500; }
+
+  /* Buttons come in four kinds: solid green (.roll), bordered, bordered in red, and underlined text. */
+  :is(.owner-actions, .owner-form, .lock-popover, .recovery, .confirm-dialog) button:not(.roll, .textish) {
+    min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: var(--radius); background: none; color: var(--ink); font-size: 16px; font-weight: 500; cursor: pointer;
+  }
+  :is(.owner-actions, .owner-form, .lock-popover, .recovery, .confirm-dialog) button:not(.roll, .textish):hover:not(:disabled) { border-color: var(--ink); background: var(--hover); }
+  button.danger:not(.roll):hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)) !important; }
+  button:not(.roll):disabled { color: var(--quiet) !important; cursor: not-allowed; }
+  .roll { min-height: 44px; }
+  .textish { min-height: 44px; padding: 0 4px; font-size: 16px; color: var(--label) !important; text-underline-offset: 3px; cursor: pointer; }
+  .textish:hover:not(:disabled) { color: var(--ink) !important; }
+  .lock-popover, .confirm-dialog { border-color: var(--edge); border-radius: var(--radius); }
+
+  /* Inputs match the bordered buttons. At 16px an iPhone doesn't zoom in on them. */
+  :is(.filters, .owner-form) :is(input:not([type="range"], [type="checkbox"], [type="file"]), select, textarea) {
+    min-height: 44px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg-2); color: var(--ink); font-size: 16px;
+  }
+  :is(.filters, .owner-form) :is(input:not([type="range"], [type="checkbox"], [type="file"]), select, textarea):hover { border-color: var(--ink); }
+
+  /* A selected chip's bar of color becomes a thick border all the way round. One with no color of its own takes
+     the identity color. It is drawn inward, so nothing moves. A chip with a color is filled with a 35% tint of it. */
+  --chip-on: #f2f1ee; --chip-on-ink: #1c1c1c; --chip-on-ring: #8a6a2c; --chip-tint: #f2f1ee;
+  &[data-theme="light"] { --chip-on: #bfd8c8; --chip-on-ink: #0a1f15; --chip-on-ring: #0b4a2f; --chip-tint: #ffffff; }
+  .drawer .chipset-row .chip.on, .drawer .hist .hist-nas.on {
+    border: 1px solid var(--chip-on-ring); background: var(--chip-on); color: var(--chip-on-ink); box-shadow: inset 0 0 0 3px var(--chip-on-ring);
+  }
+  .drawer .chipset-row .chip.on:is([class*="wheel-"], [class*="smws-theme-"]) {
+    border-color: var(--family-color); background: color-mix(in srgb, var(--family-color) 35%, var(--chip-tint)); box-shadow: inset 0 0 0 3px var(--family-color);
+  }
+  /* In light, the palest Profile colors fade into the page, so the chip keeps its usual edge outside the color. */
+  &[data-theme="light"] .drawer .chipset-row .chip.on:is([class*="wheel-"], [class*="smws-theme-"]) { border-color: var(--edge); }
+  /* Leaves 6px between the border and the count, selected or not. */
+  .drawer .chipset-row .chip { padding-right: 10px; }
+
+  /* Applied filters carry the same bar of color as the chips in the drawer. */
+  .applied-chip { overflow: hidden; }
+  .applied-chip .family-dot { align-self: stretch; width: 6px; height: auto; margin: -4px 2px -4px -10px; border: 0; border-radius: 0; background: var(--family-color); box-shadow: none; }
+
+  /* Applied bar: it hangs from the distillery banner's double rule and lifts off the rows below. */
+  .applied-bar { border-top: 4px double var(--name); border-radius: 0; box-shadow: 0 0 0 1px var(--bg), 0 10px 32px 4px #000000b3; }
+  .applied-bar .applied-chip { background: var(--bg); }
+  &[data-theme="light"] .applied-bar { box-shadow: 0 0 0 1px var(--bg), 0 10px 32px 4px #0a1f1566; }
+  @media (max-width: 640px) { .back-to-top { bottom: 92px; } }
+}
