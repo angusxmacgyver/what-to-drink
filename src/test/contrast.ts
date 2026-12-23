@@ -23,15 +23,16 @@ function split(text: string, separator: string): string[] {
   return parts.map((part) => part.trim());
 }
 
-/** Whether a width query holds. Any other at-rule, such as a container or motion query, never does. */
-function holds(atRule: string, width: number): boolean {
-  const query = atRule.match(/^@media ((?:\((?:min|max)-width: \d+px\)(?: and )?)+)$/)?.[1];
-  if (!query) return false;
-  return [...query.matchAll(/(min|max)-width: (\d+)px/g)].every(([, end, px]) => (end === "min" ? width >= Number(px) : width <= Number(px)));
+/** Whether a width query holds. A container query holds only against a container's width. Any other at-rule, such as a motion query, never does. */
+function holds(atRule: string, width: number, container?: number): boolean {
+  const [, kind, query] = atRule.match(/^@(media|container) ((?:\((?:min|max)-width: \d+px\)(?: and )?)+)$/) ?? [];
+  const measured = kind === "container" ? container : width;
+  if (!query || measured === undefined) return false;
+  return [...query.matchAll(/(min|max)-width: (\d+)px/g)].every(([, end, px]) => (end === "min" ? measured >= Number(px) : measured <= Number(px)));
 }
 
-/** Every rule that applies at any width, in order. Given a width, also the rules inside the width queries it meets. */
-export function rulesOf(css: string, width?: number): Rule[] {
+/** Every rule that applies at any width, in order. Given a width, also the rules inside the width queries it meets, and likewise for a container's width. */
+export function rulesOf(css: string, width?: number, container?: number): Rule[] {
   const rules: Rule[] = [];
   let depth = 0;
   let from = 0;
@@ -43,7 +44,7 @@ export function rulesOf(css: string, width?: number): Rule[] {
       from = i + 1;
     } else if (text[i] === "}" && --depth === 0) {
       if (selector.startsWith("@")) {
-        if (width !== undefined && holds(selector, width)) rules.push(...rulesOf(text.slice(from, i), width));
+        if (width !== undefined && holds(selector, width, container)) rules.push(...rulesOf(text.slice(from, i), width, container));
       } else {
         const declarations = split(text.slice(from, i), ";").filter(Boolean).map((line): [string, string] => {
           const colon = line.indexOf(":");

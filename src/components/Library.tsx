@@ -116,18 +116,18 @@ export function LibraryCard({
       </span>
       {picked ? <span className="card-where">Bottle is at: {place}</span> : null}
       <span className="card-body">
-        <span className="card-text">
-          {origin ? <span className="card-origin">{origin}</span> : null}
-          <span className="card-facts">
-            <span className="card-fact">Age: {row.ageLabel} |</span>
-            <span className="card-fact">ABV: {row.abvLabel}</span>
-          </span>
-        </span>
         {wheel.length ? (
           <span className="card-wheel">
             <WheelPicture wheel={wheel} bottle={shown} size="small" />
           </span>
         ) : null}
+        <span className="card-text">
+          {origin ? <span className="card-origin">{origin}</span> : null}
+          <span className="card-facts">
+            <span className="card-fact">Age: {row.ageLabel}</span>
+            <span className="card-fact">ABV: {row.abvLabel}</span>
+          </span>
+        </span>
       </span>
     </button>
   );
@@ -247,7 +247,7 @@ function PhoneRow({
   );
 }
 
-// A phone's Grid: a mosaic of Wheel pictures, four across, each with the expression's name under it.
+// A phone's Grid: a mosaic of Wheel pictures, three across, each with the expression's name under it.
 function PhoneTile({
   row,
   wheel,

@@ -500,7 +500,7 @@ describe("library card", () => {
     expect(html).toContain('aria-label="Ardbeg Spectacular"');
     expect(html).toContain('title="Ardbeg Spectacular"');
     expect(html).toContain(">×2<");
-    expect(html).toContain("Age: NAS |");
+    expect(html).toContain("Age: NAS");
     expect(html).toContain("ABV: 46%");
   });
 
