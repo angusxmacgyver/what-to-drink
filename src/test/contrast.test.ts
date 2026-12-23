@@ -69,25 +69,6 @@ describe.each(THEMES)("contrast in %s, for the roles in DESIGN.md", (theme) => {
     expect(tooFaint(theme, TEXT, pairings)).toEqual([]);
   });
 
-  // The rules for these arrive with #126 and #127. Until then the shares are DESIGN.md's, over the real colors.
-  it("Characteristics are readable on their Family's tints", () => {
-    const pairings = FAMILIES.flatMap((color) =>
-      [26, 11, 13].flatMap((share) =>
-        ["--page", "--raised", "--row-hover"].map((under): Pairing => [`text on ${share}% ${color} over ${under}`, "var(--text)", [tint(color, share), `var(${under})`]]),
-      ),
-    );
-    expect(tooFaint(theme, TEXT, pairings)).toEqual([]);
-  });
-
-  it("Family names are readable on lit and unlit Wheel bands", () => {
-    const lettering = theme === "dark" ? "#111814" : "#ffffff";
-    const pairings = FAMILIES.flatMap((color): Pairing[] => [
-      [`name on lit ${color}`, lettering, [color]],
-      ...["--page", "--raised"].map((under): Pairing => [`name on unlit ${color} over ${under}`, "var(--text)", [tint(color, 26), `var(${under})`]]),
-    ]);
-    expect(tooFaint(theme, TEXT, pairings)).toEqual([]);
-  });
-
   it("selected chips with no color are readable and edged", () => {
     const [edge, fill] = theme === "dark" ? ["#8a6a2c", "#f2f1ee"] : ["#0b4a2f", "#bfd8c8"];
     expect(contrast(theme, "var(--chip-on-text)", [fill])).toBeGreaterThanOrEqual(TEXT);

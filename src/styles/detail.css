@@ -4,11 +4,6 @@
   margin: 0 0 24px;
 }
 
-.result .tag {
-  font-size: var(--type-14);
-  padding: 4px 11px;
-}
-
 .detail.landed {
   interpolate-size: allow-keywords;
   overflow: clip;

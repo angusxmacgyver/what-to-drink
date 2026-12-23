@@ -1,7 +1,7 @@
 import type { Bottle, WheelFamily } from "../types";
 import { wheelColorClass } from "../lib/colors";
 import { detailBottle } from "../lib/library";
-import { subgroupClusters } from "../lib/wheel";
+import { byFamily, subgroupClusters } from "../lib/wheel";
 import { WheelPicture } from "./WheelPicture";
 
 type Terms = { wheel: WheelFamily[]; bottles: Bottle[] };
@@ -14,18 +14,13 @@ export function WheelClusters({ wheel, bottles, onClick }: Terms & { onClick?: (
       <div className="flavor-lane">
         <span className="flavor-lane-label">Characteristics</span>
         <div className="flavor-lane-content">
-          {clusters.map(({ subgroup, color, descriptors }) => (
-            <div
-              key={`${color}|${subgroup}`}
-              className={`flavor-cluster ${wheelColorClass(color)}`}
-              role="group"
-              aria-label={subgroup}
-            >
-              <span className="flavor-cluster-label">{subgroup}</span>
-              {descriptors.map((descriptor) => (
-                <span key={descriptor} className={`tag wheel-term term-descriptor ${wheelColorClass(color)}`}>
-                  {descriptor}
-                </span>
+          {byFamily(clusters).map((subgroups) => (
+            <div key={subgroups[0].family ?? ""} className={`flavor-family ${wheelColorClass(subgroups[0].color)}`}>
+              {subgroups.map(({ subgroup, descriptors }) => (
+                <div key={subgroup} className="flavor-cluster" role="group" aria-label={subgroup}>
+                  <span className="flavor-cluster-label">{subgroup}</span>
+                  {descriptors.length ? <span className="flavor-descriptors">{descriptors.join(", ")}</span> : null}
+                </div>
               ))}
             </div>
           ))}
