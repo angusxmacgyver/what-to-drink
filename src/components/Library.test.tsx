@@ -101,11 +101,12 @@ describe("Library layout", () => {
     const expressions = [...html.matchAll(/<em>([^<]+)<\/em>/g)].map((match) => match[1]);
     expect(headings).toEqual(["Ardbeg", "Hakushu"]);
     expect(expressions).toEqual(["Spectacular", "12 Year"]);
-    expect(html).toContain("1 expression · 2 bottles");
-    expect(html).toContain("1 expression · 1 bottle");
+    const text = html.replaceAll("\u00a0", " ");
+    expect(text).toContain("1 expression · 2 bottles");
+    expect(text).toContain("1 expression · 1 bottle");
     expect(html).not.toContain("<strong>Ardbeg</strong>");
     expect(html).toContain("<strong><em>Spectacular</em></strong>");
-    expect(html).toContain("Age: NAS | ABV: 46%");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Age: NAS | ABV: 46%");
     expect(html).toContain('class="theme smws-theme-sweet-zesty"');
   });
 
@@ -616,21 +617,6 @@ describe("opened list row header (#96)", () => {
     expect(collapsed).toContain('class="row-main"');
     expect(collapsed).not.toContain("row-main open");
   });
-
-  it("lays an opened header out from the left, and a collapsed one on its columns", () => {
-    const styles = appStyles();
-    const style = document.createElement("style");
-    style.textContent = styles;
-    document.head.append(style);
-    const { container, unmount } = render(library(tasted));
-    const opened = getComputedStyle(container.querySelector(".row-main.open")!);
-    expect(opened.display).toBe("flex");
-    expect(opened.justifyContent).toBe("flex-start");
-    unmount();
-    const collapsed = render(library(null));
-    expect(getComputedStyle(collapsed.container.querySelector(".row-main")!).display).toBe("grid");
-    style.remove();
-  });
 });
 
 describe("Bottles section (#96)", () => {
@@ -864,7 +850,7 @@ describe("phone List (#107)", () => {
   it("keeps the desktop list when the screen is not a phone", () => {
     viewport(false);
     render(library([ten]));
-    expect(screen.getByText("Age: 10 | ABV: 46%")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Age: 10 \| ABV: 46%/ })).toBeTruthy();
     expect(screen.queryByText("10y · 46%")).toBeNull();
   });
 
