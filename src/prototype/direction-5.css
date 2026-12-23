@@ -1,5 +1,6 @@
 /* PROTOTYPE, throwaway (issue #113). Option 5: option 1's type, rules, Wheel and tags, plus
-   option 4's distillery at the side, option 3's light colors, and a Kelly button in dark. */
+   option 4's distillery at the side, option 3's light colors, and a green button in dark.
+   Greens and danger reds settled in issue #114 (palette C). */
 :root[data-direction="5"] {
   --display: "Source Serif 4", Georgia, serif;
   --body: "Hanken Grotesk", system-ui, sans-serif;
@@ -10,7 +11,7 @@
     --line: #3d3c39; --line-strong: #8c8a82; --edge: #8c8a82; --hover: #333331; --row-hover: #242423; --chip: #333331;
     --gold: #c9a968; --on-gold: #1c1c1c; --amber: #d9bf87; --name: #c9a968;
     --banner: #292928; --banner-ink: #d9bf87; --banner-muted: #b9b6ae;
-    --action: #3fae2f; --on-action: #0c1a0e; --action-hover: #5cc64b;
+    --action: #1fb25a; --on-action: #0c1a0e; --action-hover: #45c878; --danger: #e5534b; --danger-ink: #ff9d94;
     --sel: #f2f1ee; --on-sel: #1c1c1c; --focus: #e3c98f; --hist-knob: #f2f1ee; --notice-bg: #333331; --stock-bg: #3a3936; --stock-ink: #f2f1ee;
   }
   &[data-theme="light"] {
@@ -18,7 +19,7 @@
     --line: #c3d3c8; --line-strong: #5f7a6c; --edge: #5f7a6c; --hover: #d9e6dd; --row-hover: #eef4f0; --chip: #d9e6dd;
     --gold: #0b4a2f; --on-gold: #ffffff; --amber: #0b4a2f; --name: #0b4a2f;
     --banner: #0b4a2f; --banner-ink: #ffffff; --banner-muted: #c7dccf;
-    --action: #0b7a41; --on-action: #ffffff; --action-hover: #085f32;
+    --action: #006b4f; --on-action: #ffffff; --action-hover: #00523c; --danger: #b42318; --danger-ink: #b42318;
     --sel: #0a1f15; --on-sel: #ffffff; --focus: #0a1f15; --hist-knob: #ffffff; --notice-bg: #d9e6dd; --stock-bg: #0b4a2f; --stock-ink: #ffffff;
   }
 
