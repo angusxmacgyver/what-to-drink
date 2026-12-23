@@ -34,15 +34,21 @@ export function FiltersButton({ count, open, onClick, buttonRef }: ButtonProps) 
     <button
       ref={buttonRef}
       type="button"
-      className={count > 0 ? "filters-pill active" : "filters-pill"}
+      className="bordered filters-button"
       aria-expanded={open}
       onClick={onClick}
     >
-      <svg className="funnel" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <path d="M3 5h18l-7 8v6l-4 2v-8z" />
-      </svg>
-      Filters
-      {count > 0 ? <span className="filters-badge">{count}</span> : null}
+      {/* The styles draw the funnel or count first. It comes last here, so the name reads "Filters 2". */}
+      <span>Filters</span>{" "}
+      <span className="filters-slot">
+        {count > 0 ? (
+          <span className="filters-badge">{count}</span>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M3 5h18l-7 8v6l-4 2v-8z" />
+          </svg>
+        )}
+      </span>
     </button>
   );
 }

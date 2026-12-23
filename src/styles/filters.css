@@ -1,26 +1,59 @@
 /* The Library header with its Filters button, the filter drawer, and the Applied bar.
    The header is here because it shares a reduced-motion rule with the Applied bar. */
 
+/* Its height never changes, so the page below holds still. What shows inside it shrinks. */
 .library-head {
-  flex-wrap: wrap;
   position: sticky;
   top: 0;
   z-index: 20;
-  padding: 12px 0;
-  background: var(--bg);
+  margin-bottom: var(--space-24);
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.library-head-shown {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-12) 0;
+  background: var(--page);
+  pointer-events: auto;
   transition: padding 180ms ease;
 }
 
-.library-head.compact {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+/* Room above the controls for their whole focus ring. */
+.compact .library-head-shown {
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
-.library-head h1 { transition: font-size 180ms ease; }
-.library-head.compact h1 { font-size: var(--type-24); margin: 0; }
+/* The title gives way and the controls don't, so nothing here can move the Filters button or List/Grid. */
+.library-title {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-16);
+  overflow-x: clip;
+}
+
+.library-head h1 {
+  margin: 0;
+  white-space: nowrap;
+  transition: font-size 180ms ease;
+}
+
+.library-head.compact h1 { font-size: var(--type-24); }
+
+.library-head .count {
+  margin: 0;
+  font-size: var(--type-14);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 .library-applied {
-  margin: -6px 0 18px;
+  margin: calc(-1 * var(--space-8)) 0 var(--space-16);
 }
 
 .library-applied .applied-tray {
@@ -29,12 +62,14 @@
   align-items: center;
 }
 
+.library-applied .applied-chips { gap: var(--space-4); }
+
 .panel-tools {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  gap: var(--space-12);
+  margin-left: auto;
 }
 
 .view-toggle {
@@ -45,6 +80,8 @@
 
 .view-toggle button {
   min-height: 44px;
+  /* Over the border, so the switch is as tall as the button beside it. */
+  margin-block: -1px;
   background: none;
   border: 0;
   border-radius: 3px;
@@ -491,25 +528,111 @@
 .applied-empty { color: var(--muted); }
 .applied-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
-.filters-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--corner); background: none; color: var(--ink); font-weight: 500; cursor: pointer; }
-.filters-pill:hover { border-color: var(--amber); }
-.filters-pill.active { background: var(--amber); border-color: var(--amber); color: var(--on-gold); }
-.filters-pill.active .filters-badge { margin-left: 2px; background: var(--on-gold); color: var(--amber); }
-.applied-bar { position: fixed; left: 50%; bottom: 18px; z-index: 30; display: flex; align-items: center; gap: 10px; width: min(760px, calc(100% - 152px)); padding: 6px 6px 6px 14px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--bg-2); box-shadow: 0 10px 30px #0006; transform: translate(-50%, 160%); transition: transform 240ms ease; }
+/* The funnel or the count sits in one fixed slot, so neither the button nor its word moves. */
+.filters-button {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  width: 104px;
+  padding: 0;
+}
+
+.filters-slot {
+  display: inline-flex;
+  justify-content: center;
+  width: 24px;
+}
+
+.filters-badge {
+  flex: none;
+  min-width: 24px;
+  border-radius: var(--corner);
+  background: var(--selected);
+  color: var(--on-selected);
+  font-size: var(--type-14);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  text-align: center;
+}
+
+.applied-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: min(760px, calc(100% - 152px));
+  padding: var(--space-8);
+  border: 1px solid var(--control-edge);
+  border-top: 4px double var(--identity);
+  background: var(--raised);
+  box-shadow: 0 10px 32px 4px color-mix(in srgb, #000 60%, transparent);
+  transform: translate(-50%, 160%);
+  transition: transform 240ms ease;
+}
+
 .applied-bar.on { transform: translate(-50%, 0); }
-.applied-bar-chips { display: flex; flex: 1; gap: 6px; min-width: 0; margin: -5px; padding: 5px; overflow-x: auto; scrollbar-width: none; }
-.applied-bar-chips .applied-chip { white-space: nowrap; }
-.applied-bar-chips .count { white-space: nowrap; }
+.applied-bar .roll { flex: none; }
+
+/* The padding holds the focus ring. A focused chip scrolls clear of the fades. */
+.applied-bar-chips {
+  display: flex;
+  flex: 1;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: -5px;
+  padding: 5px;
+  overflow-x: auto;
+  scroll-padding-inline: 24px;
+  scrollbar-width: none;
+}
+
+.applied-bar-chips > * { flex: none; scroll-margin: 0; white-space: nowrap; }
+
+/* The line fades on each side where it continues. */
+.applied-bar-chips[data-more] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+}
+
+.applied-bar-chips:is([data-more="start"], [data-more="both"]) { --fade-start: 16px; }
+.applied-bar-chips:is([data-more="end"], [data-more="both"]) { --fade-end: 16px; }
+
+/* Each step down is set by the width alone, never by how long the counts are. */
+@media (max-width: 800px) {
+  .library-head:not(.compact) .library-title { flex-direction: column; align-items: flex-start; }
+}
+
 @media (max-width: 640px) {
-  .library-head.compact { flex-wrap: nowrap; align-items: center; gap: 8px; }
-  .library-head.compact .panel-tools { flex-wrap: nowrap; gap: 8px; }
   .library-head.compact h1 { font-size: var(--type-18); }
   .library-head.compact .count { display: none; }
-  .applied-bar { left: 12px; right: 76px; width: auto; transform: translateY(160%); }
+  .panel-tools { gap: var(--space-8); }
+  /* The bar takes the full width, and Back to top sits above it. */
+  .applied-bar { left: 8px; right: 8px; bottom: 12px; width: auto; transform: translateY(160%); }
   .applied-bar.on { transform: none; }
+  .app:has(.applied-bar) .back-to-top { right: 8px; bottom: 88px; }
 }
-@media (prefers-reduced-motion: reduce) { .applied-bar, .library-head, .library-head h1 { transition: none; } }
-.filters-badge { display: inline-block; margin-left: 6px; min-width: 1.2em; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-size: var(--type-14); font-weight: 600; text-align: center; }
+
+@media (max-width: 520px) {
+  .library-head:not(.compact) .library-head-shown { flex-wrap: wrap; }
+  .library-head:not(.compact) .library-title { width: 100%; }
+}
+
+@media (max-width: 400px) {
+  .library-head-shown { column-gap: var(--space-8); }
+  .view-toggle button { min-width: 44px; padding-inline: var(--space-8); }
+}
+
+/* Too narrow for the title and the controls on one line. */
+@container (max-width: 311px) {
+  .library-head-shown { flex-wrap: wrap; row-gap: var(--space-4); }
+}
+
+@media (prefers-reduced-motion: reduce) { .applied-bar, .library-head-shown, .library-head h1 { transition: none; } }
 .drawer-root { position: fixed; inset: 0; z-index: 40; }
 .drawer-scrim { position: absolute; inset: 0; background: color-mix(in srgb, #000 45%, transparent); animation: scrim-in 320ms ease-out; }
 .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 100%); display: flex; flex-direction: column; gap: 16px; padding: 20px; background: var(--bg); border-left: 1px solid var(--line); animation: drawer-in 320ms cubic-bezier(0.32, 0.72, 0, 1); }

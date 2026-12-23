@@ -451,10 +451,12 @@ export function Library({
   const filtersButton = useRef<HTMLButtonElement>(null);
   const headTop = useRef<HTMLDivElement>(null);
   const headEnd = useRef<HTMLDivElement>(null);
-  const head = useRef<HTMLElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [barShown, setBarShown] = useState(false);
   const [headHeight, setHeadHeight] = useState(0);
+  /** The header's height before it shrinks, at this page width. */
+  const [fullHead, setFullHead] = useState({ width: 0, height: 0 });
   const showing = (next: FilterState) => bottles.filter((b) => matchesFilters(b, next));
   const filtered = showing(filters);
   const rows = groupLibrary(filtered);
@@ -572,7 +574,13 @@ export function Library({
     const el = head.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     // Border box, so the padding and border that change when the header shrinks are counted.
-    const observer = new ResizeObserver(([entry]) => setHeadHeight(entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight));
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight;
+      const width = entry.borderBoxSize?.[0]?.inlineSize ?? el.offsetWidth;
+      setHeadHeight(height);
+      // It grows and shrinks a step at a time, so its full height is the most it has been.
+      setFullHead((full) => (full.width === width && full.height >= height ? full : { width, height }));
+    });
     observer.observe(el, { box: "border-box" });
     return () => observer.disconnect();
   }, []);
@@ -618,28 +626,31 @@ export function Library({
   return (
     <section className="panel library-panel" style={{ "--library-head-h": `${headHeight}px` } as CSSProperties}>
       <div ref={headTop} />
-      <header ref={head} className={compact ? "panel-head library-head compact" : "panel-head library-head"}>
-        <div>
-          <h1>The Library</h1>
-        </div>
-        <div className="panel-tools">
-          <FiltersButton
-            count={filterCount}
-            open={filtersOpen}
-            buttonRef={filtersButton}
-            onClick={() => setFiltersOpen(true)}
-          />
-          <div className="view-toggle" role="group" aria-label="Library layout">
-            <button type="button" aria-pressed={layout === "list"} onClick={() => setLayout("list")}>
-              List
-            </button>
-            <button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}>
-              Grid
-            </button>
+      {/* Holds the full height when what it shows shrinks. If the page below moved up, the header could grow and shrink forever. */}
+      <header className={compact ? "library-head compact" : "library-head"} style={{ minHeight: fullHead.height }}>
+        <div ref={head} className="library-head-shown">
+          <div className="library-title">
+            <h1>The Library</h1>
+            <p className="count">
+              {rows.length} expressions · {filtered.length} bottles
+            </p>
           </div>
-          <p className="count">
-            {rows.length} expressions · {filtered.length} bottles
-          </p>
+          <div className="panel-tools">
+            <FiltersButton
+              count={filterCount}
+              open={filtersOpen}
+              buttonRef={filtersButton}
+              onClick={() => setFiltersOpen(true)}
+            />
+            <div className="view-toggle" role="group" aria-label="Library layout">
+              <button type="button" aria-pressed={layout === "list"} onClick={() => setLayout("list")}>
+                List
+              </button>
+              <button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}>
+                Grid
+              </button>
+            </div>
+          </div>
         </div>
       </header>
       {activeFilterCount({ ...filters, place: null }) > 0 ? (

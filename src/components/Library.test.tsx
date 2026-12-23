@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { applied } from "../test/cascade";
 import { appStyles } from "../test/styles";
-import type { Bottle, WheelFamily } from "../types";
+import type { Bottle, FilterState, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
 import { detailBottle, groupLibrary } from "../lib/library";
 import { appliedChips, removeChip } from "../lib/applied";
@@ -113,7 +113,6 @@ describe("Library layout", () => {
     const html = renderToStaticMarkup(
       <Library bottles={bottles} wheel={[]} filters={{ ...emptyFilters(), regions: ["Japan"] }} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
-    expect(html).toContain("filters-badge");
     expect(html).toContain(">1<");
     expect(html).toContain('aria-label="Remove Japan"');
     expect(html).toContain(">Clear all<");
@@ -1069,6 +1068,162 @@ describe("phone List (#107)", () => {
       const tile = await screen.findByRole("button", { name: "Ardbeg Ten Years Old" });
       expect(tile.getAttribute("aria-expanded")).toBe("true");
       expect(within(document.querySelector(".detail") as HTMLElement).getByText("Smoky")).toBeTruthy();
+    });
+  });
+});
+
+describe("the Library header and Applied bar, reskinned (#132)", () => {
+  type Seen = { target: Element; isIntersecting: boolean; boundingClientRect: { top: number } };
+  let fire: (entries: Seen[]) => void = () => {};
+  let watched: Element[] = [];
+  beforeEach(() => {
+    watched = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: Seen[]) => void) {
+          fire = callback;
+        }
+        observe(el: Element) {
+          watched.push(el);
+        }
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const scrolled = () => act(() => fire(watched.map((target) => ({ target, isIntersecting: false, boundingClientRect: { top: -10 } }))));
+  function Visit({ start }: { start: FilterState }) {
+    const [filters, setFilters] = useState(start);
+    return <Library bottles={bottles} wheel={[]} filters={filters} onFilters={setFilters} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />;
+  }
+  const some = { ...emptyFilters(), regions: ["Islay", "Japan"] };
+  const filtersButton = () => screen.getByRole("button", { name: /^Filters/ });
+
+  it("puts the count in the funnel's place, and the funnel back when the filters are cleared", async () => {
+    render(<Visit start={some} />);
+    expect(filtersButton()).toHaveAccessibleName("Filters 2");
+    expect(filtersButton().querySelector("svg")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(filtersButton()).toHaveAccessibleName("Filters");
+    expect(filtersButton().querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("keeps the changing counts out of the controls' own box, on a line that cannot wrap", () => {
+    render(<Visit start={some} />);
+    const counts = screen.getByText(/\d+ expressions · \d+ bottles/);
+    const controls = filtersButton().parentElement!;
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Grid" }));
+    expect(controls).not.toContainElement(counts);
+    for (const width of [320, 375, 641, 820, 1280]) {
+      expect(applied(counts, "white-space", width)).toBe("nowrap");
+      expect(applied(controls, "flex", width)).toBe("none");
+    }
+  });
+
+  it("keeps The Library on one line, before and after the header shrinks", () => {
+    render(<Visit start={some} />);
+    const title = screen.getByRole("heading", { name: "The Library" });
+    const oneLine = () => [320, 375, 641, 1280].map((width) => applied(title, "white-space", width));
+    expect(new Set(oneLine())).toEqual(new Set(["nowrap"]));
+    scrolled();
+    expect(new Set(oneLine())).toEqual(new Set(["nowrap"]));
+    expect(applied(title, "font-size", 375)).toBe("var(--type-18)");
+    expect(applied(title, "font-size", 1280)).toBe("var(--type-24)");
+  });
+
+  it("keeps the room it gives up when it shrinks, so the page below holds still", () => {
+    let resize: (width: number, height: number) => void = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          resize = (inlineSize, blockSize) => act(() => callback([{ borderBoxSize: [{ inlineSize, blockSize }] }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { container } = render(<Visit start={some} />);
+    const head = container.querySelector("header")!;
+    const room = () => applied(head, "min-height", 375);
+    resize(327, 131);
+    expect(room()).toBe("131px");
+    scrolled();
+    for (const height of [90, 53]) {
+      resize(327, height);
+      expect(room()).toBe("131px");
+    }
+    // Back at the top it grows again, a step at a time.
+    act(() => fire(watched.map((target) => ({ target, isIntersecting: true, boundingClientRect: { top: 0 } }))));
+    for (const height of [100, 131]) {
+      resize(327, height);
+      expect(room()).toBe("131px");
+    }
+    // A wider window needs a shorter header, and leaves no gap behind.
+    resize(1152, 73);
+    expect(room()).toBe("73px");
+  });
+
+  it("draws the Applied bar square, on Raised, under the double rule, with Pick on one line", () => {
+    render(<Visit start={some} />);
+    scrolled();
+    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const pick = within(bar).getByRole("button", { name: /^Pick from|^No pours/ });
+    for (const width of [375, 1280]) {
+      expect(applied(bar, "border-top", width)).toBe("4px double var(--identity)");
+      expect(applied(bar, "background", width)).toBe("var(--raised)");
+      expect(applied(bar, "border-radius", width) ?? "0").toBe("0");
+      expect(applied(pick, "white-space", width)).toBe("nowrap");
+      expect(applied(pick, "flex", width)).toBe("none");
+    }
+  });
+
+  describe("when the bar's chips continue past its edge", () => {
+    /** Chips take 900px of a 200px line, scrolled this far along. */
+    const lineOf = (scrollLeft: number, scrollWidth = 900) => {
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+      render(<Visit start={some} />);
+      scrolled();
+      const line = within(screen.getByRole("region", { name: "Applied filters" })).getByRole("button", { name: "Remove Islay" }).parentElement!;
+      line.scrollLeft = scrollLeft;
+      fireEvent.scroll(line);
+      return line;
+    };
+    const px = (line: Element, property: string) => parseFloat(applied(line, property, 375) ?? "0");
+    const fades = (line: Element) => ({ start: px(line, "--fade-start") > 0, end: px(line, "--fade-end") > 0 });
+
+    it.each([
+      ["at the start", 0, { start: false, end: true }],
+      ["part way along", 300, { start: true, end: true }],
+      ["at the end", 700, { start: true, end: false }],
+    ])("fades the side where there is more, %s", (_, scrollLeft, expected) => {
+      const line = lineOf(scrollLeft);
+      expect(fades(line)).toEqual(expected);
+      expect(applied(line, "mask-image", 375)).toContain("var(--fade-end");
+    });
+
+    it("fades neither side when every chip fits", () => {
+      expect(fades(lineOf(0, 200))).toEqual({ start: false, end: false });
+    });
+
+    it("brings each chip into view as the keyboard reaches it", async () => {
+      const line = lineOf(0);
+      const brought: unknown[] = [];
+      // Set on this line's own chips, so no other test sees it.
+      for (const chip of line.children) chip.scrollIntoView = () => void brought.push(chip);
+      const [first, second] = within(line).getAllByRole("button");
+      first.focus();
+      await userEvent.tab();
+      expect(second).toHaveFocus();
+      expect(brought).toEqual([first, second]);
+    });
+
+    it("stops a focused chip clear of the fade, ring included", () => {
+      const line = lineOf(300);
+      const ring = 3 + 2;
+      expect(px(line, "scroll-padding-inline")).toBeGreaterThanOrEqual(px(line, "--fade-end") + ring);
     });
   });
 });
