@@ -189,7 +189,17 @@
 .row.with-wheel:not(.open) {
   display: grid;
   grid-template-columns: var(--row-wheel-room) minmax(0, 1fr);
+  /* When the Wheel is taller than the text, its spare height goes below the Characteristics. */
+  grid-template-rows: auto 1fr;
 }
+
+/* With no Characteristics, the line takes the whole height, so all of it can be clicked. */
+.row.with-wheel:not(.open):has(> .row-flavors:empty) > .row-main {
+  grid-row: 1 / span 2;
+  align-content: start;
+}
+
+.row-flavors:empty { display: none; }
 
 .row.with-wheel:not(.open) > .row-main,
 .row.with-wheel:not(.open) > .row-flavors {
@@ -286,5 +296,15 @@
 .phone-wheel { flex: none; display: flex; }
 .phone-wheel .wheel-picture { display: block; width: 38px; height: 38px; }
 
-/* The Pick's edge fills the line's own padding, so it stands clear of the Wheel. */
-.phone-row.picked { box-shadow: inset 3px 0 0 var(--identity); }
+/* The Pick's edge fills the line's own padding, so it stands clear of the Wheel. It lies over whatever
+   the row holds, so no fill of theirs hides it, and slides under the banner with the rest of the row. */
+.phone-row.picked { position: relative; }
+
+.phone-row.picked::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0 auto 0 0;
+  border-left: 3px solid var(--identity);
+  pointer-events: none;
+}

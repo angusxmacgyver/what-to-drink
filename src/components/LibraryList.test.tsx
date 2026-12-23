@@ -135,6 +135,46 @@ describe("List rows", () => {
     if (width !== 375) screen.getAllByText("Deep, Rich & Dried Fruits").forEach(whole);
   });
 
+  const tracks = (element: Element, width: number) => applied(element, "grid-template-columns", width)!.match(/[^\s(]+(\([^)]*\))?/g)!;
+
+  it.each([741, 960, 961, 1280])("puts the name, Profile, Age, ABV and stock on one line at %i, and only the name's column gives way", (width) => {
+    showLibrary();
+    const parts = [...row().children];
+    const columns = tracks(row(), width);
+    expect(columns).toHaveLength(parts.length);
+    for (const column of columns.slice(1)) expect(column).toMatch(/^\d+px$/);
+    for (const part of parts.slice(0, 3)) expect(applied(part, "grid-column", width)).toBeUndefined();
+    expect(applied(parts[3], "grid-column", width)).toBe("4");
+    for (const part of parts) expect(applied(part, "grid-row", width)).toBeUndefined();
+    const facts = parts[2];
+    expect(applied(facts, "display", width)).toBe("grid");
+    expect(tracks(facts, width)[0]).toMatch(/^\d+px$/);
+    expect(tracks(facts, width)).toHaveLength(2);
+  });
+
+  it.each([[768, "68px"], [960, "68px"], [961, "72px"], [1280, "72px"]])("leads with a Wheel at %i, %s across", (width, size) => {
+    showLibrary({ bottles: [ten] });
+    const picture = screen.getByRole("img", { name: "Flavor Wheel" });
+    expect([applied(picture, "width", width), applied(picture, "height", width)]).toEqual([size, size]);
+    expect(applied(picture.parentElement!, "grid-column", width)).toBe("1");
+    expect(applied(row(), "grid-column", width)).toBe("2");
+  });
+
+  it.each(WIDTHS.slice(1))("marks the Profile at %i with a 4px bar of its own color", (width) => {
+    showLibrary({ bottles: [ten, bottle({ id: "none", bottleKey: "ardbeg::none", bottling: "None", theme: "" })] });
+    const bar = (name: string) => {
+      const profile = screen.getByText(name);
+      return [applied(profile, "border-left", width), applied(profile, "--family-color", width)];
+    };
+    expect(bar("Deep, Rich & Dried Fruits")).toEqual(["4px solid var(--family-color)", "#ec7d2e"]);
+    expect(bar("—")[1]).not.toBe("#ec7d2e");
+  });
+
+  it("gives a Wheel's spare height to the space under the Characteristics, so their gap to the line holds", () => {
+    showLibrary({ bottles: [ten] });
+    expect(applied(row().closest("article")!, "grid-template-rows", 1280)).toBe("auto 1fr");
+  });
+
   it("holds the name in place when the row opens", async () => {
     showLibrary();
     const layout = (width: number) => ["display", "grid-template-columns", "gap"].map((property) => applied(row(), property, width));
@@ -193,11 +233,33 @@ describe("a phone's List rows", () => {
     expect(within(line).getByText("10y · 46%")).toBeTruthy();
   });
 
-  it("marks the Pick with an edge that no other row has", () => {
+  it("marks the Pick with an edge that no other row has, over anything the row holds and under the banner", async () => {
     phone();
     showLibrary({ pick: ten });
-    const edge = (name: string) => applied(screen.getByRole("button", { name }).closest("article")!, "box-shadow", 375);
-    expect(edge("Ardbeg Ten Years Old")).toContain("var(--identity)");
-    expect(edge("Ardbeg Wee Beastie")).toBeUndefined();
+    const line = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    const edge = (row: Element, property: string) => applied(row, property, 375, "::after");
+    const picked = line.closest("article")!;
+    const expectEdgeOnTop = () => {
+      expect(edge(picked, "border-left")).toBe("3px solid var(--identity)");
+      expect([applied(picked, "position", 375), edge(picked, "position")]).toEqual(["relative", "absolute"]);
+      expect(edge(picked, "pointer-events")).toBe("none");
+      const level = Number(edge(picked, "z-index"));
+      for (const inside of picked.querySelectorAll("*")) expect(level).toBeGreaterThan(Number(applied(inside, "z-index", 375) ?? 0));
+      expect(level).toBeLessThan(Number(applied(screen.getByRole("heading", { name: "Ardbeg" }).parentElement!, "z-index", 375)));
+    };
+    expectEdgeOnTop();
+    await userEvent.click(line);
+    expect(line).toHaveAttribute("aria-expanded", "false");
+    expectEdgeOnTop();
+    expect(edge(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }).closest("article")!, "border-left")).toBeUndefined();
+  });
+
+  it("is at least 56px tall, with a 38px Wheel", () => {
+    phone();
+    showLibrary();
+    const line = screen.getByRole("button", { name: "Ardbeg Ten Years Old" });
+    const picture = within(line).getByRole("img", { name: "Flavor Wheel" });
+    expect(applied(line, "min-height", 375)).toBe("56px");
+    expect([applied(picture, "width", 375), applied(picture, "height", 375)]).toEqual(["38px", "38px"]);
   });
 });
