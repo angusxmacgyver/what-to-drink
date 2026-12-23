@@ -2,6 +2,8 @@
 
 .library-panel .distillery-head { top: var(--library-head-h, 0px); }
 .library-panel .distillery-groups { padding-bottom: 88px; }
+/* From the keyboard, a row stops clear of the sticky headers above it and the Applied bar below. */
+.library-panel .distillery-groups :focus-visible { scroll-margin-block: calc(var(--library-head-h, 0px) + 88px) 88px; }
 
 .list {
   display: flex;

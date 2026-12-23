@@ -52,12 +52,12 @@ function BottleActions({ bottle, owner, onEdit, onKill, onOpen }: Actions & { bo
   return (
     <div className="owner-actions">
       {bottle.status === "Closed" && onOpen ? (
-        <button type="button" onClick={() => onOpen(bottle.id)}>
+        <button type="button" className="bordered" onClick={() => onOpen(bottle.id)}>
           Mark open
         </button>
       ) : null}
       {onEdit ? (
-        <button type="button" onClick={() => onEdit(bottle)}>
+        <button type="button" className="bordered" onClick={() => onEdit(bottle)}>
           Edit
         </button>
       ) : null}
@@ -650,7 +650,7 @@ export function Library({
       {nothingMatches ? (
         <div className="recovery">
           <p className="empty">No bottles match this combination.</p>
-          <button type="button" onClick={onUndo} disabled={!canUndo}>
+          <button type="button" className="bordered" onClick={onUndo} disabled={!canUndo}>
             Undo last
           </button>
         </div>

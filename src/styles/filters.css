@@ -40,13 +40,14 @@
 .view-toggle {
   display: inline-flex;
   border: 1px solid var(--control-edge);
-  border-radius: 999px;
-  overflow: hidden;
+  border-radius: var(--corner);
 }
 
 .view-toggle button {
+  min-height: 44px;
   background: none;
   border: 0;
+  border-radius: 3px;
   color: var(--muted);
   padding: 6px 14px;
   cursor: pointer;
@@ -291,7 +292,7 @@
 }
 
 .hist-handle:focus-visible .hist-grip {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -452,7 +453,8 @@
 .chipset-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  min-height: 24px;
   gap: 8px;
 }
 
@@ -462,13 +464,9 @@
   font-weight: 600;
 }
 
+/* A full touch target that takes one line's height, so showing it moves nothing. */
 .chipset-clear {
-  background: none;
-  border: 0;
-  color: var(--amber);
-  cursor: pointer;
-  font-size: var(--type-14);
-  padding: 0;
+  margin-block: -10px;
 }
 
 .chipset-hint {
@@ -492,19 +490,16 @@
 .applied-title, .applied-empty { margin: 0; }
 .applied-empty { color: var(--muted); }
 .applied-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.applied-chip { display: inline-flex; align-items: center; gap: 6px; }
 
-.filters-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--ink); font-weight: 500; cursor: pointer; }
+.filters-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--corner); background: none; color: var(--ink); font-weight: 500; cursor: pointer; }
 .filters-pill:hover { border-color: var(--amber); }
-.filters-pill:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .filters-pill.active { background: var(--amber); border-color: var(--amber); color: var(--on-gold); }
 .filters-pill.active .filters-badge { margin-left: 2px; background: var(--on-gold); color: var(--amber); }
-.applied-bar { position: fixed; left: 50%; bottom: 18px; z-index: 30; display: flex; align-items: center; gap: 10px; width: min(760px, calc(100% - 152px)); padding: 6px 6px 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg-2); box-shadow: 0 10px 30px #0006; transform: translate(-50%, 160%); transition: transform 240ms ease; }
+.applied-bar { position: fixed; left: 50%; bottom: 18px; z-index: 30; display: flex; align-items: center; gap: 10px; width: min(760px, calc(100% - 152px)); padding: 6px 6px 6px 14px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--bg-2); box-shadow: 0 10px 30px #0006; transform: translate(-50%, 160%); transition: transform 240ms ease; }
 .applied-bar.on { transform: translate(-50%, 0); }
-.applied-bar-chips { display: flex; flex: 1; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.applied-bar-chips { display: flex; flex: 1; gap: 6px; min-width: 0; margin: -5px; padding: 5px; overflow-x: auto; scrollbar-width: none; }
 .applied-bar-chips .applied-chip { white-space: nowrap; }
 .applied-bar-chips .count { white-space: nowrap; }
-.applied-bar .roll { margin: 0; padding: 10px 18px; font-size: var(--type-16); white-space: nowrap; }
 @media (max-width: 640px) {
   .library-head.compact { flex-wrap: nowrap; align-items: center; gap: 8px; }
   .library-head.compact .panel-tools { flex-wrap: nowrap; gap: 8px; }
@@ -522,14 +517,11 @@
 .drawer-root.leaving .drawer-scrim { animation: scrim-out 240ms ease-in forwards; }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .drawer-head h2 { margin: 0; font-size: var(--type-32); }
-.drawer-close { background: var(--chip); border: 1px solid var(--control-edge); color: var(--ink); width: 36px; height: 36px; padding: 0; border-radius: 50%; cursor: pointer; flex: none; display: inline-flex; align-items: center; justify-content: center; }
-.drawer-close:hover { border-color: var(--gold); color: var(--gold); }
-.drawer-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; }
+.drawer-body { flex: 1; min-height: 0; margin: -8px; padding: 8px; overflow: auto; display: flex; flex-direction: column; gap: 16px; }
 .fancy-mode { display: flex; align-items: center; gap: 10px; flex: none; padding: 10px 2px 0; cursor: pointer; font-size: var(--type-16); }
-.fancy-mode input { width: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
 .pick-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
 .pick-foot .fancy-mode { padding-top: 0; }
-.pick-modifiers { display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pick-modifiers { display: flex; flex-wrap: wrap; gap: 0 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .pick-modifiers legend { padding: 0; }
 .drawer .filters { margin-bottom: 0; }
 .drawer .hist-pair { grid-template-columns: 1fr; }

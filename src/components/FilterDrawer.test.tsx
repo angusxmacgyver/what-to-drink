@@ -70,9 +70,10 @@ describe("FiltersButton", () => {
       button.focus();
       expect(button).toHaveFocus();
       expect(getComputedStyle(button).outlineOffset).toBe("2px");
+      expect(getComputedStyle(button).outlineWidth).toBe("3px");
       // happy-dom misreads var() inside the outline shorthand, so the color is read from the rule itself.
       const ring = [...document.styleSheets[0].cssRules].find(
-        (rule) => (rule as CSSStyleRule).selectorText === ".filters-pill:focus-visible",
+        (rule) => (rule as CSSStyleRule).selectorText === ":focus-visible",
       ) as CSSStyleRule;
       expect(ring.style.outlineColor).toBe("var(--focus)");
     });

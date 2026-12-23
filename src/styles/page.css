@@ -4,6 +4,19 @@
   box-sizing: border-box;
 }
 
+/* One ring for every control. A scrolling box around controls needs 5px of padding, or it cuts the ring. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  /* Scrolled into view, a control stops short of the edge, so the ring is whole. */
+  scroll-margin: 8px;
+}
+
+/* A short screen has no scrollbar. Keep its room, so changing screens moves nothing. */
+html {
+  scrollbar-gutter: stable;
+}
+
 html,
 body,
 #root {
@@ -71,50 +84,142 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 28px;
+  gap: var(--space-8) var(--space-16);
+  padding-bottom: var(--space-16);
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: var(--space-24);
 }
 
 .brand {
+  min-height: 44px;
+  padding: 0;
   background: none;
   border: 0;
+  color: var(--identity);
   font-size: var(--type-24);
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .top-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-12);
 }
 
 nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-24);
+  margin-right: var(--space-12);
 }
 
-nav button,
-.roll,
-.owner-actions button,
-.owner-form button,
-.lock-popover button,
-.recovery > button {
-  background: var(--chip);
-  border: 1px solid var(--control-edge);
-  color: var(--ink);
+nav button {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
   font-weight: 500;
-  padding: 8px 14px;
-  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  text-underline-offset: 8px;
+}
+
+nav button:hover {
+  text-decoration: underline 1px;
+}
+
+/* The mark is an underline and not a heavier word, so no word changes width. */
+nav button.on {
+  text-decoration-line: underline;
+  text-decoration-color: var(--identity);
+  text-decoration-thickness: 3px;
+}
+
+/* The four kinds of button. Give a button exactly one of these classes:
+   .roll      solid green, for the main action
+   .bordered  every other action
+   .danger    bordered in red, for an action that destroys something
+   .textish   underlined text, for a small action beside something else
+   A square button that holds only an icon is .icon-button. */
+.roll,
+.bordered,
+.danger {
+  min-height: 44px;
+  padding: 0 var(--space-16);
+  background: none;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  color: var(--text);
+  font-size: var(--type-16);
+  font-weight: 500;
   cursor: pointer;
 }
 
-nav button.on {
-  background: var(--gold);
-  color: var(--on-gold);
-  border-color: var(--gold);
+.roll {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  white-space: nowrap;
+}
+
+.danger {
+  border-color: var(--danger-edge);
+  color: var(--danger-text);
+}
+
+.textish {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--identity);
+  font-size: var(--type-16);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.icon-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.roll:not(:disabled):hover {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+}
+
+.bordered:not(:disabled):hover,
+.icon-button:hover {
+  background: var(--hover);
+  border-color: var(--text);
+}
+
+.danger:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.textish:not(:disabled):hover {
+  color: var(--text);
+}
+
+button:disabled {
+  background: none;
+  border-color: var(--control-edge);
+  color: var(--text-quiet);
+  cursor: not-allowed;
 }
 
 .eyebrow {
@@ -166,52 +271,54 @@ nav button.on {
   font-weight: 600;
 }
 
-.filters input:not([type="range"]),
-.filters select,
-.owner-form input,
-.owner-form select,
-.owner-form textarea {
-  background: var(--bg-2);
+input:not([type="checkbox"], [type="range"], [type="file"]),
+select,
+textarea {
+  min-height: 44px;
+  padding: var(--space-8) var(--space-12);
+  background: var(--raised);
   border: 1px solid var(--control-edge);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: var(--corner);
+  color: var(--text);
   font-size: var(--type-16);
   font-weight: 400;
 }
 
-.chip[class*="family-"],
-.chip[class*="wheel-"]:not(.wheel-neutral) {
-  background: color-mix(in srgb, var(--family-color) 22%, var(--bg-2));
-  border-color: var(--family-color);
+[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  cursor: pointer;
 }
 
-.chip[class*="family-"].on,
-.chip[class*="wheel-"]:not(.wheel-neutral).on {
-  background: color-mix(in srgb, var(--family-color) 35%, var(--chip-on));
-  border-color: var(--family-color);
-  color: var(--chip-on-text);
+[type="checkbox"]:checked {
+  background: var(--selected);
+  border-color: var(--selected);
 }
 
-.chip.wheel-neutral {
-  border-style: dashed;
+[type="checkbox"]:checked::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--on-selected);
+  clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 22%, 86% 8%, 38% 66%);
 }
 
-.chip.wheel-neutral.on {
-  background: var(--bg-2);
-  color: var(--ink);
-  border-style: dashed;
-  border-color: var(--ink);
+/* A checkbox is tapped through its label. */
+label:has(> [type="checkbox"]) {
+  min-height: 44px;
+  cursor: pointer;
 }
 
-.chip[class*="smws-theme-"] {
-  background: color-mix(in srgb, var(--family-color) 20%, var(--bg-2));
-  border-color: var(--family-color);
-}
-
-.chip[class*="smws-theme-"].on {
-  background: color-mix(in srgb, var(--family-color) 35%, var(--chip-on));
-  box-shadow: inset 0 0 0 1px var(--family-color);
-  color: var(--chip-on-text);
+/* Windows high contrast drops fills, and the tick with them, so it gets the browser's own checkbox. */
+@media (forced-colors: active) {
+  [type="checkbox"] { appearance: auto; }
 }
 
 .back-to-top {
@@ -219,17 +326,7 @@ nav button.on {
   right: 20px;
   bottom: 20px;
   z-index: 30;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid var(--control-edge);
-  background: var(--bg-2);
-  color: var(--ink);
-  cursor: pointer;
+  background: var(--raised);
   opacity: 0;
   pointer-events: none;
   transition: opacity 180ms ease;
@@ -240,51 +337,11 @@ nav button.on {
   pointer-events: auto;
 }
 
-.back-to-top:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .back-to-top { transition: none; }
 }
 
 .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-
-.family-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--family-color);
-  flex: none;
-}
-
-.family-dot.wheel-neutral {
-  border: 1px dashed var(--family-color);
-  background: transparent;
-}
-
-.theme-toggle,
-.lock-toggle {
-  background: var(--chip);
-  border: 1px solid var(--control-edge);
-  color: var(--ink);
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  cursor: pointer;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.theme-toggle:hover,
-.lock-toggle:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
 
 /* Owner form checkboxes, and Analytics legends, whose own rules must come later: keep this before analytics.css. */
 .inline {
@@ -294,32 +351,6 @@ nav button.on {
   gap: 8px;
   margin-bottom: 16px;
   color: var(--ink);
-}
-
-.textish {
-  background: none !important;
-  border: 0 !important;
-  color: var(--amber) !important;
-  text-decoration: underline;
-}
-
-.roll {
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--on-action);
-  margin: 8px 0 16px;
-  padding: 12px 28px;
-  font-size: var(--type-16);
-}
-
-.roll:not(:disabled):hover {
-  background: var(--action-hover);
-  border-color: var(--action-hover);
-}
-
-.danger {
-  border-color: var(--danger) !important;
-  color: var(--danger-ink) !important;
 }
 
 .notice {
@@ -333,38 +364,70 @@ nav button.on {
   font-variant-numeric: tabular-nums;
 }
 
+/* Chips. Choosing one changes its colors and nothing else: the border grows inward, and the count's room is reserved. */
 .chip {
-  background: var(--chip);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 10px;
+  background: var(--raised);
   border: 1px solid var(--control-edge);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 6px 12px;
+  border-radius: var(--corner);
+  color: var(--text);
   font-size: var(--type-16);
-  cursor: pointer;
   font-weight: 500;
+  text-align: left;
+  cursor: pointer;
 }
 
-.chip:hover {
-  border-color: var(--gold);
+.chip .option-count {
+  min-width: var(--count-room);
+  text-align: right;
 }
 
-.chip .option-count { margin-left: 6px; }
-.chip.quiet:not(.on) { background: var(--raised); color: var(--text-quiet); }
+.chip.quiet:not(.on) {
+  color: var(--text-quiet);
+}
+
+.chip:not(.on):hover {
+  background: var(--hover);
+  border-color: var(--text);
+}
+
+.chip:is([class*="wheel-"], [class*="smws-theme-"]):not(.wheel-neutral, .smws-theme-other) {
+  padding-left: 14px;
+  box-shadow: inset 6px 0 0 var(--family-color);
+}
 
 .chip.on {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--on-gold);
-  font-weight: 600;
+  --chip-ring: var(--chip-on-plain-edge);
+  background: var(--chip-on-plain);
+  border-color: var(--chip-ring);
+  box-shadow: inset 0 0 0 3px var(--chip-ring);
+  color: var(--chip-on-text);
 }
 
+.chip:is([class*="wheel-"], [class*="smws-theme-"]):not(.wheel-neutral, .smws-theme-other).on {
+  --chip-ring: var(--family-color);
+  background: color-mix(in srgb, var(--family-color) 35%, var(--chip-on));
+  box-shadow: inset 0 0 0 3px var(--chip-ring);
+}
+
+/* The palest Profiles fade into a white page, so the usual edge stays outside the color. */
+[data-theme="light"] .chip:is([class*="wheel-"], [class*="smws-theme-"]):not(.wheel-neutral, .smws-theme-other).on {
+  border-color: var(--control-edge);
+}
+
+/* Too narrow for one line: the brand and icons, then the navigation on a line of its own. */
 @media (max-width: 760px) {
-  .top {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+  .top { flex-wrap: wrap; }
+  .top-right { display: contents; }
+  .brand { margin-right: auto; }
+  nav { order: 1; width: 100%; margin-right: 0; }
 }
 
 @media (max-width: 640px) {
   .panel h1 { font-size: var(--type-32); }
+  .top { gap: var(--space-4) var(--space-12); padding-bottom: var(--space-4); margin-bottom: var(--space-16); }
 }

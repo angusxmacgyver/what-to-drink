@@ -21,8 +21,7 @@ describe("AppliedTray", () => {
         onChange={() => {}}
       />,
     );
-    expect(html).toContain('aria-label="Remove Smoke"');
-    expect(html).toContain("family-dot wheel-neutral");
+    expect(html).toContain('class="chip applied-chip wheel-neutral" aria-label="Remove Smoke"');
     expect(html).toContain("Clear all");
     expect(html).not.toContain("In your glass");
   });

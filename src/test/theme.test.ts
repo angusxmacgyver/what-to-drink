@@ -43,6 +43,13 @@ describe("the color roles, against DESIGN.md", () => {
   });
 });
 
+describe("a selected chip with no color, against DESIGN.md", () => {
+  it("has its own border and fill in each theme", () => {
+    expect(inStyles("--chip-on-plain-edge")).toEqual({ dark: "#8a6a2c", light: "#0b4a2f" });
+    expect(inStyles("--chip-on-plain")).toEqual({ dark: "#f2f1ee", light: "#bfd8c8" });
+  });
+});
+
 describe("the scales", () => {
   it.each([
     ["--type", ["14px", "16px", "18px", "24px", "32px", "52px"]],

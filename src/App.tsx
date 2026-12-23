@@ -159,7 +159,7 @@ export default function App() {
           />
           <button
             type="button"
-            className="theme-toggle"
+            className="icon-button"
             onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
@@ -276,10 +276,10 @@ export default function App() {
             }}
           />
           <div className="owner-actions">
-            <button type="button" onClick={() => setEditing("new")}>
+            <button type="button" className="bordered" onClick={() => setEditing("new")}>
               Add bottle
             </button>
-            <button type="button" onClick={() => downloadCatalog(catalog)}>
+            <button type="button" className="bordered" onClick={() => downloadCatalog(catalog)}>
               Download bottles.json
             </button>
           </div>
