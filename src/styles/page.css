@@ -261,8 +261,7 @@ button:disabled {
   margin-bottom: 22px;
 }
 
-.filters label,
-.owner-form label {
+.filters label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -354,10 +353,10 @@ label:has(> [type="checkbox"]) {
 }
 
 .notice {
-  background: var(--notice-bg);
-  border: 1px solid var(--gold);
-  padding: 10px 14px;
-  border-radius: 8px;
+  background: var(--raised);
+  border: 1px solid var(--identity);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--corner);
 }
 
 .option-count {
