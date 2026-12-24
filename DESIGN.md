@@ -1,6 +1,6 @@
 # Design system: What To Drink
 
-**Status: approved 23 Dec 2026, and built on `feat/reskin`.** #137 added the decisions the build settled and the [Checked](#checked) section. Two items in Checked are marked "owner to accept or fix" and are still open.
+**Status: approved 23 Dec 2026, and built on `feat/reskin`.** #137 added the decisions the build settled and the [Checked](#checked) section. The two reduced items in Checked (#12 and #15) are accepted under Known and accepted.
 
 - **Map:** [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111)
 - **Approved prototype:** branch `prototype/reskin-direction`, `/?variant=5&type=F&chars=F&controls=B&space=A`, with `&theme=dark` or `&theme=light`. It is throwaway: build from this document and use the prototype to see the result.
@@ -209,6 +209,8 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - Turning a Family off near the end of the filter list shifts the list, by up to 56px.
 - Applied filters on the page push the Library down.
 - The phone's page margin is 24px, against the prototype's 16px.
+- Rows jump in height at the phone breakpoint. The average List row is 57px at 640 and 175px at 641, down from 256 before the reskin. Rows are taller above 640px because they hold the Wheel picture and Characteristics.
+- With many filters applied, the Applied bar shows about one chip at 375px and its fade gives little sign that more follow. Search for the bar is filed for triage (#139).
 
 ## Checked
 
@@ -244,10 +246,10 @@ Method: the viewport's height × 582 expressions ÷ the height of the list of di
 | 9 | Profile cut off at 761 to 912 | FIXED | 0 of 582 cut |
 | 10 | Phone Grid and List names cut off | FIXED | 0 of 582 cut at 320, 375 and 430 |
 | 11 | Pick button wraps in the drawer | FIXED | 44px high, one line, at seven widths |
-| 12 | Rows balloon past the phone layout | **Reduced, not fixed: owner to accept or fix** | Average List row 56.8px at 640 and 175px at 641, down from 57 and 256 |
+| 12 | Rows balloon past the phone layout | Accepted, above | Average List row 56.8px at 640 and 175px at 641, down from 57 and 256 |
 | 13 | Sticky phone header overflows | FIXED | 0px past the screen at 320 and 375 |
 | 14 | Detail note cards touch the block above | FIXED | 16px gap at 641 to 1280 |
-| 15 | Applied bar shows about one chip at 375 | **Reduced, not fixed: owner to accept or fix** | With 11 filters its line shows 1 of 11 chips and fades 16px, so almost nothing visibly continues |
+| 15 | Applied bar shows about one chip at 375 | Accepted, above | With 11 filters its line shows 1 of 11 chips and fades 16px, so almost nothing visibly continues |
 | 16 | Sticky title lower than the controls | FIXED | Centers 0.8px apart from 641 up |
 
 ### Held and not tested
