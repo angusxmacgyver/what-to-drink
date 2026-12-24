@@ -39,7 +39,7 @@ export function ImportPanel({
           onCatalog(catalogFromArrayBuffer(await file.arrayBuffer()), file.name, false);
         }}
       />
-      {error ? <p className="hint">{error}</p> : null}
+      {error ? <p className="owner-error">{error}</p> : null}
     </section>
   );
 }

@@ -1,0 +1,423 @@
+/* The page, and the controls every screen shares. */
+
+* {
+  box-sizing: border-box;
+}
+
+/* One ring for every control. A scrolling box around controls needs 5px of padding, or it cuts the ring. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  /* Scrolled into view, a control stops short of the edge, so the ring is whole. */
+  scroll-margin: 8px;
+}
+
+/* A short screen has no scrollbar. Keep its room, so changing screens moves nothing. */
+html {
+  scrollbar-gutter: stable;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: var(--page);
+  color: var(--text);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--type-16);
+  line-height: 1.45;
+  /* A missing weight or slant should look missing, not be faked. */
+  font-synthesis: none;
+}
+
+h1,
+h2,
+.brand {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+strong {
+  font-weight: 600;
+}
+
+/* An expression's name, on every screen. */
+.who em,
+.card-expression,
+.phone-name em,
+.phone-tile-name,
+.merge-preview em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+::placeholder {
+  color: var(--text-quiet);
+  opacity: 1;
+}
+
+a {
+  color: var(--identity);
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-24);
+  padding-bottom: 80px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  padding-bottom: var(--space-16);
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: var(--space-24);
+}
+
+.brand {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--identity);
+  font-size: var(--type-24);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+nav {
+  display: flex;
+  gap: var(--space-24);
+  margin-right: var(--space-12);
+}
+
+nav button {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  text-underline-offset: 8px;
+}
+
+nav button:hover {
+  text-decoration: underline 1px;
+}
+
+/* The mark is an underline and not a heavier word, so no word changes width. */
+nav button.on {
+  text-decoration-line: underline;
+  text-decoration-color: var(--identity);
+  text-decoration-thickness: 3px;
+}
+
+/* The four kinds of button. Give a button exactly one of these classes:
+   .roll      solid green, for the main action
+   .bordered  every other action
+   .danger    bordered in red, for an action that destroys something
+   .textish   underlined text, for a small action beside something else
+   A square button that holds only an icon is .icon-button. */
+.roll,
+.bordered,
+.danger {
+  min-height: 44px;
+  padding: 0 var(--space-16);
+  background: none;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  color: var(--text);
+  font-size: var(--type-16);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.roll {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  white-space: nowrap;
+}
+
+.danger {
+  border-color: var(--danger-edge);
+  color: var(--danger-text);
+}
+
+.textish {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--identity);
+  font-size: var(--type-16);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.icon-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.roll:not(:disabled):hover {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+}
+
+.bordered:not(:disabled):hover,
+.icon-button:hover {
+  background: var(--hover);
+  border-color: var(--text);
+}
+
+.danger:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.textish:not(:disabled):hover {
+  color: var(--text);
+}
+
+button:disabled {
+  background: none;
+  border-color: var(--control-edge);
+  color: var(--text-quiet);
+  cursor: not-allowed;
+}
+
+.eyebrow {
+  font-size: var(--type-14);
+  color: var(--identity);
+  margin: 0 0 var(--space-8);
+  font-weight: 600;
+}
+
+.panel h1 {
+  font-size: var(--type-52);
+  margin: 0 0 var(--space-12);
+  line-height: 0.95;
+}
+
+.lede,
+.hint,
+.meta,
+.count,
+.empty {
+  color: var(--text-muted);
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-16);
+  margin-bottom: var(--space-24);
+}
+
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-size: var(--type-14);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+input:not([type="checkbox"], [type="range"], [type="file"]),
+select,
+textarea {
+  min-height: 44px;
+  padding: var(--space-8) var(--space-12);
+  background: var(--raised);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  color: var(--text);
+  font-size: var(--type-16);
+  font-weight: 400;
+}
+
+[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  cursor: pointer;
+}
+
+[type="checkbox"]:checked {
+  background: var(--selected);
+  border-color: var(--selected);
+}
+
+[type="checkbox"]:checked::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--on-selected);
+  clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 22%, 86% 8%, 38% 66%);
+}
+
+/* A checkbox is tapped through its label. */
+label:has(> [type="checkbox"]) {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* Windows high contrast drops fills, and the tick with them, so it gets the browser's own checkbox. */
+@media (forced-colors: active) {
+  [type="checkbox"] { appearance: auto; }
+}
+
+.back-to-top {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  background: var(--raised);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.back-to-top.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-to-top { transition: none; }
+}
+
+.live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+/* Owner form checkboxes, and Analytics legends, whose own rules must come later: keep this before analytics.css. */
+.inline {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+  color: var(--text);
+}
+
+.notice {
+  background: var(--raised);
+  border: 1px solid var(--identity);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--corner);
+}
+
+.option-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chips. Choosing one changes its colors and nothing else: the border grows inward, and the count's room is reserved. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 36px;
+  padding: 5px 10px;
+  background: var(--raised);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  color: var(--text);
+  font-size: var(--type-16);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip .option-count {
+  min-width: var(--count-room);
+  text-align: right;
+}
+
+.chip.quiet:not(.on) {
+  color: var(--text-quiet);
+}
+
+.chip:not(.on):hover {
+  background: var(--hover);
+  border-color: var(--text);
+}
+
+.chip:is([class*="wheel-"], [class*="smws-theme-"]):not(.wheel-neutral, .smws-theme-other) {
+  padding-left: 14px;
+  box-shadow: inset 6px 0 0 var(--family-color);
+}
+
+.chip.on {
+  --chip-ring: var(--chip-on-plain-edge);
+  background: var(--chip-on-plain);
+  border-color: var(--chip-ring);
+  box-shadow: inset 0 0 0 3px var(--chip-ring);
+  color: var(--chip-on-text);
+}
+
+.chip:is([class*="wheel-"], [class*="smws-theme-"]):not(.wheel-neutral, .smws-theme-other).on {
+  --chip-ring: var(--family-color);
+  background: color-mix(in srgb, var(--family-color) 35%, var(--chip-on));
+  box-shadow: inset 0 0 0 3px var(--chip-ring);
+}
+
+/* The palest Profiles fade into a white page, so the usual edge stays outside the color. */
+[data-theme="light"] .chip:is([class*="wheel-"], [class*="smws-theme-"]):not(.wheel-neutral, .smws-theme-other).on {
+  border-color: var(--control-edge);
+}
+
+/* Too narrow for one line: the brand and icons, then the navigation on a line of its own. */
+@media (max-width: 760px) {
+  .top { flex-wrap: wrap; }
+  .top-right { display: contents; }
+  .brand { margin-right: auto; }
+  nav { order: 1; width: 100%; margin-right: 0; }
+}
+
+@media (max-width: 640px) {
+  .panel h1 { font-size: var(--type-32); }
+  .top { gap: var(--space-4) var(--space-12); padding-bottom: var(--space-4); margin-bottom: var(--space-16); }
+}

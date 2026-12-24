@@ -1,0 +1,356 @@
+/* The Library as a List: the distillery banner and its rows, on every width. Graveyard rows build on these. */
+
+.library-panel .distillery-groups { padding-bottom: 88px; }
+/* From the keyboard, a row stops clear of the sticky headers above it and the Applied bar below. */
+.library-panel .distillery-groups :focus-visible { scroll-margin-block: calc(var(--library-head-h, 0px) + 88px) 88px; }
+
+.distillery-groups { display: flex; flex-direction: column; gap: var(--space-24); }
+
+/* The distillery banner. It sticks inside its own group, so the next distillery pushes it out.
+   Its border box is its whole height, however many lines the name takes. */
+.distillery-head {
+  position: sticky;
+  z-index: 5;
+  background: var(--banner);
+}
+
+.library-panel .distillery-head { top: var(--library-head-h, 0px); }
+
+.distillery-head h2 {
+  min-width: 0;
+  margin: 0;
+  color: var(--banner-name);
+  font-family: var(--font-stencil);
+  font-size: var(--type-32);
+  font-weight: 800;
+  line-height: 0.95;
+}
+
+.distillery-head span {
+  color: var(--banner-count);
+  font-size: var(--type-14);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* Across the top: the name, then the counts, over the double rule. */
+@media (max-width: 960px) {
+  .distillery-groups { gap: var(--space-16); }
+
+  .distillery-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding: var(--space-4) var(--space-12);
+    border-bottom: 4px double var(--identity);
+  }
+
+  .distillery-head h2 { font-size: var(--type-24); }
+  /* The counts give way before the name does. */
+  .distillery-head span { flex-shrink: 1000; text-align: right; }
+  /* Room for the first bottle's focus ring, which would otherwise slip under the banner. */
+  .library-panel .list,
+  .library-panel .library-grid { padding-top: var(--space-8); }
+}
+
+/* At the side: as tall as its name, with the double rule down the left of the bottles. */
+@media (min-width: 961px) {
+  .distillery-group {
+    display: grid;
+    grid-template-columns: 206px minmax(0, 1fr);
+  }
+
+  .distillery-head {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    gap: var(--space-4);
+    /* The longest one-word names, such as Ardnamurchan, need nearly the whole width. */
+    padding: var(--space-12) var(--space-4) var(--space-12) var(--space-12);
+  }
+
+  .library-panel .list,
+  .library-panel .library-grid {
+    padding-left: var(--space-16);
+    border-left: 4px double var(--identity);
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.library-panel .list { border-top: 0; }
+
+.row {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.library-panel .row:last-child { border-bottom: 0; }
+
+/* The Detail sits on Raised, and so does the line that opened it. */
+.library-panel .row.open {
+  background: var(--raised);
+  --surface: var(--raised);
+}
+
+.row.pick-pulse { border-radius: var(--corner); }
+
+.row-main {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.row-main:hover,
+.phone-line:hover,
+.row:not(.open):has(.row-flavors:hover, .row-wheel:hover) .row-main,
+.row:not(.open):has(.row-main:hover, .row-flavors:hover, .row-wheel:hover) .row-flavors,
+.row:not(.open):has(.row-main:hover, .row-flavors:hover, .row-wheel:hover) .row-wheel {
+  background: var(--row-hover);
+  --surface: var(--row-hover);
+}
+
+.library-panel .row.open > .row-main:hover {
+  background: var(--hover);
+  --surface: var(--hover);
+}
+
+/* A Library row, opened or closed: name, Profile, Age, ABV and stock share a line. */
+.library-panel .row-main {
+  grid-template-columns: minmax(0, 1fr) 196px 184px 40px;
+  gap: var(--space-4) var(--space-16);
+  align-items: baseline;
+  padding: var(--space-12) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.library-panel .row:not(.open):has(.row-flavors:not(:empty)) .row-main { padding-bottom: var(--space-8); }
+.library-panel .row-flavors:not(:empty) { padding-bottom: var(--space-12); }
+.library-panel .row-main > .your-dram { grid-column: 1 / -1; }
+.library-panel .row-main > .stock { grid-column: 4; }
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.who em {
+  color: var(--text-muted);
+  font-size: var(--type-18);
+}
+
+.who strong em { color: var(--text); }
+.library-panel .who em { line-height: 1.25; }
+
+/* A Profile is its name with a bar of its color. */
+.theme[class*="smws-theme-"] {
+  padding-left: var(--space-8);
+  border-left: 4px solid var(--family-color);
+}
+
+.list-facts {
+  display: grid;
+  grid-template-columns: 80px auto;
+  justify-content: start;
+  gap: var(--space-8);
+  white-space: nowrap;
+}
+
+.fact-label { color: var(--text-muted); }
+
+.stock {
+  justify-self: end;
+  background: var(--hover);
+  color: var(--text);
+  font-weight: 600;
+  border-radius: var(--corner);
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--type-14);
+}
+
+/* The Wheel leads the row, and an opened row keeps its room so that the name holds still. */
+.row.with-wheel { --row-wheel-room: 92px; }
+
+.row.with-wheel.open > .row-main { padding-left: var(--row-wheel-room); }
+
+.row.with-wheel:not(.open) {
+  display: grid;
+  grid-template-columns: var(--row-wheel-room) minmax(0, 1fr);
+  /* When the Wheel is taller than the text, its spare height goes below the Characteristics. */
+  grid-template-rows: auto 1fr;
+}
+
+/* With no Characteristics, the line takes the whole height, so all of it can be clicked. */
+.row.with-wheel:not(.open):has(> .row-flavors:empty) > .row-main {
+  grid-row: 1 / span 2;
+  align-content: start;
+}
+
+.row-flavors:empty { display: none; }
+
+.row.with-wheel:not(.open) > .row-main,
+.row.with-wheel:not(.open) > .row-flavors {
+  grid-column: 2;
+}
+
+.row-wheel {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  padding: var(--space-8) var(--space-16) var(--space-8) var(--space-4);
+  cursor: pointer;
+}
+
+.row-wheel .wheel-picture {
+  display: block;
+  width: 72px;
+  height: 72px;
+}
+
+/* Heard and not drawn: the Wheel and the tags say it, and the columns part Age from ABV. */
+.row-flavors .flavor-lane-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.row-flavors .flavor-lane { display: block; }
+
+@media (min-width: 741px) {
+  .fact-bar {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
+@media (max-width: 960px) {
+  .library-panel .row-main {
+    grid-template-columns: minmax(0, 1fr) 192px 168px 32px;
+    column-gap: var(--space-12);
+  }
+
+  .list-facts { column-gap: var(--space-4); }
+
+  .row.with-wheel { --row-wheel-room: 84px; }
+  .row-wheel { padding-right: var(--space-12); }
+  .row-wheel .wheel-picture { width: 68px; height: 68px; }
+}
+
+/* Too narrow for one line: the name and stock, then the Profile with Age and ABV as a phrase. */
+@media (max-width: 740px) {
+  .library-panel .row-main {
+    grid-template-columns: 196px minmax(0, 1fr) auto;
+    /* Puts the stock back up beside the name, where there is room for it. */
+    grid-auto-flow: dense;
+  }
+
+  .library-panel .row-main > .who { grid-column: 1 / 3; }
+  .library-panel .row-main > .theme { grid-column: 1; }
+  .library-panel .row-main > .list-facts { grid-column: 2; }
+  .library-panel .row-main > .stock { grid-column: 3; }
+  .list-facts { display: block; }
+}
+
+/* Phone List (#107): one line per expression. Drawn only when the phone check holds (see usePhone). */
+.phone-line {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: var(--space-4);
+  cursor: pointer;
+}
+
+.phone-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.phone-name { font-size: var(--type-18); line-height: 1.2; text-wrap: pretty; }
+.phone-facts { color: var(--text-muted); font-size: var(--type-14); font-variant-numeric: tabular-nums; }
+.phone-wheel { flex: none; display: flex; }
+.phone-wheel .wheel-picture { display: block; width: 38px; height: 38px; }
+
+/* While its Detail is open, an expression's line stays right under the banner, until the Detail's end takes it away.
+   It is solid and runs the Detail's full width, so nothing shows through or beside it. */
+.library-panel .phone-line.pinned {
+  position: sticky;
+  z-index: 3;
+  top: calc(var(--library-head-h, 0px) + var(--banner-h, 0px));
+  background: var(--raised);
+  --surface: var(--raised);
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+/* In the Grid the tile that carries the Pick's ring can scroll away, so the line has the List's edge. */
+.library-panel .phone-mosaic .phone-line.pinned.picked { box-shadow: inset 3px 0 0 var(--identity), 0 1px 0 var(--hairline); }
+
+/* The banner above it and the screen's edges would hide a ring drawn outside it. */
+.library-panel .phone-line.pinned:focus-visible { outline-offset: -3px; }
+
+/* Not on a touch screen, where the tap that opened it would leave it hovered. */
+@media (hover: hover) {
+  .library-panel .phone-line.pinned:hover {
+    background: var(--hover);
+    --surface: var(--hover);
+  }
+}
+
+/* An opened row reaches past the page's margins, so the parts that stick above it cover them too. */
+@media (max-width: 960px) {
+  .library-head-shown,
+  .library-panel .distillery-head {
+    box-shadow: calc(-1 * var(--space-24)) 0 var(--page), var(--space-24) 0 var(--page);
+  }
+
+  .phone-row > .phone-line.pinned {
+    width: calc(100% + 2 * var(--space-24));
+    margin-inline: calc(-1 * var(--space-24));
+    padding-inline: calc(var(--space-24) + var(--space-4));
+  }
+}
+
+/* A phone held sideways can be wide enough for the banner to sit at the side. */
+@media (min-width: 961px) {
+  .library-panel .phone-line.pinned { top: var(--library-head-h, 0px); }
+}
+
+/* From the keyboard, what the Detail holds stops clear of the line too, on up to three lines of name. */
+.library-panel .distillery-groups :is(.phone-row, .phone-mosaic) > .detail :focus-visible {
+  scroll-margin-top: calc(var(--library-head-h, 0px) + var(--banner-h, 0px) + 104px);
+}
+
+/* The Pick's edge fills the line's own padding, so it stands clear of the Wheel. It lies over whatever
+   the row holds, so no fill of theirs hides it, and slides under the banner with the rest of the row. */
+.phone-row.picked { position: relative; }
+
+.phone-row.picked::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0 auto 0 0;
+  border-left: 3px solid var(--identity);
+  pointer-events: none;
+}

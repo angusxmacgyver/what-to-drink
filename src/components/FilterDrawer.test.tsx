@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { cleanup, render } from "@testing-library/react";
-import { readFileSync } from "node:fs";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { applied } from "../test/cascade";
+import { appStyles } from "../test/styles";
 import { emptyFilters } from "../types";
 import { FilterDrawer, FiltersButton, trapTab } from "./FilterDrawer";
 
@@ -18,32 +19,37 @@ describe("trapTab", () => {
 });
 
 describe("FiltersButton", () => {
-  it("shows the active count only when a filter is applied", () => {
-    const idle = renderToStaticMarkup(
-      <FiltersButton count={0} open={false} onClick={() => {}} buttonRef={{ current: null }} />,
-    );
-    const active = renderToStaticMarkup(
-      <FiltersButton count={2} open={true} onClick={() => {}} buttonRef={{ current: null }} />,
-    );
-    expect(idle).toContain(">Filters<");
-    expect(idle).toContain('aria-expanded="false"');
-    expect(idle).not.toContain("filters-badge");
-    expect(active).toContain('aria-expanded="true"');
-    expect(active).toContain("filters-badge");
-    expect(active).toContain(">2<");
+  afterEach(cleanup);
+  const show = (count: number, open = false) => {
+    render(<FiltersButton count={count} open={open} onClick={() => {}} buttonRef={{ current: null }} />);
+    return screen.getByRole("button");
+  };
+
+  it("shows the funnel when no filter is applied, and no count", () => {
+    const button = show(0);
+    expect(button).toHaveAccessibleName("Filters");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button.querySelector("svg")).toBeInTheDocument();
+    expect(button).not.toHaveTextContent(/\d/);
   });
 
-  it("is an outlined funnel pill that fills in once a filter is applied", () => {
-    const idle = renderToStaticMarkup(
-      <FiltersButton count={0} open={false} onClick={() => {}} buttonRef={{ current: null }} />,
-    );
-    const active = renderToStaticMarkup(
-      <FiltersButton count={1} open={false} onClick={() => {}} buttonRef={{ current: null }} />,
-    );
-    expect(idle).toContain('class="filters-pill"');
-    expect(idle).not.toContain("textish");
-    expect(idle).toContain('class="funnel"');
-    expect(active).toContain('class="filters-pill active"');
+  it.each([2, 12])("shows a count of %i in the funnel's place, and says it in its name", (count) => {
+    const button = show(count, true);
+    expect(button).toHaveAccessibleName(`Filters ${count}`);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(within(button).getByText(String(count))).toBeInTheDocument();
+    expect(button.querySelector("svg")).toBeNull();
+  });
+
+  it("is a bordered button 104px wide at every width, whatever its count", () => {
+    for (const count of [0, 2, 12]) {
+      const button = show(count);
+      for (const width of [320, 375, 641, 820, 1280]) {
+        expect(applied(button, "width", width)).toBe("104px");
+        expect(applied(button, "border", width)).toBe("1px solid var(--control-edge)");
+      }
+      cleanup();
+    }
   });
 
   describe("with the app's stylesheet", () => {
@@ -51,9 +57,8 @@ describe("FiltersButton", () => {
       cleanup();
       document.head.innerHTML = "";
     });
-    // Vitest strips CSS imports, so the stylesheet is read from disk.
-    const styles = readFileSync("src/index.css", "utf8");
-    const pill = () => {
+    const styles = appStyles();
+    const button = () => {
       const style = document.createElement("style");
       style.textContent = styles;
       document.head.append(style);
@@ -63,19 +68,20 @@ describe("FiltersButton", () => {
     };
 
     it("is at least 44px tall, a full touch target", () => {
-      expect(getComputedStyle(pill()).minHeight).toBe("44px");
+      expect(getComputedStyle(button()).minHeight).toBe("44px");
     });
 
-    it("shows an amber focus ring when focused", () => {
-      const button = pill();
-      button.focus();
-      expect(button).toHaveFocus();
-      expect(getComputedStyle(button).outlineOffset).toBe("2px");
+    it("shows the focus ring when focused", () => {
+      const filters = button();
+      filters.focus();
+      expect(filters).toHaveFocus();
+      expect(getComputedStyle(filters).outlineOffset).toBe("2px");
+      expect(getComputedStyle(filters).outlineWidth).toBe("3px");
       // happy-dom misreads var() inside the outline shorthand, so the color is read from the rule itself.
       const ring = [...document.styleSheets[0].cssRules].find(
-        (rule) => (rule as CSSStyleRule).selectorText === ".filters-pill:focus-visible",
+        (rule) => (rule as CSSStyleRule).selectorText === ":focus-visible",
       ) as CSSStyleRule;
-      expect(ring.style.outlineColor).toBe("var(--amber)");
+      expect(ring.style.outlineColor).toBe("var(--focus)");
     });
   });
 });

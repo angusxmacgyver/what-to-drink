@@ -43,7 +43,8 @@ export function parentsOf(wheel: WheelFamily[], level: WheelLevel, term: string)
   return [];
 }
 
-export type SubgroupCluster = { subgroup: string; color: string; descriptors: string[] };
+/** A stray term has no Family. */
+export type SubgroupCluster = { subgroup: string; family: string | null; color: string; descriptors: string[] };
 
 type WheelTerms = Pick<Bottle, "wheelFamilies" | "wheelSubgroups" | "wheelDescriptors">;
 
@@ -58,19 +59,30 @@ export function subgroupClusters(wheel: WheelFamily[], bottles: WheelTerms[]): S
     for (const subgroup of family.subgroups) {
       const found = descriptors.filter((d) => subgroup.descriptors.includes(d.label)).map((d) => d.label);
       if (found.length || subgroups.some((term) => sameTerm(term, subgroup.name))) {
-        clusters.push({ subgroup: subgroup.name, color: family.color, descriptors: found });
+        clusters.push({ subgroup: subgroup.name, family: family.name, color: family.color, descriptors: found });
       }
     }
   }
   const straySubgroups = placeTerms(wheel, "subgroup", subgroups).filter((term) => term.family === null);
   for (const { label } of straySubgroups) {
-    if (!sameTerm(label, OTHER)) clusters.push({ subgroup: label, color: "", descriptors: [] });
+    if (!sameTerm(label, OTHER)) clusters.push({ subgroup: label, family: null, color: "", descriptors: [] });
   }
   const strayDescriptors = descriptors.filter((d) => d.family === null).map((d) => d.label);
   if (strayDescriptors.length || straySubgroups.some(({ label }) => sameTerm(label, OTHER))) {
-    clusters.push({ subgroup: OTHER, color: "", descriptors: strayDescriptors });
+    clusters.push({ subgroup: OTHER, family: null, color: "", descriptors: strayDescriptors });
   }
   return clusters;
+}
+
+/** The same Subgroups in the same order, with neighbors of one Family together. */
+export function byFamily(clusters: SubgroupCluster[]): SubgroupCluster[][] {
+  const families: SubgroupCluster[][] = [];
+  for (const cluster of clusters) {
+    const last = families.at(-1);
+    if (last && last[0].family === cluster.family) last.push(cluster);
+    else families.push([cluster]);
+  }
+  return families;
 }
 
 export function termsUnder(wheel: WheelFamily[], level: "subgroup" | "descriptor", parents: string[]): string[] {

@@ -1,6 +1,7 @@
 import type { FilterState, WheelFamily } from "../types";
 import { appliedChips, removeChip } from "../lib/applied";
-import { AppliedChip } from "./AppliedTray";
+import { useMoreSides } from "../lib/useMoreSides";
+import { AppliedChip, showFocused } from "./AppliedTray";
 
 type Props = {
   shown: boolean;
@@ -17,6 +18,7 @@ type Props = {
 /** Floats up once the Library header has scrolled away. Place stays unseen, as in the page's tray. */
 export function AppliedBar({ shown, filters, wheel, onChange, showing, pool, onPick }: Props) {
   const chips = appliedChips({ ...filters, place: null }, wheel);
+  const [line, more] = useMoreSides<HTMLDivElement>();
   return (
     <div
       className={shown ? "applied-bar on" : "applied-bar"}
@@ -25,7 +27,12 @@ export function AppliedBar({ shown, filters, wheel, onChange, showing, pool, onP
       aria-hidden={!shown}
       inert={!shown}
     >
-      <div className="applied-bar-chips">
+      <div
+        ref={line}
+        className="applied-bar-chips"
+        data-more={more}
+        onFocus={showFocused}
+      >
         {chips.length === 0 ? (
           <span className="count">All {showing} showing</span>
         ) : (

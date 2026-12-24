@@ -3,11 +3,13 @@ import { useEffect, useRef } from "react";
 type Props = {
   message: string;
   confirmLabel: string;
+  /** Whether confirming removes or overwrites something the cellar holds. Those are red; the rest are green. */
+  destroys: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
 
-export function ConfirmDialog({ message, confirmLabel, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ message, confirmLabel, destroys, onConfirm, onCancel }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const onCancelRef = useRef(onCancel);
   onCancelRef.current = onCancel;
@@ -32,10 +34,10 @@ export function ConfirmDialog({ message, confirmLabel, onConfirm, onCancel }: Pr
       >
         <p id="confirm-message">{message}</p>
         <div className="owner-actions">
-          <button type="button" className="danger" onClick={onConfirm}>
+          <button type="button" className={destroys ? "danger" : "roll"} onClick={onConfirm}>
             {confirmLabel}
           </button>
-          <button type="button" ref={cancelRef} onClick={onCancel}>
+          <button type="button" className="bordered" ref={cancelRef} onClick={onCancel}>
             Cancel
           </button>
         </div>

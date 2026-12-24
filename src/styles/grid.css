@@ -1,0 +1,196 @@
+/* The Library as a Grid: cards, the phone's mosaic, and the Pick's mark and pulse.
+   The pulse also plays on List rows. It stays here because a card is styled before it and a phone tile after it. */
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-8);
+  align-items: stretch;
+}
+
+.library-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  background: var(--raised);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--corner);
+  padding: var(--space-12);
+  cursor: pointer;
+  /* The card's width sizes its Wheel picture (see the container query below). */
+  container-type: inline-size;
+  /* The Wheel picture's spokes and hub take the card's background, not the page's. */
+  --surface: var(--raised);
+}
+
+.library-card:hover {
+  background: var(--hover);
+  --surface: var(--hover);
+  border-color: var(--text);
+}
+
+/* The open card's mark thickens inward and the Pick's ring goes outward, so neither moves anything. */
+.library-card.open {
+  border-color: var(--identity);
+  box-shadow: inset 0 0 0 2px var(--identity);
+}
+
+.library-card.picked { box-shadow: 0 0 0 3px var(--identity); }
+.library-card.open.picked { box-shadow: inset 0 0 0 2px var(--identity), 0 0 0 3px var(--identity); }
+@keyframes pick-pulse {
+  0% { box-shadow: 0 0 0 0 transparent; transform: scale(1); }
+  35% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--identity) 35%, transparent); transform: scale(1.02); }
+  70% { box-shadow: 0 0 0 3px var(--identity); transform: scale(1); }
+  100% { box-shadow: var(--pulse-rest); transform: scale(1); }
+}
+.pick-pulse { --pulse-rest: 0 0 0 3px var(--identity); animation: pick-pulse 1100ms ease-in-out both; border-radius: var(--corner); }
+.row.pick-pulse { --pulse-rest: 0 0 0 0 transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pick-pulse { animation: none; }
+}
+.your-dram { font-size: var(--type-14); color: var(--identity); font-weight: 600; }
+.card-where { font-size: var(--type-14); font-weight: 600; color: var(--identity); }
+
+.card-distillery,
+.card-expression,
+.card-origin {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.card-distillery {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-expression {
+  font-size: var(--type-18);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.card-origin {
+  color: var(--text-muted);
+  font-size: var(--type-14);
+}
+
+/* The title spans the card; ×N sits at its top-right, on the title's line. */
+.card-titlerow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  width: 100%;
+  min-width: 0;
+}
+
+.card-titlerow .card-expression {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-titlerow .stock {
+  flex: none;
+}
+
+/* The Wheel leads, and it and the details center on each other at the foot of the card. The room is three lines
+   of details tall, so neither a wrapped title nor a wrapped ABV moves the Wheel. */
+.card-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 66px;
+  margin-top: auto;
+  width: 100%;
+}
+
+.card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.card-wheel {
+  flex: none;
+  display: flex;
+}
+
+.card-wheel .wheel-picture {
+  display: block;
+  width: 76px;
+  height: 76px;
+}
+
+/* A card 250px wide or less. The query measures inside its padding and border, which take 26px. */
+@container (max-width: 224px) {
+  .card-wheel .wheel-picture {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  font-size: var(--type-14);
+}
+
+/* Age and ABV each stay whole; the line wraps between them when the card is narrow. */
+.card-fact {
+  white-space: nowrap;
+}
+
+.library-grid > .detail {
+  grid-column: 1 / -1;
+}
+
+/* Phone Grid (#107): a mosaic of Wheel pictures, three across, each with the expression's name under it. */
+.library-grid.phone-mosaic {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.phone-tile {
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* A short name leaves its Wheel level with the others in the row. */
+  justify-content: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--corner);
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.phone-tile.open { border-color: var(--identity); }
+
+/* Not on a touch screen, where a tile stays hovered after a tap and would look open when it is closed. */
+@media (hover: hover) {
+  .phone-tile:hover { border-color: var(--identity); }
+}
+
+.phone-tile .wheel-picture { display: block; width: 72px; height: 72px; }
+
+.phone-tile-name {
+  max-width: 100%;
+  font-size: var(--type-14);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.phone-tile.picked { box-shadow: 0 0 0 2px var(--identity); }

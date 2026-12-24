@@ -14,8 +14,12 @@ const R_LABEL_TOP = 113.3;
 const R_LABEL_BOTTOM = 118.2;
 /** Tuning knob: fill radius = strength ^ FILL_EXPONENT, so area tracks strength. 1 = linear. */
 const FILL_EXPONENT = 0.5;
-/** The family's color comes from its wheel class (see `.wheel-*` in index.css). */
+/** The family's color comes from its wheel class (see `.wheel-*` in styles/characteristics.css). */
 const FAMILY_FILL = "var(--family-color)";
+/** Faint enough for the Text color to be readable on it, in every Family's color. */
+const UNLIT_BAND = 0.26;
+/** The spokes and hub are gaps showing what is behind the wheel. Whatever fills a surface other than the page sets `--surface`. */
+const SURFACE = "var(--surface, var(--page))";
 
 const polar = (radius: number, degrees: number): [number, number] => {
   const a = (degrees * Math.PI) / 180;
@@ -77,7 +81,7 @@ export function WheelPicture({ wheel, bottle, size }: { wheel: WheelFamily[]; bo
         const a1 = a0 + share;
         const ratio = family.lit ? Math.pow(family.strength, FILL_EXPONENT) : 0;
         return (
-          <g key={family.name} className={wheelColorClass(family.color)}>
+          <g key={family.name} className={`${wheelColorClass(family.color)} ${family.lit ? "lit" : "unlit"}`}>
             <path d={sector(R_HUB, R_FIELD, a0, a1)} style={{ fill: FAMILY_FILL, opacity: 0.2 }} />
             {family.lit ? (
               <path
@@ -85,13 +89,13 @@ export function WheelPicture({ wheel, bottle, size }: { wheel: WheelFamily[]; bo
                 style={{ fill: FAMILY_FILL, opacity: 0.6 + 0.4 * ratio }}
               />
             ) : null}
-            <path d={sector(R_FIELD, R_BAND, a0, a1)} style={{ fill: FAMILY_FILL, opacity: family.lit ? 1 : 0.55 }} />
+            <path d={sector(R_FIELD, R_BAND, a0, a1)} style={{ fill: FAMILY_FILL, opacity: family.lit ? 1 : UNLIT_BAND }} />
             {size === "large" ? <FamilyLabel id={`${labelId}-${i}`} name={family.name} a0={a0} a1={a1} /> : null}
           </g>
         );
       })}
-      <path d={`${spokes} ${rim}`} fill="none" stroke="var(--card-bg)" strokeWidth={1.8} />
-      <circle cx={CENTER} cy={CENTER} r={R_HUB} style={{ fill: "var(--card-bg)" }} />
+      <path d={`${spokes} ${rim}`} fill="none" stroke={SURFACE} strokeWidth={1.8} />
+      <circle cx={CENTER} cy={CENTER} r={R_HUB} style={{ fill: SURFACE }} />
     </svg>
   );
 }

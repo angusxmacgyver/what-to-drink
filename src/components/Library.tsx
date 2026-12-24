@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Bottle, FilterState, WheelFamily } from "../types";
 import { smwsThemeClass } from "../lib/colors";
@@ -22,7 +22,7 @@ import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
 import { Filters } from "./Filters";
-import { FlavorSection, WheelClusters } from "./WheelTerms";
+import { WheelClusters } from "./WheelTerms";
 import { WheelPicture } from "./WheelPicture";
 
 type Props = {
@@ -52,12 +52,12 @@ function BottleActions({ bottle, owner, onEdit, onKill, onOpen }: Actions & { bo
   return (
     <div className="owner-actions">
       {bottle.status === "Closed" && onOpen ? (
-        <button type="button" onClick={() => onOpen(bottle.id)}>
+        <button type="button" className="bordered" onClick={() => onOpen(bottle.id)}>
           Mark open
         </button>
       ) : null}
       {onEdit ? (
-        <button type="button" onClick={() => onEdit(bottle)}>
+        <button type="button" className="bordered" onClick={() => onEdit(bottle)}>
           Edit
         </button>
       ) : null}
@@ -116,25 +116,26 @@ export function LibraryCard({
       </span>
       {picked ? <span className="card-where">Bottle is at: {place}</span> : null}
       <span className="card-body">
-        <span className="card-text">
-          {origin ? <span className="card-origin">{origin}</span> : null}
-          <span className="card-facts">
-            <span className="card-fact">Age: {row.ageLabel} |</span>
-            <span className="card-fact">ABV: {row.abvLabel}</span>
-          </span>
-        </span>
         {wheel.length ? (
           <span className="card-wheel">
             <WheelPicture wheel={wheel} bottle={shown} size="small" />
           </span>
         ) : null}
+        <span className="card-text">
+          {origin ? <span className="card-origin">{origin}</span> : null}
+          <span className="card-facts">
+            <span className="card-fact">Age: {row.ageLabel}</span>
+            <span className="card-fact">ABV: {row.abvLabel}</span>
+          </span>
+        </span>
       </span>
     </button>
   );
 }
 
+// The number never parts from its word, so a narrow banner breaks its counts only between the two.
 function itemCount(count: number, singular: string) {
-  return `${count} ${singular}${count === 1 ? "" : "s"}`;
+  return `${count}\u00a0${singular}${count === 1 ? "" : "s"}`;
 }
 
 export function DistilleryHeader({
@@ -150,7 +151,7 @@ export function DistilleryHeader({
     <header className="distillery-head">
       <h2>{distillery}</h2>
       <span>
-        {itemCount(expressions, "expression")} · {itemCount(bottles, "bottle")}
+        {itemCount(expressions, "expression")}{"\u00a0· "}{itemCount(bottles, "bottle")}
       </span>
     </header>
   );
@@ -179,22 +180,28 @@ export function ExpressionDetail({
   onFlavorsClick,
   landed = false,
   showProfile = false,
+  line,
   ...actions
 }: Actions & {
   bottles: Bottle[];
   wheel: WheelFamily[];
   onFlavorsClick?: () => void;
   landed?: boolean;
+  /** On a phone's Grid, the expression's line, which leads the Detail and stays pinned as it scrolls. */
+  line?: ReactNode;
   /** A grid card's Detail shows the Profile, since the card does not. */
   showProfile?: boolean;
 }) {
   const shown = detailBottle(bottles);
   return (
     <div className={landed ? "detail landed" : "detail"}>
+      {line}
       <BottleFields
         bottle={shown}
+        bottles={bottles}
+        wheel={wheel}
         showProfile={showProfile}
-        flavor={<FlavorSection wheel={wheel} bottles={bottles} onClick={onFlavorsClick} />}
+        onFlavorsClick={onFlavorsClick}
       >
         <BottlesSection bottles={bottles} {...actions} />
       </BottleFields>
@@ -203,6 +210,15 @@ export function ExpressionDetail({
 }
 
 const rowId = (bottleKey: string) => `library-${bottleKey}`;
+
+function PhoneText({ row }: { row: LibraryRow }) {
+  return (
+    <span className="phone-text">
+      <strong className="phone-name"><em>{row.bottling}</em></strong>
+      <span className="phone-facts">{phoneFacts(row)}</span>
+    </span>
+  );
+}
 
 // A phone's List: one line per expression. The Profile moves into the Detail, since the line drops it.
 function PhoneRow({
@@ -224,20 +240,17 @@ function PhoneRow({
   onToggle: () => void;
 }) {
   const name = `${row.distillery} ${row.bottling}`;
-  const classes = ["row", "phone-row", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ");
+  const classes = ["row", "phone-row", expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ");
   return (
     <article id={rowId(row.bottleKey)} className={classes}>
-      <button type="button" className="phone-line" aria-expanded={expanded} aria-label={name} title={name} onClick={onToggle}>
-        <span className="phone-text">
-          <strong className="phone-name"><em>{row.bottling}</em></strong>
-          <span className="phone-facts">{phoneFacts(row)}</span>
-        </span>
-        {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
+      <button type="button" className={expanded ? "phone-line pinned" : "phone-line"} aria-expanded={expanded} aria-label={name} title={name} onClick={onToggle}>
         {wheel.length ? (
           <span className="phone-wheel">
             <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
           </span>
         ) : null}
+        <PhoneText row={row} />
+        {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
       </button>
       {expanded ? (
         <ExpressionDetail bottles={row.bottles} wheel={wheel} onFlavorsClick={onToggle} landed={landed} showProfile {...actions} />
@@ -246,7 +259,7 @@ function PhoneRow({
   );
 }
 
-// A phone's Grid: a mosaic of Wheel pictures, four across, each with the expression's name under it.
+// A phone's Grid: a mosaic of Wheel pictures, three across, each with the expression's name under it.
 function PhoneTile({
   row,
   wheel,
@@ -304,8 +317,23 @@ function DistillerySection({
   pulseKey: string | null;
   landedKey: string | null;
 }) {
+  const section = useRef<HTMLElement>(null);
+  const pins = phone && group.rows.some((row) => row.bottleKey === openKey);
+
+  // A phone pins the opened expression's line right under the banner, however many lines the distillery's name takes.
+  useLayoutEffect(() => {
+    const banner = section.current?.querySelector(".distillery-head");
+    if (!pins || !banner) return;
+    const measure = () => section.current?.style.setProperty("--banner-h", `${banner.getBoundingClientRect().height}px`);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(banner, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [pins]);
+
   return (
-    <section className="distillery-group">
+    <section ref={section} className="distillery-group">
       <DistilleryHeader
         distillery={group.distillery}
         expressions={group.expressionCount}
@@ -329,7 +357,25 @@ function DistillerySection({
                   onToggle={() => onToggle(row.bottleKey)}
                 />
                 {expanded ? (
-                  <ExpressionDetail bottles={row.bottles} wheel={wheel} landed={landed} showProfile {...actions} />
+                  <ExpressionDetail
+                    bottles={row.bottles}
+                    wheel={wheel}
+                    landed={landed}
+                    showProfile
+                    line={
+                      // The tile has the plain name, so this one says which of the two it is.
+                      <button
+                        type="button"
+                        className={isPicked ? "phone-line pinned picked" : "phone-line pinned"}
+                        aria-expanded
+                        aria-label={`Close ${row.distillery} ${row.bottling}`}
+                        onClick={() => onToggle(row.bottleKey)}
+                      >
+                        <PhoneText row={row} />
+                      </button>
+                    }
+                    {...actions}
+                  />
                 ) : null}
               </Fragment>
             );
@@ -380,7 +426,7 @@ function DistillerySection({
             <article
               key={row.bottleKey}
               id={rowId(row.bottleKey)}
-              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : "", showWheel ? "with-wheel" : ""]
+              className={["row", expanded ? "open" : "", pulsing ? "pick-pulse" : "", wheel.length ? "with-wheel" : ""]
                 .filter(Boolean)
                 .join(" ")}
             >
@@ -390,15 +436,19 @@ function DistillerySection({
                 aria-expanded={expanded}
                 onClick={() => onToggle(row.bottleKey)}
               >
+                {isPicked ? (
+                  <span className="your-dram">Your dram · Bottle is at: {picked?.location || "not tagged yet"}</span>
+                ) : null}
                 <span className="who">
-                  {isPicked ? (
-                    <span className="your-dram">Your dram · Bottle is at: {picked?.location || "not tagged yet"}</span>
-                  ) : null}
                   <strong><em>{row.bottling}</em></strong>
                 </span>
-                <span className="list-facts">Age: {row.ageLabel} | ABV: {row.abvLabel}</span>
                 <span className={`theme ${smwsThemeClass(row.theme)}`}>{row.theme}</span>
-                {row.stock > 1 ? <span className="stock">×{row.stock}</span> : <span />}
+                <span className="list-facts">
+                  <span><span className="fact-label">Age:</span> {row.ageLabel}</span>
+                  <span className="fact-bar"> | </span>
+                  <span><span className="fact-label">ABV:</span> {row.abvLabel}</span>
+                </span>
+                {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
               </button>
               {expanded ? (
                 <ExpressionDetail
@@ -451,10 +501,12 @@ export function Library({
   const filtersButton = useRef<HTMLButtonElement>(null);
   const headTop = useRef<HTMLDivElement>(null);
   const headEnd = useRef<HTMLDivElement>(null);
-  const head = useRef<HTMLElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [barShown, setBarShown] = useState(false);
   const [headHeight, setHeadHeight] = useState(0);
+  /** The header's height before it shrinks, at this page width. */
+  const [fullHead, setFullHead] = useState({ width: 0, height: 0 });
   const showing = (next: FilterState) => bottles.filter((b) => matchesFilters(b, next));
   const filtered = showing(filters);
   const rows = groupLibrary(filtered);
@@ -479,8 +531,30 @@ export function Library({
   const pickGeneration = useRef(0);
   const pulseTimer = useRef<number | undefined>(undefined);
 
+  /** Where the distillery banner's foot rests, which is not where it is while the next distillery pushes it out. */
+  function bannerFoot(row: HTMLElement): number {
+    const banner = row.closest(".distillery-group")?.querySelector(".distillery-head")?.getBoundingClientRect();
+    // At the side, it covers no row.
+    const above = banner && banner.right > row.getBoundingClientRect().left ? banner.height : 0;
+    return (head.current?.getBoundingClientRect().bottom ?? 0) + above;
+  }
+  const isCovered = (row: HTMLElement) => bannerFoot(row) - row.getBoundingClientRect().top >= 1;
+  /** A List's line lands where it was pinned, so it holds still. A tile stops 8px clear, so the banner doesn't cut its ring. */
+  const bringBelowBanner = (row: HTMLElement) => {
+    const clear = row.matches("button") ? 8 : 0;
+    window.scrollBy({ top: row.getBoundingClientRect().top - bannerFoot(row) - clear, behavior: "instant" });
+  };
+  /** Centering an open row can put its name far above the screen, so a phone shows it from its line. */
+  const showFromLine = (row: HTMLElement) => {
+    if (phone && isCovered(row)) bringBelowBanner(row);
+  };
+
   useEffect(() => {
-    if (settled) document.getElementById(rowId(settled.bottleKey))?.scrollIntoView({ block: "center" });
+    const row = settled && document.getElementById(rowId(settled.bottleKey));
+    if (row) {
+      row.scrollIntoView({ block: "center" });
+      showFromLine(row);
+    }
     return () => {
       pickGeneration.current += 1;
       window.clearTimeout(pulseTimer.current);
@@ -532,7 +606,9 @@ export function Library({
       land();
       window.requestAnimationFrame(() => {
         const el = target();
-        if (current() && el) void revealCard(el);
+        if (!current() || !el) return;
+        void revealCard(el);
+        showFromLine(el);
       });
       return;
     }
@@ -572,7 +648,13 @@ export function Library({
     const el = head.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     // Border box, so the padding and border that change when the header shrinks are counted.
-    const observer = new ResizeObserver(([entry]) => setHeadHeight(entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight));
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight;
+      const width = entry.borderBoxSize?.[0]?.inlineSize ?? el.offsetWidth;
+      setHeadHeight(height);
+      // It grows and shrinks a step at a time, so its full height is the most it has been.
+      setFullHead((full) => (full.width === width && full.height >= height ? full : { width, height }));
+    });
     observer.observe(el, { box: "border-box" });
     return () => observer.disconnect();
   }, []);
@@ -606,40 +688,69 @@ export function Library({
     if (id) document.getElementById(id)?.scrollIntoView({ block: "center" });
   }, [phone]);
 
+  /**
+   * On a phone an open Detail is longer than the screen. Closes it from anywhere in it: a row or tile that had scrolled
+   * under the banner comes back, and focus goes from the Detail to that row or tile.
+   */
+  function closeDetail() {
+    const row = phone && openKey ? document.getElementById(rowId(openKey)) : null;
+    if (!row) return setOpenKey(null);
+    const covered = isCovered(row);
+    // Safari doesn't focus a button that is tapped, so nothing focused counts too.
+    const focused = document.activeElement;
+    const focusLeaves = !focused || focused === document.body || focused.closest(".detail") !== null;
+    flushSync(() => setOpenKey(null));
+    if (focusLeaves) (row.matches("button") ? row : row.querySelector("button"))?.focus({ preventScroll: true });
+    if (covered) bringBelowBanner(row);
+  }
+
+  /** On a phone the Detail that goes can be a long one above the row or tile that was tapped, so that one is held still. */
+  function openDetail(key: string) {
+    const row = phone && openKey ? document.getElementById(rowId(key)) : null;
+    if (!row) return setOpenKey(key);
+    const before = row.getBoundingClientRect().top;
+    flushSync(() => setOpenKey(key));
+    const moved = row.getBoundingClientRect().top - before;
+    if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+  }
+
   useEffect(() => {
     if (!openKey || filtersOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenKey(null);
+      if (event.key === "Escape") closeDetail();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [openKey, filtersOpen]);
+  }, [openKey, filtersOpen, phone]);
 
   return (
     <section className="panel library-panel" style={{ "--library-head-h": `${headHeight}px` } as CSSProperties}>
       <div ref={headTop} />
-      <header ref={head} className={compact ? "panel-head library-head compact" : "panel-head library-head"}>
-        <div>
-          <h1>The Library</h1>
-        </div>
-        <div className="panel-tools">
-          <FiltersButton
-            count={filterCount}
-            open={filtersOpen}
-            buttonRef={filtersButton}
-            onClick={() => setFiltersOpen(true)}
-          />
-          <div className="view-toggle" role="group" aria-label="Library layout">
-            <button type="button" aria-pressed={layout === "list"} onClick={() => setLayout("list")}>
-              List
-            </button>
-            <button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}>
-              Grid
-            </button>
+      {/* Holds the full height when what it shows shrinks. If the page below moved up, the header could grow and shrink forever. */}
+      <header className={compact ? "library-head compact" : "library-head"} style={{ minHeight: fullHead.height }}>
+        <div ref={head} className="library-head-shown">
+          <div className="library-title">
+            <h1>The Library</h1>
+            <p className="count">
+              {rows.length} expressions · {filtered.length} bottles
+            </p>
           </div>
-          <p className="count">
-            {rows.length} expressions · {filtered.length} bottles
-          </p>
+          <div className="panel-tools">
+            <FiltersButton
+              count={filterCount}
+              open={filtersOpen}
+              buttonRef={filtersButton}
+              onClick={() => setFiltersOpen(true)}
+            />
+            <div className="view-toggle" role="group" aria-label="Library layout">
+              <button type="button" aria-pressed={layout === "list"} onClick={() => setLayout("list")}>
+                List
+              </button>
+              <button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}>
+                Grid
+              </button>
+            </div>
+          </div>
         </div>
       </header>
       {activeFilterCount({ ...filters, place: null }) > 0 ? (
@@ -650,7 +761,7 @@ export function Library({
       {nothingMatches ? (
         <div className="recovery">
           <p className="empty">No bottles match this combination.</p>
-          <button type="button" onClick={onUndo} disabled={!canUndo}>
+          <button type="button" className="bordered" onClick={onUndo} disabled={!canUndo}>
             Undo last
           </button>
         </div>
@@ -665,7 +776,7 @@ export function Library({
             layout={layout}
             phone={phone}
             openKey={openKey}
-            onToggle={(key) => setOpenKey(openKey === key ? null : key)}
+            onToggle={(key) => (openKey === key ? closeDetail() : openDetail(key))}
             picked={settled}
             pulseKey={pulseKey}
             landedKey={landedKey}

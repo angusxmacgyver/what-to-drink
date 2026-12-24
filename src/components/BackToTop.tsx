@@ -20,7 +20,7 @@ export function BackToTop() {
   return (
     <button
       type="button"
-      className={shown ? "back-to-top on" : "back-to-top"}
+      className={shown ? "icon-button back-to-top on" : "icon-button back-to-top"}
       aria-label="Back to top"
       aria-hidden={!shown}
       tabIndex={shown ? 0 : -1}

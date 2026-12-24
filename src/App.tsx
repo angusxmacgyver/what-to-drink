@@ -51,12 +51,14 @@ export default function App() {
   const [pending, setPending] = useState<{
     message: string;
     confirmLabel: string;
+    destroys: boolean;
     resolve: (ok: boolean) => void;
   } | null>(null);
 
-  const ask = (message: string, confirmLabel: string) =>
+  /** Asks first. The answer button is red unless the caller says nothing is removed or overwritten. */
+  const ask = (message: string, confirmLabel: string, destroys = true) =>
     new Promise<boolean>((resolve) => {
-      setPending({ message, confirmLabel, resolve });
+      setPending({ message, confirmLabel, destroys, resolve });
     });
 
   const settle = (ok: boolean) => {
@@ -159,7 +161,7 @@ export default function App() {
           />
           <button
             type="button"
-            className="theme-toggle"
+            className="icon-button"
             onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
@@ -267,6 +269,7 @@ export default function App() {
                   wheel ? " The Flavor Wheel is replaced with the workbook's Wheel Glossary." : ""
                 }`,
                 "Add",
+                Boolean(wheel),
               ).then((ok) => {
                 if (!ok) return false;
                 void persist(applyMerge(catalog, bottles, wheel), addBottles(bottles, wheel));
@@ -276,10 +279,10 @@ export default function App() {
             }}
           />
           <div className="owner-actions">
-            <button type="button" onClick={() => setEditing("new")}>
+            <button type="button" className="bordered" onClick={() => setEditing("new")}>
               Add bottle
             </button>
-            <button type="button" onClick={() => downloadCatalog(catalog)}>
+            <button type="button" className="bordered" onClick={() => downloadCatalog(catalog)}>
               Download bottles.json
             </button>
           </div>
@@ -312,6 +315,7 @@ export default function App() {
         <ConfirmDialog
           message={pending.message}
           confirmLabel={pending.confirmLabel}
+          destroys={pending.destroys}
           onConfirm={() => settle(true)}
           onCancel={() => settle(false)}
         />

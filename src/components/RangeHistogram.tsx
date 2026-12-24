@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Histogram } from "../lib/histogram";
 import { binFullyInside, clampSelection } from "../lib/histogram";
+import { countRoom } from "./ChipSelect";
 
 type NasToggle = {
   included: boolean;
   count: number;
+  /** The highest count it can show. */
+  most: number;
   onToggle: () => void;
 };
 
@@ -139,8 +142,7 @@ export function RangeHistogram({ label, histogram, from, to, unit, onChange, nas
             <span className="hist-unit">{unit}</span>
           </span>
           <span className="hist-readout pair">
-            {selection.from}
-            <span className="hist-unit">{unit}</span>–{selection.to}
+            {selection.from}–{selection.to}
             <span className="hist-unit">{unit}</span>
           </span>
           <button type="button" className="hist-handle left" aria-label={`${label} from`} onPointerDown={(event) => drag("from", event)}>
@@ -161,10 +163,11 @@ export function RangeHistogram({ label, histogram, from, to, unit, onChange, nas
           <button
             type="button"
             className={nas.included ? "chip on hist-nas" : "chip hist-nas"}
+            style={countRoom(nas.most)}
             aria-pressed={nas.included}
             onClick={nas.onToggle}
           >
-            NAS {nas.count}
+            NAS <span className="option-count">{nas.count}</span>
           </button>
         ) : null}
         <div className="hist-end-fields">

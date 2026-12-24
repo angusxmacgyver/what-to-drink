@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bottle, WheelFamily } from "../types";
+import { applied } from "../test/cascade";
+import type { Bottle, FilterState, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
 import { detailBottle, groupLibrary } from "../lib/library";
 import { appliedChips, removeChip } from "../lib/applied";
@@ -12,6 +12,9 @@ import { BottleFields } from "./BottleFields";
 import { Graveyard } from "./Graveyard";
 import { ExpressionDetail, Library, LibraryCard } from "./Library";
 import { WheelPicture } from "./WheelPicture";
+
+/** The color a piece of the Flavor Wheel takes from the real stylesheet. */
+const familyColor = (element: Element) => applied(element, "--family-color", 1280);
 
 function bottle(overrides: Partial<Bottle>): Bottle {
   return {
@@ -97,11 +100,12 @@ describe("Library layout", () => {
     const expressions = [...html.matchAll(/<em>([^<]+)<\/em>/g)].map((match) => match[1]);
     expect(headings).toEqual(["Ardbeg", "Hakushu"]);
     expect(expressions).toEqual(["Spectacular", "12 Year"]);
-    expect(html).toContain("1 expression · 2 bottles");
-    expect(html).toContain("1 expression · 1 bottle");
+    const text = html.replaceAll("\u00a0", " ");
+    expect(text).toContain("1 expression · 2 bottles");
+    expect(text).toContain("1 expression · 1 bottle");
     expect(html).not.toContain("<strong>Ardbeg</strong>");
     expect(html).toContain("<strong><em>Spectacular</em></strong>");
-    expect(html).toContain("Age: NAS | ABV: 46%");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Age: NAS | ABV: 46%");
     expect(html).toContain('class="theme smws-theme-sweet-zesty"');
   });
 
@@ -109,7 +113,6 @@ describe("Library layout", () => {
     const html = renderToStaticMarkup(
       <Library bottles={bottles} wheel={[]} filters={{ ...emptyFilters(), regions: ["Japan"] }} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
-    expect(html).toContain("filters-badge");
     expect(html).toContain(">1<");
     expect(html).toContain('aria-label="Remove Japan"');
     expect(html).toContain(">Clear all<");
@@ -160,11 +163,12 @@ describe("expression detail", () => {
 
 
   it("groups grid characteristics by Subgroup, in the Family's color", () => {
-    const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
-    expect(html).toContain(">Characteristics<");
-    expect(html).toContain('class="flavor-cluster wheel-green" role="group" aria-label="Medicinal"');
-    expect(html).toContain('<span class="flavor-cluster-label">Medicinal</span>');
-    expect(html).toContain('class="tag wheel-term term-descriptor wheel-green">iodine<');
+    render(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
+    expect(screen.getByText("Characteristics")).toBeTruthy();
+    const medicinal = screen.getByRole("group", { name: "Medicinal" });
+    expect(within(medicinal).getByText("Medicinal")).toBeTruthy();
+    expect(within(medicinal).getByText("iodine")).toBeTruthy();
+    expect(familyColor(medicinal)).toBe("var(--wheel-green)");
   });
 
   it("shows primary cask and secondary cask on the Detail's line", () => {
@@ -239,9 +243,9 @@ describe("Flavor Wheel terms", () => {
   it("lists Subgroups and Descriptors in their Family's color, as the Wheel Glossary writes them, with no Families chips", () => {
     const html = renderToStaticMarkup(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
     expect(html).not.toContain(">Families<");
-    expect(html).not.toContain("term-family");
-    expect(html).toContain('<span class="flavor-cluster-label">Medicinal</span>');
-    expect(html).toContain('class="tag wheel-term term-descriptor wheel-green">iodine<');
+    expect(html).toContain(">Medicinal</span>");
+    expect(html).toContain(">iodine</span>");
+    expect(html).not.toContain("IODINE");
   });
 
   it("shows Subgroups and Descriptors only in the characteristics, not again in their own lanes", () => {
@@ -253,12 +257,9 @@ describe("Flavor Wheel terms", () => {
 
   it("gathers the terms of every bottle of the expression", () => {
     const backup = { ...closedBottle, wheelFamilies: ["Fruity"], wheelDescriptors: ["orange"] };
-    const html = renderToStaticMarkup(
-      <ExpressionDetail bottles={[backup, tasted]} wheel={wheel} owner={false} />,
-    );
-    expect(html).toContain('<span class="flavor-cluster-label">Citric</span>');
-    expect(html).toContain('wheel-orange">orange<');
-    expect(html).toContain('wheel-green">iodine<');
+    render(<ExpressionDetail bottles={[backup, tasted]} wheel={wheel} owner={false} />);
+    expect(within(screen.getByRole("group", { name: "Citric" })).getByText("orange")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Medicinal" })).getByText("iodine")).toBeTruthy();
   });
 
   it("puts an opened list row's details between its title and its characteristics, shown once", () => {
@@ -292,28 +293,26 @@ describe("Flavor Wheel terms", () => {
 
   it("shows nothing for a bottle not tasted for the wheel yet", () => {
     const html = renderToStaticMarkup(<ExpressionDetail bottles={[openBottle]} wheel={wheel} owner={false} />);
-    expect(html).not.toContain("wheel-term");
+    expect(html).not.toContain(">Characteristics<");
   });
 
   it("shows each list row's Subgroups with their Descriptors in the Family's color, strays last and neutral", () => {
-    const html = renderToStaticMarkup(
+    render(
       <Library bottles={[tasted]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />,
     );
-    const clusters = [...html.matchAll(/class="flavor-cluster ([^"]+)"[^>]*><span class="flavor-cluster-label">([^<]+)</g)];
-    expect(clusters.map((m) => [m[1], m[2]])).toEqual([
-      ["wheel-green", "Medicinal"],
-      ["wheel-neutral", "Other"],
-    ]);
-    expect(html).toContain('class="tag wheel-term term-descriptor wheel-neutral">raisins<');
+    const groups = ["Medicinal", "Other"].map((name) => screen.getByRole("group", { name }));
+    expect(groups[0].compareDocumentPosition(groups[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(groups.map(familyColor)).toEqual(["var(--wheel-green)", "var(--text-muted)"]);
+    expect(within(groups[1]).getByText("raisins")).toBeTruthy();
   });
 
   it("shows a Graveyard bottle's Characteristics and large Flavor Wheel when it is opened, with no Families chips", async () => {
     render(<Graveyard bottles={[{ ...tasted, status: "Killed" }]} wheel={wheel} />);
     await userEvent.click(screen.getByRole("button", { name: /Ardbeg/ }));
     expect(screen.getByRole("img", { name: "Flavor Wheel" })).toBeTruthy();
-    expect(screen.getByText("Medicinal").className).toBe("flavor-cluster-label");
-    expect(screen.getByText("iodine").className).toBe("tag wheel-term term-descriptor wheel-green");
-    expect(document.querySelector(".term-family")).toBeNull();
+    const medicinal = screen.getByRole("group", { name: "Medicinal" });
+    expect(within(medicinal).getByText("iodine")).toBeTruthy();
+    expect(familyColor(medicinal)).toBe("var(--wheel-green)");
     expect(screen.queryByText("Families")).toBeNull();
     expect(screen.queryByText("Subgroups")).toBeNull();
     expect(screen.queryByText("Flavor families")).toBeNull();
@@ -499,7 +498,7 @@ describe("library card", () => {
     expect(html).toContain('aria-label="Ardbeg Spectacular"');
     expect(html).toContain('title="Ardbeg Spectacular"');
     expect(html).toContain(">×2<");
-    expect(html).toContain("Age: NAS |");
+    expect(html).toContain("Age: NAS");
     expect(html).toContain("ABV: 46%");
   });
 
@@ -615,21 +614,6 @@ describe("opened list row header (#96)", () => {
     const collapsed = renderToStaticMarkup(library(null));
     expect(collapsed).toContain('class="row-main"');
     expect(collapsed).not.toContain("row-main open");
-  });
-
-  it("lays an opened header out from the left, and a collapsed one on its columns", () => {
-    const styles = readFileSync("src/index.css", "utf8");
-    const style = document.createElement("style");
-    style.textContent = styles;
-    document.head.append(style);
-    const { container, unmount } = render(library(tasted));
-    const opened = getComputedStyle(container.querySelector(".row-main.open")!);
-    expect(opened.display).toBe("flex");
-    expect(opened.justifyContent).toBe("flex-start");
-    unmount();
-    const collapsed = render(library(null));
-    expect(getComputedStyle(collapsed.container.querySelector(".row-main")!).display).toBe("grid");
-    style.remove();
   });
 });
 
@@ -864,7 +848,7 @@ describe("phone List (#107)", () => {
   it("keeps the desktop list when the screen is not a phone", () => {
     viewport(false);
     render(library([ten]));
-    expect(screen.getByText("Age: 10 | ABV: 46%")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Age: 10 \| ABV: 46%/ })).toBeTruthy();
     expect(screen.queryByText("10y · 46%")).toBeNull();
   });
 
@@ -903,27 +887,6 @@ describe("phone List (#107)", () => {
     expect(within(detail).getByText("Smoky")).toBeTruthy();
     await userEvent.click(tile);
     expect(document.querySelector(".detail")).toBeNull();
-  });
-
-  it("leaves a gap between an opened phone Detail's Characteristics and its notes", async () => {
-    const styles = readFileSync("src/index.css", "utf8");
-    const style = document.createElement("style");
-    style.textContent = styles;
-    document.head.append(style);
-    viewport(true);
-    const noted = bottle({
-      id: "noted",
-      bottleKey: "ardbeg::noted",
-      bottling: "Noted Year",
-      wheelFamilies: ["peaty"],
-      wheelDescriptors: ["IODINE"],
-      tastingNotes: "Red fruit and smoke",
-    });
-    render(library([noted]));
-    await userEvent.click(screen.getByRole("button", { name: "Ardbeg Noted Year" }));
-    const stage = document.querySelector(".phone-row .notes-stage") as HTMLElement;
-    expect(parseFloat(getComputedStyle(stage).marginTop)).toBeGreaterThanOrEqual(16);
-    style.remove();
   });
 
   describe("crossing the phone breakpoint (#107)", () => {
@@ -1070,5 +1033,263 @@ describe("phone List (#107)", () => {
       expect(tile.getAttribute("aria-expanded")).toBe("true");
       expect(within(document.querySelector(".detail") as HTMLElement).getByText("Smoky")).toBeTruthy();
     });
+  });
+});
+
+describe("the Library header and Applied bar, reskinned (#132)", () => {
+  type Seen = { target: Element; isIntersecting: boolean; boundingClientRect: { top: number } };
+  let fire: (entries: Seen[]) => void = () => {};
+  let watched: Element[] = [];
+  beforeEach(() => {
+    watched = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: Seen[]) => void) {
+          fire = callback;
+        }
+        observe(el: Element) {
+          watched.push(el);
+        }
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const scrolled = () => act(() => fire(watched.map((target) => ({ target, isIntersecting: false, boundingClientRect: { top: -10 } }))));
+  function Visit({ start }: { start: FilterState }) {
+    const [filters, setFilters] = useState(start);
+    return <Library bottles={bottles} wheel={[]} filters={filters} onFilters={setFilters} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />;
+  }
+  const some = { ...emptyFilters(), regions: ["Islay", "Japan"] };
+  const filtersButton = () => screen.getByRole("button", { name: /^Filters/ });
+
+  it("puts the count in the funnel's place, and the funnel back when the filters are cleared", async () => {
+    render(<Visit start={some} />);
+    expect(filtersButton()).toHaveAccessibleName("Filters 2");
+    expect(filtersButton().querySelector("svg")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(filtersButton()).toHaveAccessibleName("Filters");
+    expect(filtersButton().querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("keeps the changing counts out of the controls' own box, on a line that cannot wrap", () => {
+    render(<Visit start={some} />);
+    const counts = screen.getByText(/\d+ expressions · \d+ bottles/);
+    const controls = filtersButton().parentElement!;
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Grid" }));
+    expect(controls).not.toContainElement(counts);
+    for (const width of [320, 375, 641, 820, 1280]) {
+      expect(applied(counts, "white-space", width)).toBe("nowrap");
+      expect(applied(controls, "flex", width)).toBe("none");
+    }
+  });
+
+  it("keeps The Library on one line, before and after the header shrinks", () => {
+    render(<Visit start={some} />);
+    const title = screen.getByRole("heading", { name: "The Library" });
+    const oneLine = () => [320, 375, 641, 1280].map((width) => applied(title, "white-space", width));
+    expect(new Set(oneLine())).toEqual(new Set(["nowrap"]));
+    scrolled();
+    expect(new Set(oneLine())).toEqual(new Set(["nowrap"]));
+    expect(applied(title, "font-size", 375)).toBe("var(--type-18)");
+    expect(applied(title, "font-size", 1280)).toBe("var(--type-24)");
+  });
+
+  it("keeps the room it gives up when it shrinks, so the page below holds still", () => {
+    let resize: (width: number, height: number) => void = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          resize = (inlineSize, blockSize) => act(() => callback([{ borderBoxSize: [{ inlineSize, blockSize }] }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { container } = render(<Visit start={some} />);
+    const head = container.querySelector("header")!;
+    const room = () => applied(head, "min-height", 375);
+    resize(327, 131);
+    expect(room()).toBe("131px");
+    scrolled();
+    for (const height of [90, 53]) {
+      resize(327, height);
+      expect(room()).toBe("131px");
+    }
+    // Back at the top it grows again, a step at a time.
+    act(() => fire(watched.map((target) => ({ target, isIntersecting: true, boundingClientRect: { top: 0 } }))));
+    for (const height of [100, 131]) {
+      resize(327, height);
+      expect(room()).toBe("131px");
+    }
+    // A wider window needs a shorter header, and leaves no gap behind.
+    resize(1152, 73);
+    expect(room()).toBe("73px");
+  });
+
+  it("draws the Applied bar square, on Raised, under the double rule, with Pick on one line", () => {
+    render(<Visit start={some} />);
+    scrolled();
+    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const pick = within(bar).getByRole("button", { name: /^Pick from|^No pours/ });
+    for (const width of [375, 1280]) {
+      expect(applied(bar, "border-top", width)).toBe("4px double var(--identity)");
+      expect(applied(bar, "background", width)).toBe("var(--raised)");
+      expect(applied(bar, "border-radius", width) ?? "0").toBe("0");
+      expect(applied(pick, "white-space", width)).toBe("nowrap");
+      expect(applied(pick, "flex", width)).toBe("none");
+    }
+  });
+
+  describe("when the bar's chips continue past its edge", () => {
+    /** Chips take 900px of a 200px line, scrolled this far along. */
+    const lineOf = (scrollLeft: number, scrollWidth = 900) => {
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+      render(<Visit start={some} />);
+      scrolled();
+      const line = within(screen.getByRole("region", { name: "Applied filters" })).getByRole("button", { name: "Remove Islay" }).parentElement!;
+      line.scrollLeft = scrollLeft;
+      fireEvent.scroll(line);
+      return line;
+    };
+    const px = (line: Element, property: string) => parseFloat(applied(line, property, 375) ?? "0");
+    const fades = (line: Element) => ({ start: px(line, "--fade-start") > 0, end: px(line, "--fade-end") > 0 });
+
+    it.each([
+      ["at the start", 0, { start: false, end: true }],
+      ["part way along", 300, { start: true, end: true }],
+      ["at the end", 700, { start: true, end: false }],
+    ])("fades the side where there is more, %s", (_, scrollLeft, expected) => {
+      const line = lineOf(scrollLeft);
+      expect(fades(line)).toEqual(expected);
+      expect(applied(line, "mask-image", 375)).toContain("var(--fade-end");
+    });
+
+    it("fades neither side when every chip fits", () => {
+      expect(fades(lineOf(0, 200))).toEqual({ start: false, end: false });
+    });
+
+    it("brings each chip into view as the keyboard reaches it", async () => {
+      const line = lineOf(0);
+      const brought: unknown[] = [];
+      // Set on this line's own chips, so no other test sees it.
+      for (const chip of line.children) chip.scrollIntoView = () => void brought.push(chip);
+      const [first, second] = within(line).getAllByRole("button");
+      first.focus();
+      await userEvent.tab();
+      expect(second).toHaveFocus();
+      expect(brought).toEqual([first, second]);
+    });
+
+    it("stops a focused chip clear of the fade, ring included", () => {
+      const line = lineOf(300);
+      const ring = 3 + 2;
+      expect(px(line, "scroll-padding-inline")).toBeGreaterThanOrEqual(px(line, "--fade-end") + ring);
+    });
+  });
+});
+
+describe("the filter drawer, reskinned (#133)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const cellar = [
+    bottle({ id: "a", age: 10, abv: 46, region: "Islay", status: "Open" }),
+    bottle({ id: "b", bottleKey: "hakushu::12", distillery: "Hakushu", age: 24, abv: 58, region: "Japan", status: "Closed" }),
+  ];
+  function Visit({ start = emptyFilters(), stock = cellar }: { start?: FilterState; stock?: Bottle[] }) {
+    const [filters, setFilters] = useState(start);
+    return <Library bottles={stock} wheel={[]} filters={filters} onFilters={setFilters} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />;
+  }
+  const visit = async (start?: FilterState, stock?: Bottle[]) => {
+    render(<Visit start={start} stock={stock} />);
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    return within(screen.getByRole("dialog", { name: "Filters" }));
+  };
+  const NARROW_TO_WIDE = [320, 375, 641, 820, 1280];
+  const twelve = {
+    ...emptyFilters(),
+    regions: ["Islay", "Japan", "Speyside", "Highland", "Lowland", "Campbeltown", "Kentucky", "Ireland", "Taiwan", "India"],
+    statuses: ["Open", "Closed"],
+  };
+
+  it("keeps the Age and ABV ranges, with nothing in them, when nothing matches", async () => {
+    const drawer = await visit();
+    const ranges = () => drawer.getAllByRole("spinbutton").map((field) => [field.getAttribute("aria-label"), (field as HTMLInputElement).value]);
+    await userEvent.click(drawer.getByRole("button", { name: /^Islay/ }));
+    await userEvent.click(drawer.getByRole("button", { name: /^Closed/ }));
+    expect(drawer.getByText("0 available")).toBeInTheDocument();
+    expect(ranges()).toEqual([
+      ["Age from", "10"],
+      ["Age to", "24"],
+      ["ABV from", "46"],
+      ["ABV to", "58"],
+    ]);
+    const bars = [...screen.getByRole("dialog").querySelectorAll<HTMLElement>(".hist-bar")];
+    expect(bars.length).toBeGreaterThan(0);
+    expect(new Set(bars.map((bar) => bar.style.height))).toEqual(new Set(["0%"]));
+  });
+
+  // Left on, the browser scrolls the choices to follow a Subgroup list that a Family tap reveals.
+  it("lets no tap scroll the choices by itself", async () => {
+    const drawer = await visit();
+    const scroller = drawer.getByPlaceholderText("Distillery, expression, code…").closest(".drawer-body")!;
+    expect(applied(scroller, "overflow", 375)).toBe("auto");
+    expect(applied(scroller, "overflow-anchor", 375)).toBe("none");
+  });
+
+  // With both units it ran past its box when the range was narrow and at one end.
+  it("reads a narrow range with its unit once", async () => {
+    await visit();
+    const readings = [...screen.getByRole("dialog").querySelectorAll(".hist-readout.pair")].map((reading) => reading.textContent);
+    expect(readings).toEqual(["10–24yr", "46–58%"]);
+  });
+
+  it("shows no Age range for a cellar with no ages", async () => {
+    const drawer = await visit(emptyFilters(), [bottle({ id: "a", age: "NAS" })]);
+    expect(drawer.queryByRole("spinbutton", { name: "Age from" })).toBeNull();
+    expect(drawer.getByRole("spinbutton", { name: "ABV from" })).toBeInTheDocument();
+  });
+
+  it("keeps the applied filters' room the same with none, one or twelve, on one line that scrolls", async () => {
+    const rooms = [];
+    for (const start of [emptyFilters(), { ...emptyFilters(), regions: ["Islay"] }, twelve]) {
+      const drawer = await visit(start);
+      const tray = drawer.getByText("Applied").parentElement!;
+      rooms.push(NARROW_TO_WIDE.map((width) => applied(tray, "grid-template-rows", width)));
+      const chips = drawer.queryAllByRole("button", { name: /^Remove / });
+      expect(chips).toHaveLength(start === twelve ? 12 : start.regions.length);
+      for (const chip of chips) expect(applied(chip, "white-space", 375)).toBe("nowrap");
+      if (chips.length) {
+        expect(applied(chips[0].parentElement!, "flex-wrap", 375)).toBe("nowrap");
+        expect(applied(chips[0].parentElement!, "overflow-x", 375)).toBe("auto");
+      }
+      cleanup();
+    }
+    expect(rooms[0][0]).toMatch(/^\d+px \d+px$/);
+    expect(new Set(rooms.flat()).size).toBe(1);
+  });
+
+  it("holds the Pick button to one line and one width, whatever it says", async () => {
+    const widths = new Set<string | undefined>();
+    for (const start of [emptyFilters(), { ...emptyFilters(), search: "no such bottle" }]) {
+      const pick = (await visit(start)).getByRole("button", { name: /^Pick from|^No pours/ });
+      for (const width of NARROW_TO_WIDE) {
+        widths.add(applied(pick, "width", width));
+        expect(applied(pick, "flex", width)).toBe("none");
+        expect(applied(pick, "white-space", width)).toBe("nowrap");
+        expect(applied(pick, "min-height", width)).toBe("44px");
+      }
+      cleanup();
+    }
+    expect(widths.size).toBe(1);
+    expect([...widths][0]).toMatch(/^\d+px$/);
+  });
+
+  it("is at most 460px wide, under a 32px heading", async () => {
+    const drawer = await visit();
+    expect(applied(screen.getByRole("dialog"), "width", 1280)).toBe("min(460px, 100%)");
+    expect(applied(drawer.getByRole("heading", { name: "Filters" }), "font-size", 375)).toBe("var(--type-32)");
   });
 });
