@@ -24,18 +24,24 @@ export function LibraryBar({ headerGone, search, onSearch, pool, onPick }: Props
   // A tap outside puts a phone's keyboard away. It waits for the click, so the page can't move from under the tap.
   useEffect(() => {
     if (!focused) return;
-    const onClick = (event: MouseEvent) => {
-      if (!bar.current?.contains(event.target as Node)) box.current?.blur();
+    // Where it began is what counts: a drag that selects the search text can end outside.
+    let outside = false;
+    const onPointerDown = (event: PointerEvent) => {
+      outside = !bar.current?.contains(event.target as Node);
+    };
+    const onClick = () => {
+      if (outside) box.current?.blur();
     };
     // Safari sends no click for the blank page below a short list.
     const onPointerUp = (event: PointerEvent) => {
-      if (event.target === document.body || event.target === document.documentElement) box.current?.blur();
+      if (event.target === document.body || event.target === document.documentElement) onClick();
     };
-    // Before React hears the click: the x is gone from the bar after.
-    document.addEventListener("click", onClick, true);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("click", onClick);
     document.addEventListener("pointerup", onPointerUp);
     return () => {
-      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("click", onClick);
       document.removeEventListener("pointerup", onPointerUp);
     };
   }, [focused]);
@@ -89,6 +95,8 @@ export function LibraryBar({ headerGone, search, onSearch, pool, onPick }: Props
         className="roll"
         onClick={() => {
           box.current?.blur();
+          // The Pick button may keep focus, and that must not hold the bar up.
+          setFocused(false);
           onPick();
         }}
         disabled={pool === 0}

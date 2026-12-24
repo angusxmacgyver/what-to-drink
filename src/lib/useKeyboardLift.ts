@@ -23,9 +23,12 @@ export function useKeyboardLift(bar: RefObject<HTMLElement | null>, inUse: boole
     place();
     view.addEventListener("resize", place);
     view.addEventListener("scroll", place);
+    // The bar may still have been sliding up when it was first measured.
+    el.addEventListener("transitionend", place);
     return () => {
       view.removeEventListener("resize", place);
       view.removeEventListener("scroll", place);
+      el.removeEventListener("transitionend", place);
       el.style.removeProperty("--keyboard-lift");
     };
   }, [bar, inUse]);

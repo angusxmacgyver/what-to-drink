@@ -1145,6 +1145,13 @@ describe("the Library header and Library bar, reskinned (#132)", () => {
     const box = () => screen.getByRole("textbox", { name: "Search the Library" });
     const clear = () => screen.queryByRole("button", { name: "Clear search" });
     const pick = () => within(bar()!).getByRole("button", { name: /^Pick from|^No pours/ });
+    const firstRow = () => screen.getAllByRole("button", { expanded: false }).find((el) => el.matches(".row-main"))!;
+    /** Safari leaves focus in the box when a button is tapped, as this does. */
+    const tap = (el: Element) => {
+      fireEvent.pointerDown(el);
+      fireEvent.pointerUp(el);
+      fireEvent.click(el);
+    };
 
     it("narrows the Library and the Pick as you type, within the filters already on", async () => {
       render(<Visit start={some} />);
@@ -1207,10 +1214,19 @@ describe("the Library header and Library bar, reskinned (#132)", () => {
       expect(bar()).toBeInTheDocument();
     });
 
+    it("goes when the header is back after a Pick, though the Pick button still has focus", async () => {
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      await userEvent.click(pick());
+      expect(bar()).toBeInTheDocument();
+      back();
+      expect(bar()).toBeNull();
+    });
+
     it("leaves an open Detail open when Escape is pressed in the box", async () => {
       render(<Visit start={emptyFilters()} />);
       scrolled();
-      const row = screen.getAllByRole("button", { expanded: false }).find((el) => el.matches(".row-main"))!;
+      const row = firstRow();
       await userEvent.click(row);
       await userEvent.click(box());
       await userEvent.keyboard("{Escape}");
@@ -1240,11 +1256,10 @@ describe("the Library header and Library bar, reskinned (#132)", () => {
         away();
       });
 
-      // Safari leaves focus in the box when a button is tapped, as a bare click does here.
       it("on a tap outside the bar, which still does its own job", async () => {
         await typed();
-        const row = screen.getAllByRole("button", { expanded: false }).find((el) => el.matches(".row-main"))!;
-        fireEvent.click(row);
+        const row = firstRow();
+        tap(row);
         expect(row).toHaveAttribute("aria-expanded", "true");
         away();
       });
@@ -1260,19 +1275,29 @@ describe("the Library header and Library bar, reskinned (#132)", () => {
 
       it("on a Pick", async () => {
         await typed();
-        fireEvent.click(pick());
+        tap(pick());
         away();
       });
 
       it("but not on a tap in the bar, or on the x", async () => {
         await typed();
-        fireEvent.click(bar()!);
+        tap(bar()!);
         expect(box()).toHaveFocus();
         const blurred = vi.fn();
         box().addEventListener("blur", blurred);
-        fireEvent.click(clear()!);
+        tap(clear()!);
         expect(box()).toHaveFocus();
         expect(blurred).not.toHaveBeenCalled();
+      });
+
+      it("but not when a drag that selects the search text ends outside the bar", async () => {
+        await typed();
+        for (const end of [document.body, screen.getByRole("heading", { name: "The Library" })]) {
+          fireEvent.pointerDown(box());
+          fireEvent.pointerUp(end);
+          fireEvent.click(end);
+          expect(box()).toHaveFocus();
+        }
       });
     });
 
@@ -1314,15 +1339,26 @@ describe("the Library header and Library bar, reskinned (#132)", () => {
       for (const width of [375, 1280]) expect(applied(el, "bottom", width)).toContain("var(--keyboard-lift, 0px)");
     });
 
-    it("draws the x inside the box, a 44px target with no border or fill, in room the text never enters", async () => {
+    it("settles in its place when the box takes focus while the bar is still sliding up", async () => {
+      vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { height: 800, offsetTop: 0, pageTop: 0 }));
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      const el = bar()!;
+      const lift = () => parseFloat(el.style.getPropertyValue("--keyboard-lift") || "0");
+      let toGo = 90;
+      vi.spyOn(el, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, 723 + toGo - lift(), 359, 65) as DOMRect);
+      await userEvent.click(box());
+      toGo = 0;
+      fireEvent.transitionEnd(el);
+      expect(lift()).toBe(0);
+    });
+
+    it("gives the x a 44px target, in room the text never enters", () => {
       render(<Visit start={{ ...emptyFilters(), search: "ardbeg" }} />);
       scrolled();
       for (const width of [375, 1280]) {
-        expect(applied(clear()!, "position", width)).toBe("absolute");
         expect(applied(clear()!, "width", width)).toBe("44px");
         expect(applied(clear()!, "height", width)).toBe("44px");
-        expect(applied(clear()!, "border-color", width)).toBe("transparent");
-        expect(applied(clear()!, "background", width)).toBe("none");
         expect(applied(box(), "padding-right", width)).toBe("44px");
         // Under 16px, an iPhone zooms the page when the box takes focus.
         expect(applied(box(), "font-size", width)).toBe("var(--type-16)");

@@ -249,7 +249,7 @@ Method: the viewport's height × 582 expressions ÷ the height of the list of di
 | 12 | Rows balloon past the phone layout | Accepted, above | Average List row 56.8px at 640 and 175px at 641, down from 57 and 256 |
 | 13 | Sticky phone header overflows | FIXED | 0px past the screen at 320 and 375 |
 | 14 | Detail note cards touch the block above | FIXED | 16px gap at 641 to 1280 |
-| 15 | Library bar shows about one chip at 375 | FIXED | #139 put a search box in place of the chips |
+| 15 | Applied bar, now the Library bar, shows about one chip at 375 | FIXED | #139 put a search box in place of the chips |
 | 16 | Sticky title lower than the controls | FIXED | Centers 0.8px apart from 641 up |
 
 ### Held and not tested
