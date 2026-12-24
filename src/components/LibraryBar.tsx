@@ -16,20 +16,20 @@ type Props = {
 };
 
 /** Floats up once the Library header has scrolled away. Place stays unseen, as in the page's tray. */
-export function AppliedBar({ shown, filters, wheel, onChange, showing, pool, onPick }: Props) {
+export function LibraryBar({ shown, filters, wheel, onChange, showing, pool, onPick }: Props) {
   const chips = appliedChips({ ...filters, place: null }, wheel);
   const [line, more] = useMoreSides<HTMLDivElement>();
   return (
     <div
-      className={shown ? "applied-bar on" : "applied-bar"}
+      className={shown ? "library-bar on" : "library-bar"}
       role="region"
-      aria-label="Applied filters"
+      aria-label="Library bar"
       aria-hidden={!shown}
       inert={!shown}
     >
       <div
         ref={line}
-        className="applied-bar-chips"
+        className="library-bar-chips"
         data-more={more}
         onFocus={showFocused}
       >

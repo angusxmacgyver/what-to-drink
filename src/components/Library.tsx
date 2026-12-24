@@ -17,7 +17,7 @@ import { choosePour, leadBottle, prefersReducedMotion, revealCard, settlePick } 
 import { mostConstrainingChip } from "../lib/recovery";
 import { loadLibraryLayout, saveLibraryLayout, type LibraryLayout } from "../lib/store";
 import { PHONE_QUERY, usePhone } from "../lib/usePhone";
-import { AppliedBar } from "./AppliedBar";
+import { LibraryBar } from "./LibraryBar";
 import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
@@ -785,7 +785,7 @@ export function Library({
         ))}
       </div>
       <p className="live" aria-live="polite">{announce}</p>
-      <AppliedBar
+      <LibraryBar
         shown={barShown}
         filters={filters}
         wheel={wheel}

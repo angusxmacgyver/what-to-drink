@@ -1,5 +1,5 @@
-/* The Library header with its Filters button, the filter drawer, and the Applied bar.
-   The header is here because it shares a reduced-motion rule with the Applied bar. */
+/* The Library header with its Filters button, the filter drawer, and the Library bar.
+   The header is here because it shares a reduced-motion rule with the Library bar. */
 
 /* Its height never changes, so the page below holds still. What shows inside it shrinks. */
 .library-head {
@@ -459,7 +459,7 @@
   text-align: center;
 }
 
-.applied-bar {
+.library-bar {
   position: fixed;
   left: 50%;
   bottom: 18px;
@@ -477,14 +477,14 @@
   transition: transform 240ms ease;
 }
 
-.applied-bar.on { transform: translate(-50%, 0); }
-.applied-bar .roll { flex: none; }
+.library-bar.on { transform: translate(-50%, 0); }
+.library-bar .roll { flex: none; }
 
-.applied-bar-chips { flex: 1; }
+.library-bar-chips { flex: 1; }
 
 /* Applied filters on one line, in the bar and in the drawer.
    The padding holds the focus ring. A focused chip scrolls clear of the fades. */
-.applied-bar-chips,
+.library-bar-chips,
 .drawer .applied-chips {
   display: flex;
   flex-wrap: nowrap;
@@ -497,20 +497,20 @@
   scrollbar-width: none;
 }
 
-.applied-bar-chips > *,
+.library-bar-chips > *,
 .drawer .applied-chips > * { flex: none; scroll-margin: 0; white-space: nowrap; }
 
 /* On the narrowest phones the message takes two lines in the same room. */
 .drawer .applied-chips > .applied-empty { flex: auto; white-space: normal; }
 
 /* The line fades on each side where it continues. */
-.applied-bar-chips[data-more],
+.library-bar-chips[data-more],
 .drawer .applied-chips[data-more] {
   mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
 }
 
-:is(.applied-bar-chips, .applied-chips):is([data-more="start"], [data-more="both"]) { --fade-start: 16px; }
-:is(.applied-bar-chips, .applied-chips):is([data-more="end"], [data-more="both"]) { --fade-end: 16px; }
+:is(.library-bar-chips, .applied-chips):is([data-more="start"], [data-more="both"]) { --fade-start: 16px; }
+:is(.library-bar-chips, .applied-chips):is([data-more="end"], [data-more="both"]) { --fade-end: 16px; }
 
 /* Each step down is set by the width alone, never by how long the counts are. */
 @media (max-width: 800px) {
@@ -522,9 +522,9 @@
   .library-head.compact .count { display: none; }
   .panel-tools { gap: var(--space-8); }
   /* The bar takes the full width, and Back to top sits above it. */
-  .applied-bar { left: 8px; right: 8px; bottom: 12px; width: auto; transform: translateY(160%); }
-  .applied-bar.on { transform: none; }
-  .app:has(.applied-bar) .back-to-top { right: 8px; bottom: 88px; }
+  .library-bar { left: 8px; right: 8px; bottom: 12px; width: auto; transform: translateY(160%); }
+  .library-bar.on { transform: none; }
+  .app:has(.library-bar) .back-to-top { right: 8px; bottom: 88px; }
 }
 
 @media (max-width: 520px) {
@@ -542,7 +542,7 @@
   .library-head-shown { flex-wrap: wrap; row-gap: var(--space-4); }
 }
 
-@media (prefers-reduced-motion: reduce) { .applied-bar, .library-head-shown, .library-head h1 { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .library-bar, .library-head-shown, .library-head h1 { transition: none; } }
 .drawer-root { position: fixed; inset: 0; z-index: 40; }
 .drawer-scrim { position: absolute; inset: 0; background: color-mix(in srgb, #000 45%, transparent); animation: scrim-in 320ms ease-out; }
 .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(460px, 100%); display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-16); background: var(--page); border-left: 1px solid var(--hairline); animation: drawer-in 320ms cubic-bezier(0.32, 0.72, 0, 1); }

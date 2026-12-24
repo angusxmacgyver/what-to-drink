@@ -510,7 +510,7 @@ describe("library card", () => {
   });
 });
 
-describe("sticky header and Applied bar", () => {
+describe("sticky header and Library bar", () => {
   type Seen = { target: Element; isIntersecting: boolean; boundingClientRect: { top: number } };
   let fire: (entries: Seen[]) => void = () => {};
   let watched: Element[] = [];
@@ -566,11 +566,11 @@ describe("sticky header and Applied bar", () => {
     expect(head).toHaveClass("compact");
   });
 
-  it("raises the Applied bar only once the header has scrolled away, with no Filters button", () => {
+  it("raises the Library bar only once the header has scrolled away, with no Filters button", () => {
     render(library());
-    expect(screen.queryByRole("region", { name: "Applied filters" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Library bar" })).toBeNull();
     scrollPast("end");
-    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const bar = screen.getByRole("region", { name: "Library bar" });
     expect(bar).toHaveTextContent("All 3 showing");
     expect(within(bar).queryByRole("button", { name: /Filters/ })).toBeNull();
     expect(within(bar).getByRole("button", { name: "Pick from 3" })).toBeEnabled();
@@ -579,7 +579,7 @@ describe("sticky header and Applied bar", () => {
   it("says No pours available on the bar, as the drawer does, when the Place has nothing to Pick", () => {
     render(library({ ...emptyFilters(), place: "apartment" }));
     scrollPast("end");
-    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const bar = screen.getByRole("region", { name: "Library bar" });
     expect(within(bar).getByRole("button", { name: "No pours available" })).toBeDisabled();
   });
 
@@ -588,7 +588,7 @@ describe("sticky header and Applied bar", () => {
     const filters = { ...emptyFilters(), regions: ["Islay"], place: "house" as const };
     render(library(filters, onFilters));
     scrollPast("end");
-    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const bar = screen.getByRole("region", { name: "Library bar" });
     expect(within(bar).queryByRole("button", { name: "Remove House" })).toBeNull();
     await userEvent.click(within(bar).getByRole("button", { name: "Remove Islay" }));
     expect(onFilters).toHaveBeenCalledWith(removeChip(filters, appliedChips(filters).find((chip) => chip.label === "Islay")!.id, []));
@@ -1036,7 +1036,7 @@ describe("phone List (#107)", () => {
   });
 });
 
-describe("the Library header and Applied bar, reskinned (#132)", () => {
+describe("the Library header and Library bar, reskinned (#132)", () => {
   type Seen = { target: Element; isIntersecting: boolean; boundingClientRect: { top: number } };
   let fire: (entries: Seen[]) => void = () => {};
   let watched: Element[] = [];
@@ -1129,10 +1129,10 @@ describe("the Library header and Applied bar, reskinned (#132)", () => {
     expect(room()).toBe("73px");
   });
 
-  it("draws the Applied bar square, on Raised, under the double rule, with Pick on one line", () => {
+  it("draws the Library bar square, on Raised, under the double rule, with Pick on one line", () => {
     render(<Visit start={some} />);
     scrolled();
-    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const bar = screen.getByRole("region", { name: "Library bar" });
     const pick = within(bar).getByRole("button", { name: /^Pick from|^No pours/ });
     for (const width of [375, 1280]) {
       expect(applied(bar, "border-top", width)).toBe("4px double var(--identity)");
@@ -1150,7 +1150,7 @@ describe("the Library header and Applied bar, reskinned (#132)", () => {
       vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
       render(<Visit start={some} />);
       scrolled();
-      const line = within(screen.getByRole("region", { name: "Applied filters" })).getByRole("button", { name: "Remove Islay" }).parentElement!;
+      const line = within(screen.getByRole("region", { name: "Library bar" })).getByRole("button", { name: "Remove Islay" }).parentElement!;
       line.scrollLeft = scrollLeft;
       fireEvent.scroll(line);
       return line;

@@ -14,7 +14,7 @@ export function showFocused(event: FocusEvent) {
 /** How far a filter stops from the line's edge, clear of the fade: the line's scroll-padding. */
 const CLEAR_OF_FADE = 24;
 
-/** One removable applied filter, shared by the Applied tray and the floating Applied bar. */
+/** One removable applied filter, shared by the Applied tray and the floating Library bar. */
 export function AppliedChip({ chip, onRemove, children }: { chip: Chip; onRemove: () => void; children?: ReactNode }) {
   return (
     <button type="button" className={["chip applied-chip", chip.swatch].filter(Boolean).join(" ")} aria-label={`Remove ${chip.label}`} onClick={onRemove}>
