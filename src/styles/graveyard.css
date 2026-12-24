@@ -42,10 +42,6 @@
 
 .graveyard .who em { line-height: 1.25; }
 
-@media (min-width: 961px) {
-  .graveyard:not(.on-phone) .who strong { font-size: var(--type-32); }
-}
-
 .grave-facts { display: contents; }
 
 .graveyard:not(.on-phone) .fact-label {
@@ -86,6 +82,11 @@
 .on-phone .row.open {
   margin-inline: calc(-1 * var(--space-24));
   padding-inline: var(--space-24);
+}
+
+/* Its hover runs as far as its Raised. */
+.on-phone .row.open > .row-main:hover {
+  box-shadow: calc(-1 * var(--space-24)) 0 var(--hover), var(--space-24) 0 var(--hover);
 }
 
 .on-phone .row > .detail { padding-inline: 0; }

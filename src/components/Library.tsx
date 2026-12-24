@@ -366,7 +366,7 @@ function DistillerySection({
                       // The tile has the plain name, so this one says which of the two it is.
                       <button
                         type="button"
-                        className="phone-line pinned"
+                        className={isPicked ? "phone-line pinned picked" : "phone-line pinned"}
                         aria-expanded
                         aria-label={`Close ${row.distillery} ${row.bottling}`}
                         onClick={() => onToggle(row.bottleKey)}
@@ -704,6 +704,16 @@ export function Library({
     if (covered) bringBelowBanner(row);
   }
 
+  /** On a phone the Detail that goes can be a long one above the row or tile that was tapped, so that one is held still. */
+  function openDetail(key: string) {
+    const row = phone && openKey ? document.getElementById(rowId(key)) : null;
+    if (!row) return setOpenKey(key);
+    const before = row.getBoundingClientRect().top;
+    flushSync(() => setOpenKey(key));
+    const moved = row.getBoundingClientRect().top - before;
+    if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+  }
+
   useEffect(() => {
     if (!openKey || filtersOpen) return;
     const onKey = (event: KeyboardEvent) => {
@@ -766,7 +776,7 @@ export function Library({
             layout={layout}
             phone={phone}
             openKey={openKey}
-            onToggle={(key) => (openKey === key ? closeDetail() : setOpenKey(key))}
+            onToggle={(key) => (openKey === key ? closeDetail() : openDetail(key))}
             picked={settled}
             pulseKey={pulseKey}
             landedKey={landedKey}

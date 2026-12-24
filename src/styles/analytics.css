@@ -239,7 +239,7 @@
 }
 
 .donut-seg.untagged {
-  stroke: var(--text-quiet);
+  stroke: var(--text);
 }
 
 .swatch.peaty {
@@ -251,7 +251,7 @@
 }
 
 .swatch.untagged {
-  background: var(--text-quiet);
+  background: var(--text);
 }
 
 /* Lettering inside a drawn chart is in the drawing's own units. Here one is a little over 4px. */
