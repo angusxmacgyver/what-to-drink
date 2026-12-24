@@ -104,7 +104,7 @@
 .smws-theme-coastal-maritime { --family-color: #0e7498; }
 .smws-theme-bold-peaty { --family-color: #078648; }
 .smws-theme-smoky-fruity { --family-color: #78bb43; }
-.smws-theme-other { --family-color: var(--line-strong); }
+.smws-theme-other { --family-color: var(--control-edge); }
 
 /* The Family's name, curved inside the outer band of the large wheel. Its size is in the drawing's own units. */
 .wheel-picture-label {
