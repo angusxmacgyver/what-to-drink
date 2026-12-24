@@ -47,6 +47,8 @@ The reskin may rearrange a screen. It doesn't change what a screen shows or does
 
 **Selected** is for the List/Grid switch, the Filters count and checkboxes. Chips have their own selected look, under [Controls](#controls).
 
+The brand is in Identity.
+
 ### Family colors
 
 | Wheel color | Dark | Light |
@@ -81,17 +83,17 @@ Three open-license fonts, all served from the app. The prototype still loads the
 | 14 | Facts on cards and phones, tags, labels, counts, phone Grid names |
 | 16 | Buttons, navigation, inputs, chips; Profile, Age and ABV in laptop and iPad rows; Region and casks in the Detail |
 | 18 | Expression names, notes, scrolled page title on phones |
-| 24 | Brand, scrolled page title, distillery names on iPad and phone |
+| 24 | Brand, scrolled page title, distillery names on iPad and phone, and in the Graveyard at every width |
 | 32 | Distillery names on laptop, drawer heading, page title on phones |
 | 52 | Page title on laptop and iPad |
 
 - Labels are sentence case, never uppercase or letter-spaced.
 - Numbers in rows and counts are tabular, so they line up.
-- Wheel and chart lettering scales with its picture and sits outside the scale.
+- Wheel and chart lettering scales with its picture and sits outside the scale. So do the words of the Analytics Palate cloud, sized by how often each appears.
 
 ## Space and shape
 
-- **Spacing scale:** 4, 8, 12, 16, 24, 32. The prototype still has a few gaps of 5, 6, 10, 14, 20 and 22px in the page header, filter drawer and row facts. The build moves each to the nearest step, rounding down on ties. Padding inside chips and tags stays as the prototype has it.
+- **Spacing scale:** 4, 8, 12, 16, 24, 32. The prototype still has a few gaps of 5, 6, 10, 14, 20 and 22px in the page header, filter drawer and row facts. The build moves each to the nearest step, rounding down on ties. Padding inside chips and tags stays as the prototype has it. Chart bars sit outside the scale: the drawer's Age and ABV bars are 2px apart, and the segments of an Analytics stacked bar 3px.
 - **Corners:** 4px on controls and cards, 2px on Characteristics tags, square on banners and the Applied bar.
 - **Double rule:** 4px, in the Identity color. It belongs to distillery banners and the Applied bar.
 - **Page:** at most 1200px wide.
@@ -99,7 +101,7 @@ Three open-license fonts, all served from the app. The prototype still loads the
 | Width | Layout |
 |---|---|
 | Up to 640 | Phone |
-| 641–740 | Banner across the top; row facts on a second line |
+| 641–740 | Banner across the top; row facts on a second line, with the Profile before the Age |
 | 741–960 | iPad upright: banner across the top; row facts on one line |
 | 961 and up | Banner at the side |
 | 1240 and up | The Detail also groups Characteristics into Family blocks |
@@ -114,10 +116,11 @@ Three open-license fonts, all served from the app. The prototype still loads the
 
 ### List rows
 
-- The Wheel leads: 72px on laptop, 68px on iPad upright, 38px on phones.
+- The Wheel leads: 72px on laptop, 68px from 641 to 960px, 38px on phones.
 - **Laptop and iPad upright:** name, Profile, Age, ABV and stock share one line. Characteristics sit 8px below, beside the Wheel.
 - **Phone:** the name with its facts under it. Rows are at least 56px tall, and names wrap rather than truncate.
-- A Profile is its name with a 4px bar of its color on the left.
+- A Profile is its name with a 4px bar of its color on the left. A bottle with no Profile has a neutral bar in Control edge.
+- Rows hide the word "Characteristics" by eye and keep it for screen readers. The Detail shows it.
 
 ### Cards and the Grid
 
@@ -131,11 +134,12 @@ Three open-license fonts, all served from the app. The prototype still loads the
 - **Two-part tag**, for rows on laptop and iPad and for the Detail on iPad and phone: a 3px edge in the Family's color, the Subgroup name on a 26% tint, a 1px divider, then its Descriptors on an 11% tint.
 - **Family block**, for the Detail from 1240px: one block per Family on a 13% tint with a single 3px edge. Its Subgroups run along the line inside.
 - Tints mix the Family's color into the surface behind them.
-- A stray term keeps the shape, in no Family's color.
+- A stray term keeps the shape, in no Family's color, with its text in Muted text.
 
 ### Detail
 
-- It sits on Raised.
+- It sits on Raised. Each bottle's box in it is filled with Hover.
+- An opened row's fill never shows beside the sticky Library header or banner.
 - **Laptop and iPad:** Region, casks and Characteristics beside the Wheel, then Tasting notes above Notes at full width, then the rest. The Wheel's column is 280px on laptop and 230px on iPad.
 - **Phone:** Region, casks and Profile, then the Wheel at up to 240px, Characteristics, Tasting notes, Notes and the rest.
 
@@ -144,13 +148,14 @@ Three open-license fonts, all served from the app. The prototype still loads the
 This is new behavior, agreed in [Settle spacing, rows, cards and Detail](https://github.com/angusxmacgyver/what-to-drink/issues/118), so it needs code and tests as well as styles.
 
 - While an expression's Detail is open, its line stays pinned under the distillery banner as the Detail scrolls. The banner can wrap to two lines, so the pinned position follows its real height.
-- In the Grid, the Detail opens with that line.
-- Tapping the line collapses the Detail. If the row or tile had scrolled under the banner, it comes back to just below the banner; otherwise the page doesn't move.
+- In the Grid, the Detail opens with that line, and the line shows the Pick's mark.
+- Tapping the line collapses the Detail. If the row or tile had scrolled under the banner, it comes back to just below the banner; otherwise the page doesn't move. A tap on the tile or the Characteristics, and Escape, close it the same way.
+- Opening an expression below an open one keeps the tapped row or tile where it was.
 
 ### Controls
 
 - **Navigation:** no borders. A 3px underline in the Identity color marks the current screen.
-- **Buttons:** four kinds: solid green, bordered, red-bordered for danger, and underlined text. 44px high, 4px corners.
+- **Buttons:** four kinds: solid green, bordered, red-bordered for danger, and underlined text. 44px high, 4px corners. Red means the action removes or overwrites something. In a confirm dialog, Save, Unlock and "Add N bottles" are solid green; "Add bottles" is red only when the workbook also replaces the Flavor Wheel.
 - **Icon buttons:** 44px square and bordered.
 - **Filters:** a bordered button, 104px wide. When filters are applied, their count replaces the funnel, so the width holds.
 - **List/Grid switch:** bordered. The current view is filled with Selected.
@@ -159,7 +164,7 @@ This is new behavior, agreed in [Settle spacing, rows, cards and Detail](https:/
 - **Chips, off:** 36px high, bordered, on Raised. One with a color carries a 6px bar of it on the left. Each reserves room for its count.
 - **Chips, on:** a 3px inner border in the chip's own color over a 35% tint of it, with dark text in both themes. The tint mixes into `#f2f1ee` in dark and `#ffffff` in light. In light, a Control edge line stays outside the color.
 - **Chips with no color, on:** a `#8a6a2c` border on `#f2f1ee` in dark, and `#0b4a2f` on `#bfd8c8` in light.
-- **Filter drawer:** at most 460px wide. Applied filters sit in one line that fades where it continues, and it is the same height empty or full.
+- **Filter drawer:** at most 460px wide. Applied filters sit in one line that fades where it continues, and it is the same height empty or full. When nothing matches, the Age and ABV charts stay, with empty bars, so nothing below them moves.
 - **Applied bar:** square, on Raised, with the double rule on top and a strong shadow. Its filters keep their bar of color.
 
 ### Graveyard
@@ -168,14 +173,16 @@ The prototype breaks this screen, so build it from these rules and not from the 
 
 - It takes the system's fonts, colors and spacing, with sentence-case column labels.
 - **Laptop and iPad:** its own columns for bottle, Age, ABV and Date finished, all inside the page edge.
-- **Phone:** the facts sit under the name.
+- Distillery names are stencil, 24px at every width.
+- **Phone:** the facts sit under the name. An opened row's hover reaches the screen's edges.
 - An opened bottle uses the Detail above.
 - Grouping, a Grid view and kill shots are not part of the reskin.
 
 ### Analytics
 
 - The main value in each chart uses the Identity color.
-- In the Peat chart, Not peaty uses the Control edge color, with a gap in the page color between slices. The legend names each slice and gives its count.
+- In the Peat chart, Not peaty uses the Control edge color, with a gap in the page color between slices. Untagged uses the Text color. The legend names each slice and gives its count.
+- The radar's Open bottles line uses the Text color.
 - Labels are 14px, headline figures 32px, and corners 4px.
 
 ### Icons and motion
@@ -190,8 +197,15 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - In a few Grid rows a long origin shifts the Wheel slightly.
 - In light, 14 of the 20 Profile chips have an on-border under 3:1 against their own fill. The outer Control edge line passes, and the Applied list names every selection.
 - In light, up to 960px, the banner's double rule is the same green as the banner and can't be seen. The filled banner stands out without it.
+- An opened Grid card can shrink, and its Wheel moves by up to 64px.
+- A blank band shows for a moment under the Library header as it shrinks. It stops the header flickering.
+- At 375px there is empty space to the left of the Filters button.
+- Turning a Family off near the end of the filter list shifts the list, by up to 56px.
+- Applied filters on the page push the Library down.
+- The phone's page margin is 24px, against the prototype's 16px.
 
 ## Out of scope
 
+- **The Fancy Picker:** the Easter egg in `public/fancy` keeps its own look and fonts.
 - **Refining the owner screens:** their buttons, inputs and labels follow the rules above as part of the reskin. The file pickers, the gaps under headings and a full check in both themes and on a phone belong to a later ticket.
 - **Features not in the app yet:** the [Last Poured sash](https://github.com/angusxmacgyver/what-to-drink/issues/46), the [phone bottom sheet](https://github.com/angusxmacgyver/what-to-drink/issues/105) and the [A–Z scrubber](https://github.com/angusxmacgyver/what-to-drink/issues/106). Each keeps its own issue and starts from this document.
