@@ -20,7 +20,7 @@ describe("the color roles, against DESIGN.md", () => {
     ["Text", "--text"],
     ["Muted text", "--text-muted"],
     ["Quiet text: placeholders, disabled", "--text-quiet"],
-    ["Identity and labels", "--identity"],
+    ["Identity, labels and the brand", "--identity"],
     ["Hairlines", "--hairline"],
     ["Control edges", "--control-edge"],
     ["Distillery banner", "--banner"],

@@ -1,6 +1,6 @@
 # Design system: What To Drink
 
-**Status: built on `feat/reskin`, approved 23 Dec 2026.** It records what the reskin tickets settled, and is unchanged except for the [Checked](#checked) section. Nothing in scope is left to decide.
+**Status: approved 23 Dec 2026, and built on `feat/reskin`.** #137 added the decisions the build settled and the [Checked](#checked) section. Two items in Checked are marked "owner to accept or fix" and are still open.
 
 - **Map:** [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111)
 - **Approved prototype:** branch `prototype/reskin-direction`, `/?variant=5&type=F&chars=F&controls=B&space=A`, with `&theme=dark` or `&theme=light`. It is throwaway: build from this document and use the prototype to see the result.
@@ -30,7 +30,7 @@ The reskin may rearrange a screen. It doesn't change what a screen shows or does
 | Text | `#f2f1ee` | `#0a1f15` |
 | Muted text | `#b9b6ae` | `#44584d` |
 | Quiet text: placeholders, disabled | `#a5a29a` | `#50645a` |
-| Identity and labels | `#c9a968` | `#0b4a2f` |
+| Identity, labels and the brand | `#c9a968` | `#0b4a2f` |
 | Hairlines | `#3d3c39` | `#c3d3c8` |
 | Control edges | `#8c8a82` | `#5f7a6c` |
 | Distillery banner | `#292928` | `#0b4a2f` |
@@ -46,8 +46,6 @@ The reskin may rearrange a screen. It doesn't change what a screen shows or does
 | Focus ring | `#e3c98f` | `#0a1f15` |
 
 **Selected** is for the List/Grid switch, the Filters count and checkboxes. Chips have their own selected look, under [Controls](#controls).
-
-The brand is in Identity.
 
 ### Family colors
 
@@ -94,10 +92,13 @@ Three open-license fonts, all served from the app. The prototype still loads the
 ## Space and shape
 
 - **Spacing scale:** 4, 8, 12, 16, 24, 32. The prototype still has a few gaps of 5, 6, 10, 14, 20 and 22px in the page header, filter drawer and row facts. The build moves each to the nearest step, rounding down on ties. Padding inside chips and tags stays as the prototype has it. Chart bars sit outside the scale: the drawer's Age and ABV bars are 2px apart, and the segments of an Analytics stacked bar 3px.
-- **Gaps a builder keeps:** a chip's label and its count are 4px apart. The List/Grid switch's buttons pad 4px by 12px.
-- **Spacing exceptions the owner accepted:**
+- **Gaps a builder keeps:** a chip's label and its count are 4px apart. The prototype pads the List/Grid switch's buttons 6px by 14px; the build moves that to the nearest steps, 4px by 12px. A 2px text gap moves to 4px: under a card's title and its facts, under a List name, and inside the stock badge, above and below. Chart bars stay at 2px and 3px.
+- **Spacing exceptions:**
   - The `.chipset-clear` button has a -10px margin above and below. It fits a 44px target into a 24px line, so showing it moves nothing.
+  - The page (`.app`) has 80px of room at its foot.
   - The List has 88px of room under it, for the Applied bar.
+  - The List/Grid switch's buttons have a -1px margin above and below, so they sit over the switch's border.
+  - The scrolling boxes around controls (`.applied-bar-chips`, `.drawer .applied-chips` and `.drawer-body`) have a -5px margin and 5px padding. That is the 3px focus ring plus its 2px offset, so a ring isn't clipped.
   - An opened List row has room for the Wheel: its name and Detail are inset by the Wheel's width, so they hold still.
 - **Corners:** 4px on controls and cards, 2px on Characteristics tags, square on banners and the Applied bar.
 - **Double rule:** 4px, in the Identity color. It belongs to distillery banners and the Applied bar.
@@ -215,7 +216,7 @@ A Chrome pass of the whole app on `feat/reskin`, 23 Dec 2026: 23 screens at six 
 
 ### Bottles per screen
 
-Method: the viewport's height × 582 expressions ÷ the height of the list of distillery groups. It reproduces 9 of the 10 approved numbers within 0.3.
+Method: the viewport's height × 582 expressions ÷ the height of the list of distillery groups. It reproduces 8 of the 10 approved numbers within 0.3.
 
 | Width × height | List, measured | List, approved | Grid, measured | Grid, approved |
 |---|---|---|---|---|
@@ -226,7 +227,7 @@ Method: the viewport's height × 582 expressions ÷ the height of the list of di
 | 1280 × 800 | 6.67 | 6.7 | 13.60 | 13.7 |
 
 - List at 375 is 0.31 under (10.89 against 11.2). It was the same before the spacing step.
-- Grid at 820 is 14.9 against 15.9 approved. It measures the same at the #129 merge, so it was most likely measured differently then.
+- Grid at 820 is 14.9 against 15.9 approved. The 15.9 could not be reproduced, at the #129 merge or now. The cause is unknown.
 
 ### The 16 failures of #112
 
@@ -252,8 +253,14 @@ Method: the viewport's height × 582 expressions ÷ the height of the list of di
 ### Held and not tested
 
 - Contrast is held by `src/test/contrast.test.ts`.
-- A List row's line button is 44px high. A separate commit handles it.
+- A List row's line button is at least 44px high. Chrome measured all 582 at 44px or more at 768, 1024 and 1280.
 - Not tested: a real phone, Safari, touch and a screen reader; motion (all runs had reduced motion on).
+
+### Seen and left
+
+- At 320px the scrolled Library header takes two rows: 82px, against 61px from 360 up.
+- The "Society listing" link in an SMWS Detail is 21px high. It is an inline text link.
+- On a phone, the back-to-top button covers the end of long row names at the right edge.
 
 ## Out of scope
 
