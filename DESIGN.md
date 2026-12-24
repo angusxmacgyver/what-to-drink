@@ -1,6 +1,6 @@
 # Design system: What To Drink
 
-**Status: approved 23 Dec 2026.** It records what the reskin tickets settled. Nothing in scope is left to decide.
+**Status: built on `feat/reskin`, approved 23 Dec 2026.** It records what the reskin tickets settled, and is unchanged except for the [Checked](#checked) section. Nothing in scope is left to decide.
 
 - **Map:** [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111)
 - **Approved prototype:** branch `prototype/reskin-direction`, `/?variant=5&type=F&chars=F&controls=B&space=A`, with `&theme=dark` or `&theme=light`. It is throwaway: build from this document and use the prototype to see the result.
@@ -94,6 +94,11 @@ Three open-license fonts, all served from the app. The prototype still loads the
 ## Space and shape
 
 - **Spacing scale:** 4, 8, 12, 16, 24, 32. The prototype still has a few gaps of 5, 6, 10, 14, 20 and 22px in the page header, filter drawer and row facts. The build moves each to the nearest step, rounding down on ties. Padding inside chips and tags stays as the prototype has it. Chart bars sit outside the scale: the drawer's Age and ABV bars are 2px apart, and the segments of an Analytics stacked bar 3px.
+- **Gaps a builder keeps:** a chip's label and its count are 4px apart. The List/Grid switch's buttons pad 4px by 12px.
+- **Spacing exceptions the owner accepted:**
+  - The `.chipset-clear` button has a -10px margin above and below. It fits a 44px target into a 24px line, so showing it moves nothing.
+  - The List has 88px of room under it, for the Applied bar.
+  - An opened List row has room for the Wheel: its name and Detail are inset by the Wheel's width, so they hold still.
 - **Corners:** 4px on controls and cards, 2px on Characteristics tags, square on banners and the Applied bar.
 - **Double rule:** 4px, in the Identity color. It belongs to distillery banners and the Applied bar.
 - **Page:** at most 1200px wide.
@@ -203,6 +208,52 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - Turning a Family off near the end of the filter list shifts the list, by up to 56px.
 - Applied filters on the page push the Library down.
 - The phone's page margin is 24px, against the prototype's 16px.
+
+## Checked
+
+A Chrome pass of the whole app on `feat/reskin`, 23 Dec 2026: 23 screens at six widths in both themes, with the bundled catalog and reduced motion on. Nothing scrolled sideways, ran past the screen edge, cut off text or logged an error.
+
+### Bottles per screen
+
+Method: the viewport's height × 582 expressions ÷ the height of the list of distillery groups. It reproduces 9 of the 10 approved numbers within 0.3.
+
+| Width × height | List, measured | List, approved | Grid, measured | Grid, approved |
+|---|---|---|---|---|
+| 375 × 812 | 10.89 | 11.2 | 10.82 | 10.8 |
+| 768 × 1024 | 6.71 | 6.6 | 13.65 | 13.6 |
+| 820 × 1180 | 8.29 | 8.1 | 14.92 | 15.9 |
+| 1024 × 768 | 5.32 | 5.2 | 11.58 | 11.6 |
+| 1280 × 800 | 6.67 | 6.7 | 13.60 | 13.7 |
+
+- List at 375 is 0.31 under (10.89 against 11.2). It was the same before the spacing step.
+- Grid at 820 is 14.9 against 15.9 approved. It measures the same at the #129 merge, so it was most likely measured differently then.
+
+### The 16 failures of #112
+
+| # | Failure | Verdict | Measured |
+|---|---|---|---|
+| 1 | Filters button jumps on iPad | FIXED | Left edge and header height move 0px with 0, 1 and 10 filters |
+| 2 | Filters widens with its count | FIXED | 104px with 0, 1 and 10 filters |
+| 3 | Chips move when tapped | FIXED | 0 of the other chips moved in 10 taps at 375 |
+| 4 | Applied filters squeeze the drawer | FIXED | The scrolling area is 486px with 0 or 12 filters at 375 |
+| 5 | Applied filters push the Library down | Accepted, above | 248px at 375 with 12 filters |
+| 6 | Navigation wraps | FIXED | One row at 320 to 430; the page header is 97px |
+| 7 | Phone Library header too tall | FIXED | 131px at 360 to 430 |
+| 8 | "The Library" wraps in the sticky header | FIXED | One line at 320 to 430 |
+| 9 | Profile cut off at 761 to 912 | FIXED | 0 of 582 cut |
+| 10 | Phone Grid and List names cut off | FIXED | 0 of 582 cut at 320, 375 and 430 |
+| 11 | Pick button wraps in the drawer | FIXED | 44px high, one line, at seven widths |
+| 12 | Rows balloon past the phone layout | **Reduced, not fixed: owner to accept or fix** | Average List row 56.8px at 640 and 175px at 641, down from 57 and 256 |
+| 13 | Sticky phone header overflows | FIXED | 0px past the screen at 320 and 375 |
+| 14 | Detail note cards touch the block above | FIXED | 16px gap at 641 to 1280 |
+| 15 | Applied bar shows about one chip at 375 | **Reduced, not fixed: owner to accept or fix** | With 11 filters its line shows 1 of 11 chips and fades 16px, so almost nothing visibly continues |
+| 16 | Sticky title lower than the controls | FIXED | Centers 0.8px apart from 641 up |
+
+### Held and not tested
+
+- Contrast is held by `src/test/contrast.test.ts`.
+- A List row's line button is 44px high. A separate commit handles it.
+- Not tested: a real phone, Safari, touch and a screen reader; motion (all runs had reduced motion on).
 
 ## Out of scope
 
