@@ -1,10 +1,14 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { appStyles } from "./styles";
 
-/** Each stylesheet's declarations, with the selector they sit under, inside media and container queries too. */
-type Declaration = { file: string; selector: string; property: string; value: string };
+/**
+ * The stylesheet's declarations, with the selector they sit under, inside media and container queries too.
+ * Not `rulesOf` from ./contrast: it drops width queries unless given a width, and splits grouped selectors.
+ */
+type Declaration = { selector: string; property: string; value: string };
 
-function declarationsOf(file: string, css: string): Declaration[] {
+function declarationsOf(css: string): Declaration[] {
   const found: Declaration[] = [];
   let depth = 0;
   let from = 0;
@@ -15,11 +19,11 @@ function declarationsOf(file: string, css: string): Declaration[] {
       from = i + 1;
     } else if (css[i] === "}" && --depth === 0) {
       const body = css.slice(from, i);
-      if (selector.startsWith("@")) found.push(...declarationsOf(file, body));
+      if (selector.startsWith("@")) found.push(...declarationsOf(body));
       else
         for (const line of body.split(";")) {
           const colon = line.indexOf(":");
-          if (colon > 0) found.push({ file, selector, property: line.slice(0, colon).trim(), value: line.slice(colon + 1).trim() });
+          if (colon > 0) found.push({ selector, property: line.slice(0, colon).trim(), value: line.slice(colon + 1).trim() });
         }
       from = i + 1;
     }
@@ -27,11 +31,8 @@ function declarationsOf(file: string, css: string): Declaration[] {
   return found;
 }
 
-const sheets = readdirSync("src/styles").filter((file) => file.endsWith(".css"));
-const declarations = sheets.flatMap((file) =>
-  declarationsOf(file, readFileSync(`src/styles/${file}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")),
-);
-const where = ({ file, selector, property, value }: Declaration) => `${file} ${selector} { ${property}: ${value} }`;
+const declarations = declarationsOf(appStyles().replace(/\/\*[\s\S]*?\*\//g, ""));
+const where = ({ selector, property, value }: Declaration) => `${selector} { ${property}: ${value} }`;
 
 /** Lettering drawn inside a picture, sized in the picture's own units. DESIGN.md puts it outside the scale. */
 const LETTERING = new Set([
@@ -55,6 +56,7 @@ describe("the type scale", () => {
   const sized = declarations.filter(({ property }) => property === "font-size" || property === "font");
 
   it("finds the sizes it checks", () => {
+    // Well under today's count, so a parser that finds nothing can't pass the checks below.
     expect(sized.length).toBeGreaterThan(40);
   });
 
@@ -150,6 +152,7 @@ describe("the spacing scale", () => {
   const allowed = (one: Declaration) => OFF_SCALE.some(({ selector, property }) => selector === one.selector && property === one.property);
 
   it("finds the space it checks", () => {
+    // Well under today's count, so a parser that finds nothing can't pass the checks below.
     expect(spaced.length).toBeGreaterThan(100);
   });
 
