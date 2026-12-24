@@ -142,8 +142,7 @@ export function RangeHistogram({ label, histogram, from, to, unit, onChange, nas
             <span className="hist-unit">{unit}</span>
           </span>
           <span className="hist-readout pair">
-            {selection.from}
-            <span className="hist-unit">{unit}</span>–{selection.to}
+            {selection.from}–{selection.to}
             <span className="hist-unit">{unit}</span>
           </span>
           <button type="button" className="hist-handle left" aria-label={`${label} from`} onPointerDown={(event) => drag("from", event)}>

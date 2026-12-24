@@ -59,8 +59,8 @@ async function showGrid({ pick }: { pick?: Bottle } = {}) {
   if (pick) await userEvent.click(one());
 }
 
-const one = () => screen.getByRole("button", { name: /Ardbeg Ten Years Old/ });
-const other = () => screen.getByRole("button", { name: /Ardbeg Wee Beastie/ });
+const one = () => screen.getByRole("button", { name: /^Ardbeg Ten Years Old/ });
+const other = () => screen.getByRole("button", { name: /^Ardbeg Wee Beastie/ });
 
 /** Answers for an element as if the pointer were on it, or a tap had just left it hovered. */
 function hovered<T>(element: Element, ask: () => T): T {

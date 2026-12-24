@@ -1,19 +1,91 @@
-/* The Graveyard's own columns and labels, over the List's rows. */
+/* The Graveyard: its own columns and names, over the List's rows. */
 
+/* The heads and the rows share these, so each fact stands under its own label. */
 .row-main.grave {
-  grid-template-columns: minmax(220px, 2.2fr) 70px 80px 160px;
+  grid-template-columns: minmax(0, 1fr) 64px 72px 112px;
+  gap: var(--space-16);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+  font-variant-numeric: tabular-nums;
 }
 
 .list-head {
-  cursor: default;
-  color: var(--gold);
+  border-bottom: 1px solid var(--hairline);
+  color: var(--identity);
   font-size: var(--type-14);
-  padding-top: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
   font-weight: 600;
+  cursor: default;
 }
 
-.list-head:hover {
-  background: none;
+.row-main.list-head { padding-block: var(--space-8); }
+
+.row-main.list-head:hover { background: none; }
+
+/* The ring lies over the rows above and below, so a neighbor under the pointer cannot cover it. */
+.graveyard .row-main:focus-visible {
+  position: relative;
+  z-index: 1;
 }
+
+.graveyard .who {
+  min-width: 0;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.graveyard .who strong {
+  font-family: var(--font-stencil);
+  font-size: var(--type-24);
+  font-weight: 800;
+  line-height: 0.95;
+}
+
+.graveyard .who em { line-height: 1.25; }
+
+@media (min-width: 961px) {
+  .graveyard:not(.on-phone) .who strong { font-size: var(--type-32); }
+}
+
+.grave-facts { display: contents; }
+
+.graveyard:not(.on-phone) .fact-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+/* The line that opened a Detail sits on Raised with it. */
+.graveyard .row.open {
+  background: var(--raised);
+  --surface: var(--raised);
+}
+
+.graveyard .row.open > .row-main:hover {
+  background: var(--hover);
+  --surface: var(--hover);
+}
+
+/* On a phone, however it is held, the facts sit under the name, each with its label. */
+.on-phone .row-main.grave {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 56px;
+  padding: var(--space-8) 0;
+}
+
+.on-phone .grave-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-12);
+  font-size: var(--type-14);
+}
+
+/* An opened row's Raised runs to the screen's edges, and its text stays on the page's margin. */
+.on-phone .row.open {
+  margin-inline: calc(-1 * var(--space-24));
+  padding-inline: var(--space-24);
+}
+
+.on-phone .row > .detail { padding-inline: 0; }

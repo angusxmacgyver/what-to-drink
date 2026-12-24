@@ -32,6 +32,14 @@ export function buildHistogram(values: number[], binWidth: number): Histogram | 
   return { min: domain.min, max: domain.max, binWidth, bins };
 }
 
+/** The histogram of some of a cellar's values. When none are left it keeps the whole cellar's range, with nothing in it. */
+export function histogramWithin(values: number[], all: number[], binWidth: number): Histogram | null {
+  const some = buildHistogram(values, binWidth);
+  if (some) return some;
+  const whole = buildHistogram(all, binWidth);
+  return whole && { ...whole, bins: whole.bins.map((bin) => ({ ...bin, count: 0 })) };
+}
+
 export function clampSelection(
   from: number,
   to: number,

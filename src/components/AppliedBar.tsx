@@ -1,7 +1,7 @@
 import type { FilterState, WheelFamily } from "../types";
 import { appliedChips, removeChip } from "../lib/applied";
 import { useMoreSides } from "../lib/useMoreSides";
-import { AppliedChip } from "./AppliedTray";
+import { AppliedChip, showFocused } from "./AppliedTray";
 
 type Props = {
   shown: boolean;
@@ -31,10 +31,7 @@ export function AppliedBar({ shown, filters, wheel, onChange, showing, pool, onP
         ref={line}
         className="applied-bar-chips"
         data-more={more}
-        // Browsers can leave a half-hidden chip where it is. Only for the keyboard: a tap must not move what it is on.
-        onFocus={(event) => {
-          if (event.target.matches(":focus-visible")) event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
-        }}
+        onFocus={showFocused}
       >
         {chips.length === 0 ? (
           <span className="count">All {showing} showing</span>
