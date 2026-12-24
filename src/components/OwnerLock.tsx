@@ -96,8 +96,8 @@ export function OwnerLock({ owner, onUnlock, onLock, onManage }: Props) {
                   setError("");
                 }}
               />
-              {error ? <p className="lock-error">{error}</p> : null}
-              <button type="submit" className="bordered">Unlock</button>
+              {error ? <p className="owner-error">{error}</p> : null}
+              <button type="submit" className="roll">Unlock</button>
             </form>
           )}
         </div>

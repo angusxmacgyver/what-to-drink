@@ -76,7 +76,7 @@ const fill = (selector: string) => declared(selector, "background");
 
 describe.each(THEMES)("contrast in %s, for the rules the app has now", (theme) => {
   it("text is at least 4.5:1", () => {
-    const labels = [".eyebrow", ".section-label", ".detail-label", ".field dt", ".note-card h3", ".list-head", ".your-dram", ".card-where", ".constraint-flag", ".chipset-label", ".textish", ".stat span", ".lock-error", "a"];
+    const labels = [".eyebrow", ".section-label", ".detail-label", ".field dt", ".note-card h3", ".list-head", ".your-dram", ".card-where", ".constraint-flag", ".chipset-label", ".textish", ".stat span", ".owner-error", "a"];
     const filled = [".roll", ".filters-badge", ".stock", '.view-toggle button[aria-pressed="true"]'];
     expect(
       tooFaint(theme, TEXT, [

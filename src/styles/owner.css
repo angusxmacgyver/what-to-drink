@@ -6,31 +6,31 @@
 
 .lock-popover {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + var(--space-8));
   right: 0;
   /* Over the sticky Library header (20), under the Applied bar (30) and the filter drawer (40). */
   z-index: 25;
   width: 220px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  background: var(--card-bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--corner);
 }
 
 .lock-popover .owner-form {
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .lock-popover button {
   width: 100%;
 }
 
-.lock-error {
+.owner-error {
   margin: 0;
-  color: var(--danger-ink);
+  color: var(--danger-text);
   font-size: var(--type-14);
 }
 
@@ -38,15 +38,29 @@
 .owner-box {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   max-width: 560px;
+}
+
+.owner-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--type-14);
+  font-weight: 600;
+}
+
+/* A checkbox beside its word, not over it. */
+.owner-form label.inline {
+  gap: var(--space-8);
 }
 
 .owner-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
 }
 
 .merge-preview {
@@ -55,15 +69,15 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-4);
   max-height: 320px;
   overflow-y: auto;
 }
 
 .merge-preview li {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--corner);
+  padding: var(--space-8) var(--space-12);
 }
 
 .merge-preview li.duplicate {
@@ -71,15 +85,15 @@
 }
 
 .wheel-report {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
   font-size: var(--type-14);
 }
 
 .wheel-report p { margin: 0; }
 
 .wheel-report ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-16);
   max-height: 160px;
   overflow-y: auto;
 }
@@ -87,7 +101,7 @@
 .merge-preview label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-4);
 }
 
 .confirm-scrim {
@@ -97,16 +111,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.45);
+  padding: var(--space-24);
+  background: color-mix(in srgb, #000 45%, transparent);
 }
 
 .confirm-dialog {
   width: min(420px, 100%);
-  padding: 16px;
-  background: var(--card-bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: var(--space-16);
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--corner);
 }
 
 .confirm-dialog p {

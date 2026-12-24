@@ -221,7 +221,7 @@ export function OwnerForm({
         <textarea value={form.tastingNotes} onChange={(e) => set({ tastingNotes: e.target.value })} />
       </label>
       <div className="owner-actions">
-        <button type="submit" className="bordered">Save</button>
+        <button type="submit" className="roll">Save</button>
         <button type="button" className="bordered" onClick={onCancel}>
           Cancel
         </button>
