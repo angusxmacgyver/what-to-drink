@@ -368,6 +368,48 @@ it.each(LAYOUTS)("opens one expression at a time, with one pinned line, in a pho
   expect(screen.getAllByRole("button").filter((button) => applied(button, "position", 375) === "sticky")).toEqual([line(layout, "Ardbeg Wee Beastie")]);
 });
 
+describe.each(LAYOUTS)("opening an expression below an open one, in a phone's %s", (layout) => {
+  it("holds the one that was tapped still, though the Detail above it goes", async () => {
+    await show(layout);
+    await userEvent.click(opener());
+    const page = layOut();
+    page.scrollTo(1000);
+    const before = page.top("library-ardbeg::beastie");
+    await userEvent.click(opener("Ardbeg Wee Beastie"));
+    expect(line(layout, "Ardbeg Wee Beastie")).toHaveAttribute("aria-expanded", "true");
+    expect(page.top("library-ardbeg::beastie")).toBe(before);
+    expect(page.scrolls.map((scroll) => scroll.behavior)).toEqual(["instant"]);
+  });
+
+  it("doesn't scroll when nothing was open", async () => {
+    await show(layout);
+    const page = layOut();
+    await userEvent.click(opener("Ardbeg Wee Beastie"));
+    expect(page.scrolls).toEqual([]);
+  });
+});
+
+it("covers the page's margins beside the Library header and the banner, where an opened row's fill would show", async () => {
+  await show("List");
+  await userEvent.click(opener());
+  const head = screen.getByRole("heading", { name: "The Library" }).closest("header")!.firstElementChild!;
+  for (const width of [320, 375, 640, 812]) {
+    // As wide as the opened row reaches past the page's margin.
+    expect(applied(opener().parentElement!, "margin-inline", width)).toBe("calc(-1 * var(--space-24))");
+    for (const element of [head, banner()]) {
+      expect(applied(element, "box-shadow", width)).toBe("calc(-1 * var(--space-24)) 0 var(--page), var(--space-24) 0 var(--page)");
+    }
+  }
+});
+
+it("marks the Pick on the pinned line in a phone's Grid, once its tile has scrolled away, and on no other line", async () => {
+  localStorage.setItem("what-to-drink-library-layout", "grid");
+  render(library(ten));
+  expect(applied(line("Grid"), "box-shadow", 375)).toBe("inset 3px 0 0 var(--identity), 0 1px 0 var(--hairline)");
+  await userEvent.click(opener("Ardbeg Wee Beastie"));
+  expect(applied(line("Grid", "Ardbeg Wee Beastie"), "box-shadow", 375)).toBe("0 1px 0 var(--hairline)");
+});
+
 it("doesn't scroll on closing on a wider screen, as before", async () => {
   viewport(false);
   await show("List");

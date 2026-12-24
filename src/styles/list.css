@@ -303,6 +303,9 @@
   box-shadow: 0 1px 0 var(--hairline);
 }
 
+/* In the Grid the tile that carries the Pick's ring can scroll away, so the line has the List's edge. */
+.library-panel .phone-mosaic .phone-line.pinned.picked { box-shadow: inset 3px 0 0 var(--identity), 0 1px 0 var(--hairline); }
+
 /* The banner above it and the screen's edges would hide a ring drawn outside it. */
 .library-panel .phone-line.pinned:focus-visible { outline-offset: -3px; }
 
@@ -314,7 +317,13 @@
   }
 }
 
+/* An opened row reaches past the page's margins, so the parts that stick above it cover them too. */
 @media (max-width: 960px) {
+  .library-head-shown,
+  .library-panel .distillery-head {
+    box-shadow: calc(-1 * var(--space-24)) 0 var(--page), var(--space-24) 0 var(--page);
+  }
+
   .phone-row > .phone-line.pinned {
     width: calc(100% + 2 * var(--space-24));
     margin-inline: calc(-1 * var(--space-24));

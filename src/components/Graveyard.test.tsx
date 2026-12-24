@@ -90,7 +90,7 @@ describe("a Graveyard bottle's name", () => {
     for (const width of phone ? PHONES : WIDE) {
       expect(applied(distillery, "font-family", width)).toBe("var(--font-stencil)");
       expect([applied(distillery, "font-weight", width), applied(distillery, "line-height", width)]).toEqual(["800", "0.95"]);
-      expect(px(applied(distillery, "font-size", width))).toBe(!phone && width > 960 ? 32 : 24);
+      expect(px(applied(distillery, "font-size", width))).toBe(24);
       expect([applied(expression, "font-family", width), applied(expression, "font-style", width)]).toEqual(["var(--font-serif)", "italic"]);
       expect(px(applied(expression, "font-size", width))).toBe(18);
       expect(applied(distillery.parentElement!, "overflow-wrap", width)).toBe("anywhere");
@@ -154,6 +154,17 @@ describe("an opened Graveyard bottle", () => {
     expect(inState(screen.getByText("Bottle").parentElement!, ":hover", "background")).toBe("none");
     await userEvent.click(row(/Lagavulin/));
     expect(inState(row(/Lagavulin/), ":hover", "background")).toBe("var(--hover)");
+  });
+
+  it("runs an opened row's hover to the screen's edges on a phone, as far as its own fill", async () => {
+    show({ phone: true });
+    await userEvent.click(row(/Lagavulin/));
+    expect(inState(row(/Lagavulin/), ":hover", "box-shadow")).toBe("calc(-1 * var(--space-24)) 0 var(--hover), var(--space-24) 0 var(--hover)");
+    for (const width of PHONES) expect(applied(row(/Lagavulin/).closest("article")!, "margin-inline", width)).toBe("calc(-1 * var(--space-24))");
+    cleanup();
+    show();
+    await userEvent.click(row(/Lagavulin/));
+    expect(inState(row(/Lagavulin/), ":hover", "box-shadow")).toBeUndefined();
   });
 
   it("keeps its focus ring whole over a neighbor under the pointer", () => {

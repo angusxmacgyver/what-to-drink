@@ -208,7 +208,7 @@ describe("the charts' colors", () => {
     const [peat, notPeaty, untagged] = chart("Peat").querySelectorAll("[stroke-dasharray]");
     expect(colorOf(peat, "stroke")).toBe("var(--identity)");
     expect(colorOf(notPeaty, "stroke")).toBe("var(--control-edge)");
-    expect(colorOf(untagged, "stroke")).toBe("var(--text-quiet)");
+    expect(colorOf(untagged, "stroke")).toBe("var(--text)");
     const [cellar, openLine] = [...chart("Flavor fingerprint").querySelectorAll("polygon")].slice(-2);
     expect(colorOf(cellar, "stroke")).toBe("var(--identity)");
     expect(colorOf(openLine, "stroke")).toBe("var(--text)");
