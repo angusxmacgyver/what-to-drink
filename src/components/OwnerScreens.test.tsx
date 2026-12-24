@@ -185,7 +185,7 @@ describe("the owner screens' text and shape", () => {
     const user = openApp({ unlocked: true });
     await editFirstBottle(user);
     expect(screen.getByRole("heading", { name: "Edit bottle" })).toBeTruthy();
-    const lettering = (el: Element) => ["font-size", "font-weight"].map((property) => applied(el, property, 1280));
+    const lettering = (el: Element) => ["font-size", "font-weight", "color"].map((property) => applied(el, property, 1280));
     const chips = screen.getByText("Family", { selector: ".chipset-label" });
     for (const name of ["Bottling", "Status", "Apartment", "Tasting notes"]) {
       expect(lettering(screen.getByLabelText(name).closest("label")!)).toEqual(lettering(chips));
