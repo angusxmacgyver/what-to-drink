@@ -121,8 +121,7 @@
   --surface: var(--row-hover);
 }
 
-.library-panel .row.open > .row-main:hover,
-.library-panel .row.open > .phone-line:hover {
+.library-panel .row.open > .row-main:hover {
   background: var(--hover);
   --surface: var(--hover);
 }
@@ -295,6 +294,46 @@
 .phone-facts { color: var(--text-muted); font-size: var(--type-14); font-variant-numeric: tabular-nums; }
 .phone-wheel { flex: none; display: flex; }
 .phone-wheel .wheel-picture { display: block; width: 38px; height: 38px; }
+
+/* While its Detail is open, an expression's line stays right under the banner, until the Detail's end takes it away.
+   It is solid and runs the Detail's full width, so nothing shows through or beside it. */
+.library-panel .phone-line.pinned {
+  position: sticky;
+  z-index: 3;
+  top: calc(var(--library-head-h, 0px) + var(--banner-h, 0px));
+  background: var(--raised);
+  --surface: var(--raised);
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+/* The banner above it and the screen's edges would hide a ring drawn outside it. */
+.library-panel .phone-line.pinned:focus-visible { outline-offset: -3px; }
+
+/* Not on a touch screen, where the tap that opened it would leave it hovered. */
+@media (hover: hover) {
+  .library-panel .phone-line.pinned:hover {
+    background: var(--hover);
+    --surface: var(--hover);
+  }
+}
+
+@media (max-width: 960px) {
+  .phone-row > .phone-line.pinned {
+    width: calc(100% + 2 * var(--space-24));
+    margin-inline: calc(-1 * var(--space-24));
+    padding-inline: calc(var(--space-24) + var(--space-4));
+  }
+}
+
+/* A phone held sideways can be wide enough for the banner to sit at the side. */
+@media (min-width: 961px) {
+  .library-panel .phone-line.pinned { top: var(--library-head-h, 0px); }
+}
+
+/* From the keyboard, what the Detail holds stops clear of the line too, on up to three lines of name. */
+.library-panel .distillery-groups :is(.phone-row, .phone-mosaic) > .detail :focus-visible {
+  scroll-margin-top: calc(var(--library-head-h, 0px) + var(--banner-h, 0px) + 104px);
+}
 
 /* The Pick's edge fills the line's own padding, so it stands clear of the Wheel. It lies over whatever
    the row holds, so no fill of theirs hides it, and slides under the banner with the rest of the row. */

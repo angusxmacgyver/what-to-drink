@@ -27,7 +27,14 @@
   border-radius: var(--corner);
 }
 
-.library-grid.phone-mosaic > .detail { padding: var(--space-16); }
+/* The expression's line leads it, from edge to edge. */
+.library-grid.phone-mosaic > .detail { padding: 0 var(--space-16) var(--space-16); }
+
+.phone-mosaic > .detail > .phone-line {
+  width: calc(100% + 2 * var(--space-16));
+  margin: 0 calc(-1 * var(--space-16)) var(--space-8);
+  padding-inline: var(--space-16);
+}
 
 /* On a phone, an opened row's Raised runs to the screen's edges and its text stays on the page's margin. */
 @media (max-width: 960px) {
