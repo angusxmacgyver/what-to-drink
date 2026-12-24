@@ -72,6 +72,14 @@ _Avoid_: Sub-characteristic, sub-category
 The bottom level of the Flavor Wheel. Each Descriptor belongs to exactly one Subgroup, as orange belongs to Citric.
 _Avoid_: Flavor note, tasting note, tag
 
+**Characteristics**:
+A bottle's Subgroups, each with the Descriptors under it, shown together in their Family's color. Rows and the Detail show them. A Stray term keeps the same shape, in no Family's color.
+_Avoid_: Flavor tags, sub-characteristics
+
+**Family block**:
+The Detail's way of showing Characteristics on a wide screen: one block for each Family the bottle carries, with that Family's Subgroups running along it.
+_Avoid_: Family group
+
 **Stray term**:
 A Family, Subgroup, or Descriptor on a bottle that matches nothing on the Flavor Wheel. It shows as typed, in no Family's color.
 _Avoid_: Unknown term, orphan
@@ -91,6 +99,24 @@ _Avoid_: Flavor wheel picture, fancy wheel, radar, chart
 **Family strength**:
 How much of a Family a bottle carries, from 0 to 1. It averages the weights of the Family's Subgroups: a Subgroup the bottle lists, or has a Descriptor under, weighs half, and each of its Descriptors the bottle has adds to that, up to full at three. A Family the bottle lists, or has a lit Subgroup in, is at least 0.1.
 _Avoid_: Intensity, score, weight
+
+## The Library screen
+
+**Phone**:
+A narrow screen, or a short touch screen such as a phone held sideways. It is decided by the screen's size, never by the device.
+_Avoid_: Mobile, small screen
+
+**Distillery banner**:
+The filled heading over one distillery's bottles in the Library, with its name and counts. It stays in view while that distillery's bottles pass, until the next distillery's banner pushes it out.
+_Avoid_: Distillery header, group header, sticky header
+
+**Pinned line**:
+On a Phone, an opened expression's line, held right under its Distillery banner while its Detail scrolls. Tapping it closes the Detail.
+_Avoid_: Sticky row, sticky line
+
+**Applied bar**:
+The bar that rises over the Library once its header has scrolled away. It lists the Library filters in use, each removable, so they can be changed without scrolling back up.
+_Avoid_: Filter bar, floating bar
 
 ## Choosing bottles
 
