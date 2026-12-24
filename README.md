@@ -55,6 +55,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **24 Dec 2026:** The whole app has one new look in dark and light: serif names, stencilled Distillery banners, the Wheel leading each row, and a pinned line on a phone. A screen shows about as many bottles as before. ([#122](https://github.com/angusxmacgyver/what-to-drink/issues/122))
 - **16 Dec 2026:** On a phone's narrow screen the Library's List shows one line per expression and Grid a Wheel picture mosaic, and an open expression and the Pick hold their place when the window crosses the breakpoint. ([#107](https://github.com/angusxmacgyver/what-to-drink/issues/107))
 - **14 Dec 2026:** An opened Library expression reads in order: its Region and casks line, the flavor, Tasting notes, Notes, the Society's vintage and listing, then an always-listed Bottles list. ([#96](https://github.com/angusxmacgyver/what-to-drink/issues/96))
 - **14 Dec 2026:** Every bottle remembers when it was last changed: the Worker stamps `updatedAt` on save, merge-import, and replace, the app stamps its own copy on save, open, and kill, and an old catalog reads as no known time. ([#97](https://github.com/angusxmacgyver/what-to-drink/issues/97))
