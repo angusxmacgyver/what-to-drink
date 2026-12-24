@@ -2,84 +2,100 @@
 
 .stat-band {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-  margin-bottom: 22px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-12);
+  margin-bottom: var(--space-24);
 }
 
 .stat {
-  background: var(--card-bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px 18px;
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--corner);
+  padding: var(--space-16);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-4);
 }
 
 .stat strong {
   font-size: var(--type-32);
   line-height: 1;
-  color: var(--amber);
+  color: var(--identity);
 }
 
 .stat span {
   font-size: var(--type-14);
-  color: var(--muted);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .chart-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+  margin-bottom: var(--space-16);
 }
 
 .chart-card {
-  background: var(--card-bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 18px 20px 20px;
-  margin-bottom: 16px;
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--corner);
+  padding: var(--space-16);
+  margin-bottom: var(--space-16);
   min-width: 0;
+  container-type: inline-size;
+}
+
+.chart-grid .chart-card {
+  margin-bottom: 0;
 }
 
 .chart-card h2 {
   font-size: var(--type-24);
-  margin: 0 0 14px;
+  line-height: 1.2;
+  margin: 0 0 var(--space-16);
 }
 
 .takeaway {
-  margin: 14px 0 0;
+  margin: var(--space-16) 0 0;
   font-size: var(--type-14);
-  color: var(--muted);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
+/* Its own color shows in the gap between the two parts, and when the shelf is empty. */
 .stack-bar {
   display: flex;
-  height: 34px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--line);
+  gap: 3px;
+  height: 32px;
+  background: var(--page);
 }
 
+/* One bottle among hundreds is still drawn. */
 .stack-bar .seg {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  font-size: var(--type-14);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
+  flex: 0 0 var(--space-4);
 }
 
-.stack-bar .seg.open {
-  background: var(--gold);
-  color: var(--on-gold);
+.stack-bar .seg:first-child {
+  border-radius: var(--corner) 0 0 var(--corner);
 }
 
-.stack-bar .seg.closed {
-  background: var(--hover);
-  color: var(--ink);
+.stack-bar .seg:last-child {
+  border-radius: 0 var(--corner) var(--corner) 0;
+}
+
+.stack-bar .seg:only-child {
+  border-radius: var(--corner);
+}
+
+.seg.open,
+.swatch.open {
+  background: var(--identity);
+}
+
+.seg.closed,
+.swatch.closed {
+  background: var(--control-edge);
 }
 
 .bar-rows,
@@ -87,90 +103,112 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  font-size: var(--type-14);
 }
 
 .bar-rows li {
   display: grid;
-  grid-template-columns: minmax(90px, 34%) 1fr 36px;
+  grid-template-columns: minmax(90px, 34%) minmax(0, 1fr) 36px;
   align-items: center;
-  gap: 10px;
-  padding: 4px 0;
-  font-size: var(--type-14);
+  gap: var(--space-8);
+  padding: var(--space-4) 0;
 }
 
-.bar-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.bar-rows .bar-label {
+  overflow-wrap: anywhere;
 }
 
 .bar-track {
   height: 12px;
   background: var(--hover);
-  border-radius: 999px;
-  overflow: hidden;
+  border-radius: var(--corner);
+}
+
+.bar-fill {
+  display: block;
+  background: var(--identity);
+  border-radius: var(--corner);
 }
 
 .bar-track .bar-fill {
-  display: block;
+  width: var(--share);
   height: 100%;
-  background: var(--gold);
-  border-radius: 999px;
+  min-width: var(--space-4);
 }
 
 .bar-count {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  font-size: var(--type-14);
+  color: var(--text-muted);
 }
 
+/* Counts, bars and labels share three rows, so a label on two lines leaves every bar on one base. */
 .bar-columns {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-4) var(--space-8);
   height: 200px;
 }
 
 .bar-columns li {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.bar-columns .bar-count {
-  text-align: center;
+  display: grid;
+  grid-row: span 3;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  justify-items: center;
 }
 
 .bar-column {
-  flex: 1;
   width: 100%;
   display: flex;
   align-items: flex-end;
   background: var(--hover);
-  border-radius: 6px;
-  overflow: hidden;
+  border-radius: var(--corner);
 }
 
 .bar-column .bar-fill {
-  display: block;
   width: 100%;
-  background: var(--gold);
+  height: var(--share);
+  min-height: var(--space-4);
 }
 
 .bar-columns .bar-label {
-  font-size: var(--type-14);
-  color: var(--muted);
-  max-width: 100%;
+  color: var(--text-muted);
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* "Unknown" is wider than a column in any but a wide card, so a chart that counts it lies down as rows. */
+@container (max-width: 460px) {
+  .bar-columns.with-unknown {
+    display: block;
+    height: auto;
+  }
+
+  .bar-columns.with-unknown li {
+    grid-template: auto / minmax(90px, 34%) minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4) 0;
+  }
+
+  .bar-columns.with-unknown .bar-label { order: -1; justify-self: start; color: var(--text); }
+  .bar-columns.with-unknown .bar-count { order: 1; justify-self: end; }
+  .bar-columns.with-unknown .bar-column { height: 12px; }
+
+  .bar-columns.with-unknown .bar-fill {
+    width: var(--share);
+    min-width: var(--space-4);
+    height: 100%;
+  }
 }
 
 .donut-wrap {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-24);
   flex-wrap: wrap;
 }
 
@@ -180,8 +218,11 @@
   flex: none;
 }
 
+/* The whole ring, behind the slices: it shows in the gaps, and when there is nothing to count. */
 .donut-hole {
   fill: none;
+  stroke: var(--page);
+  stroke-width: 6;
 }
 
 .donut-seg {
@@ -189,34 +230,41 @@
   stroke-width: 6;
 }
 
-.donut-seg.peaty,
-.swatch.peaty {
-  stroke: var(--gold);
-  background: var(--gold);
+.donut-seg.peaty {
+  stroke: var(--identity);
 }
 
-.donut-seg.not-peaty,
-.swatch.not-peaty {
+.donut-seg.not-peaty {
   stroke: var(--control-edge);
+}
+
+.donut-seg.untagged {
+  stroke: var(--text-quiet);
+}
+
+.swatch.peaty {
+  background: var(--identity);
+}
+
+.swatch.not-peaty {
   background: var(--control-edge);
 }
 
-.donut-seg.untagged,
 .swatch.untagged {
-  stroke: var(--line);
-  background: var(--line);
+  background: var(--text-quiet);
 }
 
+/* Lettering inside a drawn chart is in the drawing's own units. Here one is a little over 4px. */
 .donut-value {
-  font-size: 8px;
+  font-size: 7.5px;
   font-weight: 600;
-  fill: var(--ink);
+  fill: var(--text);
   text-anchor: middle;
 }
 
 .donut-caption {
-  font-size: 3.2px;
-  fill: var(--muted);
+  font-size: 3.3px;
+  fill: var(--text-muted);
   text-anchor: middle;
 }
 
@@ -226,25 +274,26 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-8);
   font-size: var(--type-14);
 }
 
 .legend li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .legend em {
   font-style: normal;
-  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
 .swatch {
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: var(--corner-tag);
   flex: none;
 }
 
@@ -252,32 +301,35 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
 }
 
+/* No wider than the drawing's own 400 units, so its lettering is never above 16px. */
 .radar {
   width: 100%;
+  max-width: 400px;
   height: auto;
   display: block;
+  margin: 0 auto;
 }
 
 .radar-ring {
   fill: none;
-  stroke: var(--line);
+  stroke: var(--hairline);
   stroke-width: 1;
 }
 
 .radar-spoke {
-  stroke: var(--family-color, var(--line));
+  stroke: var(--family-color, var(--hairline));
   stroke-width: 1;
 }
 
 .radar-label {
-  font-size: 11px;
-  fill: var(--family-color, var(--muted));
+  font-size: 16px;
+  fill: var(--family-color, var(--text-muted));
 }
 
 .radar-cellar {
-  fill: var(--gold);
+  fill: var(--identity);
   fill-opacity: 0.28;
-  stroke: var(--gold);
+  stroke: var(--identity);
   stroke-width: 2;
 }
 
@@ -291,16 +343,17 @@
 .legend.inline {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 18px;
-  margin-top: 8px;
+  gap: var(--space-8) var(--space-16);
+  margin: var(--space-12) 0 0;
 }
 
 .swatch.cellar {
-  background: var(--gold);
-  opacity: 0.6;
+  background: color-mix(in srgb, var(--identity) 28%, transparent);
+  border: 2px solid var(--identity);
 }
 
 .swatch.open-line {
+  width: 24px;
   height: 0;
   border-top: 3px dashed var(--text);
   border-radius: 0;
@@ -309,31 +362,39 @@
 .palate {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 18px 24px;
+  gap: var(--space-24);
 }
 
 .palate-group h3 {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-4);
   font-size: var(--type-14);
-  color: var(--family-color, var(--gold));
+  font-weight: 600;
+  color: var(--family-color, var(--text-muted));
 }
 
 .palate-words {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 12px;
+  gap: var(--space-4) var(--space-12);
 }
 
+/* Lighter than the Family above it, which is no larger than the smallest Descriptor. */
 .palate-word {
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.2;
-  color: var(--family-color, var(--ink));
+  color: var(--family-color, var(--text));
+}
+
+@media (max-width: 960px) {
+  .stat-band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 760px) {
-  .chart-grid.flavor,
-  .chart-grid {
-    grid-template-columns: 1fr;
-  }
+  .chart-grid,
+  .chart-grid.flavor { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .stat-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

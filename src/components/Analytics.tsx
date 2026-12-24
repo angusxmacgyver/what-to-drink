@@ -13,7 +13,10 @@ type Props = {
 export function Analytics({ catalog }: Props) {
   const s = useMemo(() => cellarSummary(catalog), [catalog]);
   const { totals } = s;
-  const shelfTotal = totals.open + totals.closed || 1;
+  const shelf = [
+    { key: "open", label: "Open", count: totals.open },
+    { key: "closed", label: "Closed", count: totals.closed },
+  ];
 
   const numbers = [
     { value: totals.bottles, label: "Bottles" },
@@ -45,13 +48,18 @@ export function Analytics({ catalog }: Props) {
       <article className="chart-card wide">
         <h2>The shelf</h2>
         <div className="stack-bar" role="img" aria-label={s.takeaways.shelf}>
-          <span className="seg open" style={{ width: `${(totals.open / shelfTotal) * 100}%` }}>
-            Open {totals.open}
-          </span>
-          <span className="seg closed" style={{ width: `${(totals.closed / shelfTotal) * 100}%` }}>
-            Closed {totals.closed}
-          </span>
+          {shelf.map((part) =>
+            part.count ? <span key={part.key} className={`seg ${part.key}`} style={{ flexGrow: part.count }} /> : null,
+          )}
         </div>
+        <ul className="legend inline">
+          {shelf.map((part) => (
+            <li key={part.key}>
+              <span className={`swatch ${part.key}`} />
+              {part.label} <em>{part.count}</em>
+            </li>
+          ))}
+        </ul>
         <p className="takeaway">{s.takeaways.shelf}</p>
       </article>
 

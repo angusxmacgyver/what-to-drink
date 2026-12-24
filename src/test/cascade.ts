@@ -5,8 +5,9 @@ import { rulesOf, type Rule } from "./contrast";
  * What the real stylesheet gives a rendered element. The test environment doesn't apply the app's
  * styles, so this does: inline style first, then the strongest matching rule, then an SVG attribute,
  * then the parent's value for a property that inherits. Name a pseudo-element, such as `::after`, to ask about that instead.
+ * Give the width inside the element's container to apply container queries too.
  */
-const rulesAt = new Map<number, Rule[]>();
+const rulesAt = new Map<string, Rule[]>();
 const inherits = (property: string) => property.startsWith("--") || ["color", "fill", "stroke"].includes(property);
 
 function strength(selector: string): number {
@@ -23,12 +24,13 @@ function matches(element: Element, selector: string): boolean {
   }
 }
 
-export function applied(element: Element, property: string, width: number, pseudo: "" | "::before" | "::after" = ""): string | undefined {
-  if (!rulesAt.has(width)) rulesAt.set(width, rulesOf(appStyles(), width));
+export function applied(element: Element, property: string, width: number, pseudo: "" | "::before" | "::after" = "", container?: number): string | undefined {
+  const at = `${width} ${container}`;
+  if (!rulesAt.has(at)) rulesAt.set(at, rulesOf(appStyles(), width, container));
   const inline = (element as HTMLElement | SVGElement).style.getPropertyValue(property);
   if (inline && !pseudo) return inline;
   let best: { value: string; strength: number } | undefined;
-  for (const rule of rulesAt.get(width)!) {
+  for (const rule of rulesAt.get(at)!) {
     const value = rule.declarations.get(property);
     if (value === undefined) continue;
     for (const selector of rule.selectors) {
@@ -37,10 +39,10 @@ export function applied(element: Element, property: string, width: number, pseud
     }
   }
   if (best) return best.value;
-  if (pseudo) return inherits(property) ? applied(element, property, width) : undefined;
+  if (pseudo) return inherits(property) ? applied(element, property, width, "", container) : undefined;
   const attribute = element.getAttribute(property);
   if (attribute) return attribute;
-  return inherits(property) && element.parentElement ? applied(element.parentElement, property, width) : undefined;
+  return inherits(property) && element.parentElement ? applied(element.parentElement, property, width, "", container) : undefined;
 }
 
 /** The fills behind an element's text, nearest first, ending in the surface the whole piece was placed on. */

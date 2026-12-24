@@ -43,12 +43,12 @@ function bottle(overrides: Partial<Bottle>): Bottle {
 }
 
 const ten = bottle({});
-const spare = bottle({ id: "spare", status: "Closed", location: "Crate" });
+const backup = bottle({ id: "backup", status: "Closed", location: "Crate" });
 const beastie = bottle({ id: "beastie", bottleKey: "ardbeg::beastie", bottling: "Wee Beastie", age: "NAS", abv: 47.4 });
 
 const showLibrary = (options: { pick?: Bottle; filters?: FilterState; bottles?: Bottle[] } = {}) =>
   render(
-    <Library bottles={options.bottles ?? [ten, spare, beastie]} wheel={wheel} filters={options.filters ?? emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo favorLastThird={false} onFavorLastThird={() => {}} pick={options.pick ?? null} onPick={() => {}} owner={false} />,
+    <Library bottles={options.bottles ?? [ten, backup, beastie]} wheel={wheel} filters={options.filters ?? emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo favorLastThird={false} onFavorLastThird={() => {}} pick={options.pick ?? null} onPick={() => {}} owner={false} />,
   );
 
 const phone = () =>
