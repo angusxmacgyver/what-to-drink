@@ -2,7 +2,7 @@ import { emptyFilters, type Bottle, type FilterState, type WheelFamily } from ".
 import { ChipSelect } from "./ChipSelect";
 import { RangeHistogram } from "./RangeHistogram";
 import { LAST_THIRD, matchesFilters, optionCounts, withoutRange, type CountFacet } from "../lib/library";
-import { abvHistogramValues, buildHistogram, nasCount } from "../lib/histogram";
+import { abvHistogramValues, histogramWithin, nasCount } from "../lib/histogram";
 import { scopeWheelFilters } from "../lib/applied";
 import { compareSmwsThemes, smwsThemeClass, wheelTermClass } from "../lib/colors";
 import { familyOptions, scopedOptions, type WheelLevel } from "../lib/wheel";
@@ -53,10 +53,11 @@ export function Filters({
 
   const others = (axis: "age" | "abv") => bottles.filter((b) => matchesFilters(b, withoutRange(filters, axis)));
   const ageSource = others("age");
-  const ages = ageSource.map((b) => b.age).filter((a): a is number => typeof a === "number");
-  const abvs = abvHistogramValues(others("abv").map((b) => b.abv));
-  const ageHistogram = buildHistogram(ages, 2);
-  const abvHistogram = buildHistogram(abvs, 2);
+  const ages = (from: Bottle[]) => from.map((b) => b.age).filter((a): a is number => typeof a === "number");
+  const abvs = (from: Bottle[]) => abvHistogramValues(from.map((b) => b.abv));
+  // Both stay when nothing matches, so the choices below them hold still.
+  const ageHistogram = histogramWithin(ages(ageSource), ages(bottles), 2);
+  const abvHistogram = histogramWithin(abvs(others("abv")), abvs(bottles), 2);
   const nas = nasCount(ageSource.map((b) => b.age));
 
   const setAge = (low: number, high: number) => {

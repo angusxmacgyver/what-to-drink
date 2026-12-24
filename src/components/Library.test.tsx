@@ -1191,3 +1191,105 @@ describe("the Library header and Applied bar, reskinned (#132)", () => {
     });
   });
 });
+
+describe("the filter drawer, reskinned (#133)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const cellar = [
+    bottle({ id: "a", age: 10, abv: 46, region: "Islay", status: "Open" }),
+    bottle({ id: "b", bottleKey: "hakushu::12", distillery: "Hakushu", age: 24, abv: 58, region: "Japan", status: "Closed" }),
+  ];
+  function Visit({ start = emptyFilters(), stock = cellar }: { start?: FilterState; stock?: Bottle[] }) {
+    const [filters, setFilters] = useState(start);
+    return <Library bottles={stock} wheel={[]} filters={filters} onFilters={setFilters} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner={false} />;
+  }
+  const visit = async (start?: FilterState, stock?: Bottle[]) => {
+    render(<Visit start={start} stock={stock} />);
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    return within(screen.getByRole("dialog", { name: "Filters" }));
+  };
+  const NARROW_TO_WIDE = [320, 375, 641, 820, 1280];
+  const twelve = {
+    ...emptyFilters(),
+    regions: ["Islay", "Japan", "Speyside", "Highland", "Lowland", "Campbeltown", "Kentucky", "Ireland", "Taiwan", "India"],
+    statuses: ["Open", "Closed"],
+  };
+
+  it("keeps the Age and ABV ranges, with nothing in them, when nothing matches", async () => {
+    const drawer = await visit();
+    const ranges = () => drawer.getAllByRole("spinbutton").map((field) => [field.getAttribute("aria-label"), (field as HTMLInputElement).value]);
+    await userEvent.click(drawer.getByRole("button", { name: /^Islay/ }));
+    await userEvent.click(drawer.getByRole("button", { name: /^Closed/ }));
+    expect(drawer.getByText("0 available")).toBeInTheDocument();
+    expect(ranges()).toEqual([
+      ["Age from", "10"],
+      ["Age to", "24"],
+      ["ABV from", "46"],
+      ["ABV to", "58"],
+    ]);
+    const bars = [...screen.getByRole("dialog").querySelectorAll<HTMLElement>(".hist-bar")];
+    expect(bars.length).toBeGreaterThan(0);
+    expect(new Set(bars.map((bar) => bar.style.height))).toEqual(new Set(["0%"]));
+  });
+
+  // Left on, the browser scrolls the choices to follow a Subgroup list that a Family tap reveals.
+  it("lets no tap scroll the choices by itself", async () => {
+    const drawer = await visit();
+    const scroller = drawer.getByPlaceholderText("Distillery, expression, code…").closest(".drawer-body")!;
+    expect(applied(scroller, "overflow", 375)).toBe("auto");
+    expect(applied(scroller, "overflow-anchor", 375)).toBe("none");
+  });
+
+  // With both units it ran past its box when the range was narrow and at one end.
+  it("reads a narrow range with its unit once", async () => {
+    await visit();
+    const readings = [...screen.getByRole("dialog").querySelectorAll(".hist-readout.pair")].map((reading) => reading.textContent);
+    expect(readings).toEqual(["10–24yr", "46–58%"]);
+  });
+
+  it("shows no Age range for a cellar with no ages", async () => {
+    const drawer = await visit(emptyFilters(), [bottle({ id: "a", age: "NAS" })]);
+    expect(drawer.queryByRole("spinbutton", { name: "Age from" })).toBeNull();
+    expect(drawer.getByRole("spinbutton", { name: "ABV from" })).toBeInTheDocument();
+  });
+
+  it("keeps the applied filters' room the same with none, one or twelve, on one line that scrolls", async () => {
+    const rooms = [];
+    for (const start of [emptyFilters(), { ...emptyFilters(), regions: ["Islay"] }, twelve]) {
+      const drawer = await visit(start);
+      const tray = drawer.getByText("Applied").parentElement!;
+      rooms.push(NARROW_TO_WIDE.map((width) => applied(tray, "grid-template-rows", width)));
+      const chips = drawer.queryAllByRole("button", { name: /^Remove / });
+      expect(chips).toHaveLength(start === twelve ? 12 : start.regions.length);
+      for (const chip of chips) expect(applied(chip, "white-space", 375)).toBe("nowrap");
+      if (chips.length) {
+        expect(applied(chips[0].parentElement!, "flex-wrap", 375)).toBe("nowrap");
+        expect(applied(chips[0].parentElement!, "overflow-x", 375)).toBe("auto");
+      }
+      cleanup();
+    }
+    expect(rooms[0][0]).toMatch(/^\d+px \d+px$/);
+    expect(new Set(rooms.flat()).size).toBe(1);
+  });
+
+  it("holds the Pick button to one line and one width, whatever it says", async () => {
+    const widths = new Set<string | undefined>();
+    for (const start of [emptyFilters(), { ...emptyFilters(), search: "no such bottle" }]) {
+      const pick = (await visit(start)).getByRole("button", { name: /^Pick from|^No pours/ });
+      for (const width of NARROW_TO_WIDE) {
+        widths.add(applied(pick, "width", width));
+        expect(applied(pick, "flex", width)).toBe("none");
+        expect(applied(pick, "white-space", width)).toBe("nowrap");
+        expect(applied(pick, "min-height", width)).toBe("44px");
+      }
+      cleanup();
+    }
+    expect(widths.size).toBe(1);
+    expect([...widths][0]).toMatch(/^\d+px$/);
+  });
+
+  it("is at most 460px wide, under a 32px heading", async () => {
+    const drawer = await visit();
+    expect(applied(screen.getByRole("dialog"), "width", 1280)).toBe("min(460px, 100%)");
+    expect(applied(drawer.getByRole("heading", { name: "Filters" }), "font-size", 375)).toBe("var(--type-32)");
+  });
+});

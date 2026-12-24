@@ -186,3 +186,33 @@ describe("a selected chip's border against its own fill, in light", () => {
     expect(faint(CHIP_COLORS)).toHaveLength(14);
   });
 });
+
+describe.each(THEMES)("the filter drawer, in %s", (theme) => {
+  const RAISED = "var(--raised)";
+  it("labels, readings, hints and the most constraining flag are readable", () => {
+    const onRaised = [".hist-head", ".hist-readout", ".hist-unit", ".hist-axis", ".constraint-flag"];
+    const onPage = [".applied-title", ".applied-empty", ".chipset-label", ".chipset-hint", ".filters label"];
+    expect(
+      tooFaint(theme, TEXT, [
+        ...onRaised.map((selector) => from(theme, selector, "color", RAISED)),
+        from(theme, ".constraint-flag", "color", fill(".chip:not(.on):hover")),
+        ...onPage.map((selector) => from(theme, selector, "color", "var(--page)")),
+        from(theme, ".filters label", "color", RAISED),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("the sliders' box, frame, bars, handles and the lines on them are at least 3:1", () => {
+    expect(
+      tooFaint(theme, EDGE, [
+        from(theme, ".hist", "border", "var(--page)"),
+        from(theme, ".hist-brush", "border", RAISED),
+        from(theme, ".hist-grip", "border", RAISED),
+        from(theme, ".hist-grip::before", "background", fill(".hist-grip")),
+        from(theme, ".hist-bar.on", "background", fill(".hist-shade"), RAISED),
+        from(theme, ".hist-bar", "background", RAISED),
+        from(theme, "input:not([type=\"checkbox\"], [type=\"range\"], [type=\"file\"])", "border", RAISED),
+      ]),
+    ).toEqual([]);
+  });
+});
