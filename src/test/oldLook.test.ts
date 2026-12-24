@@ -32,6 +32,10 @@ describe("the look before the reskin", () => {
     expect(styles.match(new RegExp(`var\\(\\s*${name}\\s*[,)]`, "g"))).toBeNull();
   });
 
+  it.each([".result", ".walk", ".split"])("has no rules for %s, which nothing uses", (selector) => {
+    expect(styles.match(new RegExp(`(?<![\\w-])\\${selector}(?![\\w-])`, "g"))).toBeNull();
+  });
+
   it.each(["Fraunces", "Source Sans"])("has no %s, in the styles or the page", (family) => {
     expect(styles).not.toMatch(new RegExp(family, "i"));
     expect(html).not.toMatch(new RegExp(family, "i"));
