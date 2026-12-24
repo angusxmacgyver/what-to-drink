@@ -98,7 +98,8 @@ Three open-license fonts, all served from the app. The prototype still loads the
   - The page (`.app`) has 80px of room at its foot.
   - The List has 88px of room under it, for the Library bar.
   - The List/Grid switch's buttons have a -1px margin above and below, so they sit over the switch's border.
-  - The scrolling boxes around controls (`.library-bar-chips`, `.drawer .applied-chips` and `.drawer-body`) have a -5px margin and 5px padding. That is the 3px focus ring plus its 2px offset, so a ring isn't clipped.
+  - The scrolling boxes around controls (`.drawer .applied-chips` and `.drawer-body`) have a -5px margin and 5px padding. That is the 3px focus ring plus its 2px offset, so a ring isn't clipped.
+  - The Library bar's search box has 44px of room on its right for its clear button, there with or without text.
   - An opened List row has room for the Wheel: its name and Detail are inset by the Wheel's width, so they hold still.
 - **Corners:** 4px on controls and cards, 2px on Characteristics tags, square on banners and the Library bar.
 - **Double rule:** 4px, in the Identity color. It belongs to distillery banners and the Library bar.
@@ -171,7 +172,7 @@ This is new behavior, agreed in [Settle spacing, rows, cards and Detail](https:/
 - **Chips, on:** a 3px inner border in the chip's own color over a 35% tint of it, with dark text in both themes. The tint mixes into `#f2f1ee` in dark and `#ffffff` in light. In light, a Control edge line stays outside the color.
 - **Chips with no color, on:** a `#8a6a2c` border on `#f2f1ee` in dark, and `#0b4a2f` on `#bfd8c8` in light.
 - **Filter drawer:** at most 460px wide. Applied filters sit in one line that fades where it continues, and it is the same height empty or full. When nothing matches, the Age and ABV charts stay, with empty bars, so nothing below them moves.
-- **Library bar:** square, on Raised, with the double rule on top and a strong shadow. Its filters keep their bar of color.
+- **Library bar:** square, on Raised, with the double rule on top and a strong shadow. It holds a search box and the Pick. The box's clear button is an x inside its right end, 44px square with no border or fill, and shows only when there is text. While in use it sits 8px above a phone's keyboard, which Return, a Pick or a tap outside the bar puts away.
 
 ### Graveyard
 
@@ -210,7 +211,6 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - Applied filters on the page push the Library down.
 - The phone's page margin is 24px, against the prototype's 16px.
 - Rows jump in height at the phone breakpoint. The average List row is 57px at 640 and 175px at 641, down from 256 before the reskin. Rows are taller above 640px because they hold the Wheel picture and Characteristics.
-- With many filters applied, the Library bar shows about one chip at 375px and its fade gives little sign that more follow. Search for the bar is filed for triage (#139).
 
 ## Checked
 
@@ -249,7 +249,7 @@ Method: the viewport's height × 582 expressions ÷ the height of the list of di
 | 12 | Rows balloon past the phone layout | Accepted, above | Average List row 56.8px at 640 and 175px at 641, down from 57 and 256 |
 | 13 | Sticky phone header overflows | FIXED | 0px past the screen at 320 and 375 |
 | 14 | Detail note cards touch the block above | FIXED | 16px gap at 641 to 1280 |
-| 15 | Library bar shows about one chip at 375 | Accepted, above | With 11 filters its line shows 1 of 11 chips and fades 16px, so almost nothing visibly continues |
+| 15 | Library bar shows about one chip at 375 | FIXED | #139 put a search box in place of the chips |
 | 16 | Sticky title lower than the controls | FIXED | Centers 0.8px apart from 641 up |
 
 ### Held and not tested

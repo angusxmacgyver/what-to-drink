@@ -104,6 +104,17 @@ describe("the drawer's line of applied filters (#133)", () => {
     expect(px(line, "scroll-padding-inline")).toBeGreaterThanOrEqual(px(line, "--fade-start") + ring);
   });
 
+  it("brings each filter into view as the keyboard reaches it", async () => {
+    render(<Tray />);
+    const brought: unknown[] = [];
+    // Set on this line's own chips, so no other test sees it.
+    for (const name of ["Islay", "Japan"]) chip(name).scrollIntoView = () => void brought.push(name);
+    chip("Islay").focus();
+    await userEvent.tab();
+    expect(chip("Japan")).toHaveFocus();
+    expect(brought).toEqual(["Islay", "Japan"]);
+  });
+
   it("brings the most constraining filter into the line's view, and moves nothing else", () => {
     long();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {

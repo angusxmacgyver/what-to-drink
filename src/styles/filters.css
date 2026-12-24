@@ -462,7 +462,7 @@
 .library-bar {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  bottom: calc(18px + var(--keyboard-lift, 0px));
   z-index: 30;
   display: flex;
   align-items: center;
@@ -480,11 +480,13 @@
 .library-bar.on { transform: translate(-50%, 0); }
 .library-bar .roll { flex: none; }
 
-.library-bar-chips { flex: 1; }
+.library-search { position: relative; flex: 1; min-width: 0; }
+.library-search input { width: 100%; padding-right: 44px; }
+/* It reads as part of the box, so it has no border or fill of its own. */
+.library-search .icon-button { position: absolute; top: 0; right: 0; background: none; border-color: transparent; }
 
-/* Applied filters on one line, in the bar and in the drawer.
+/* The drawer's applied filters, on one line.
    The padding holds the focus ring. A focused chip scrolls clear of the fades. */
-.library-bar-chips,
 .drawer .applied-chips {
   display: flex;
   flex-wrap: nowrap;
@@ -497,20 +499,18 @@
   scrollbar-width: none;
 }
 
-.library-bar-chips > *,
 .drawer .applied-chips > * { flex: none; scroll-margin: 0; white-space: nowrap; }
 
 /* On the narrowest phones the message takes two lines in the same room. */
 .drawer .applied-chips > .applied-empty { flex: auto; white-space: normal; }
 
 /* The line fades on each side where it continues. */
-.library-bar-chips[data-more],
 .drawer .applied-chips[data-more] {
   mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
 }
 
-:is(.library-bar-chips, .applied-chips):is([data-more="start"], [data-more="both"]) { --fade-start: 16px; }
-:is(.library-bar-chips, .applied-chips):is([data-more="end"], [data-more="both"]) { --fade-end: 16px; }
+.applied-chips:is([data-more="start"], [data-more="both"]) { --fade-start: 16px; }
+.applied-chips:is([data-more="end"], [data-more="both"]) { --fade-end: 16px; }
 
 /* Each step down is set by the width alone, never by how long the counts are. */
 @media (max-width: 800px) {
@@ -522,7 +522,7 @@
   .library-head.compact .count { display: none; }
   .panel-tools { gap: var(--space-8); }
   /* The bar takes the full width, and Back to top sits above it. */
-  .library-bar { left: 8px; right: 8px; bottom: 12px; width: auto; transform: translateY(160%); }
+  .library-bar { left: 8px; right: 8px; bottom: calc(12px + var(--keyboard-lift, 0px)); width: auto; transform: translateY(160%); }
   .library-bar.on { transform: none; }
   .app:has(.library-bar) .back-to-top { right: 8px; bottom: 88px; }
 }

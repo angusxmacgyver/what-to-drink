@@ -7,15 +7,15 @@ import { useMoreSides } from "../lib/useMoreSides";
  * Browsers can leave a half-hidden filter where it is when focus reaches it. Only for the keyboard:
  * a tap must not move what it is on.
  */
-export function showFocused(event: FocusEvent) {
+function showFocused(event: FocusEvent) {
   if (event.target.matches(":focus-visible")) event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 /** How far a filter stops from the line's edge, clear of the fade: the line's scroll-padding. */
 const CLEAR_OF_FADE = 24;
 
-/** One removable applied filter, shared by the Applied tray and the floating Library bar. */
-export function AppliedChip({ chip, onRemove, children }: { chip: Chip; onRemove: () => void; children?: ReactNode }) {
+/** One removable applied filter. */
+function AppliedChip({ chip, onRemove, children }: { chip: Chip; onRemove: () => void; children?: ReactNode }) {
   return (
     <button type="button" className={["chip applied-chip", chip.swatch].filter(Boolean).join(" ")} aria-label={`Remove ${chip.label}`} onClick={onRemove}>
       <span>{chip.label}</span>

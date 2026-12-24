@@ -115,7 +115,7 @@ On a Phone, an opened expression's line, held right under its Distillery banner 
 _Avoid_: Sticky row, sticky line
 
 **Library bar**:
-The bar that rises over the Library once its header has scrolled away. It lists the Library filters in use, each removable, so they can be changed without scrolling back up.
+The bar that rises over the Library once its header has scrolled away. It holds a search box, the same search as the filter drawer's, and the Pick, so a bottle can be found without scrolling back up.
 _Avoid_: Applied bar, Filter bar, floating bar
 
 ## Choosing bottles
