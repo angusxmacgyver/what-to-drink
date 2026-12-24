@@ -103,12 +103,9 @@
 .row-main {
   width: 100%;
   display: grid;
-  gap: 12px;
-  align-items: center;
   text-align: left;
   background: none;
   border: 0;
-  padding: 14px 4px;
   cursor: pointer;
 }
 
