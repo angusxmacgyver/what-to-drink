@@ -9,7 +9,7 @@
 **Next session (as of 24 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
-- **Search and the filter drawer:** #139 (the Library bar: search in place of the applied filters), then #142 (search every bottle attribute), then #32, which #142 blocks. All three are `ready-for-agent`. #139 needs the owner to check it on a real iPhone. #53, #54 and #85 are shipped. The drawer prototype is on `proto/filter-drawer`.
+- **Search and the filter drawer:** #139 (the Library bar: search in place of the applied filters), then #143 (hold your place when the search or filters are cleared), then #142 (search every bottle attribute), then #32, which #142 blocks. All four are `ready-for-agent`. The owner has checked #139 on a real iPhone. #53, #54 and #85 are shipped. The drawer prototype is on `proto/filter-drawer`.
 - **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98 is next, and it blocks #37.
 - **Drams (#9):** #37 first, then #38, #39, #41, and #42. #28 closed on 2 Dec 2026, so only #98 blocks #37.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
@@ -157,7 +157,7 @@ Separate view of killed bottles. Same 12 fields as available. Not in Library scr
 
 One set of filters, in one drawer, for the visit (not saved across reloads):
 
-- Text search over distillery, expression, and SMWS code and name
+- Text search over distillery, expression, and SMWS code and name, in the drawer and in the Library bar
 - Place (House or Apartment, at most one; none shows the whole cellar)
 - Status (Open, Closed)
 - Age range, snapped to whole years, with a NAS toggle beside From and To (on by default; blank ages count as NAS)

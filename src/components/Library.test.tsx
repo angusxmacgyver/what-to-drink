@@ -7,7 +7,6 @@ import { applied } from "../test/cascade";
 import type { Bottle, FilterState, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
 import { detailBottle, groupLibrary } from "../lib/library";
-import { appliedChips, removeChip } from "../lib/applied";
 import { BottleFields } from "./BottleFields";
 import { Graveyard } from "./Graveyard";
 import { ExpressionDetail, Library, LibraryCard } from "./Library";
@@ -510,7 +509,7 @@ describe("library card", () => {
   });
 });
 
-describe("sticky header and Applied bar", () => {
+describe("sticky header and Library bar", () => {
   type Seen = { target: Element; isIntersecting: boolean; boundingClientRect: { top: number } };
   let fire: (entries: Seen[]) => void = () => {};
   let watched: Element[] = [];
@@ -566,12 +565,12 @@ describe("sticky header and Applied bar", () => {
     expect(head).toHaveClass("compact");
   });
 
-  it("raises the Applied bar only once the header has scrolled away, with no Filters button", () => {
+  it("raises the Library bar only once the header has scrolled away, with no Filters button", () => {
     render(library());
-    expect(screen.queryByRole("region", { name: "Applied filters" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Library bar" })).toBeNull();
     scrollPast("end");
-    const bar = screen.getByRole("region", { name: "Applied filters" });
-    expect(bar).toHaveTextContent("All 3 showing");
+    const bar = screen.getByRole("region", { name: "Library bar" });
+    expect(within(bar).getByRole("textbox", { name: "Search the Library" })).toHaveValue("");
     expect(within(bar).queryByRole("button", { name: /Filters/ })).toBeNull();
     expect(within(bar).getByRole("button", { name: "Pick from 3" })).toBeEnabled();
   });
@@ -579,19 +578,16 @@ describe("sticky header and Applied bar", () => {
   it("says No pours available on the bar, as the drawer does, when the Place has nothing to Pick", () => {
     render(library({ ...emptyFilters(), place: "apartment" }));
     scrollPast("end");
-    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const bar = screen.getByRole("region", { name: "Library bar" });
     expect(within(bar).getByRole("button", { name: "No pours available" })).toBeDisabled();
   });
 
-  it("removes a chip from the bar the way the Applied tray does, and leaves Place unseen", async () => {
-    const onFilters = vi.fn();
-    const filters = { ...emptyFilters(), regions: ["Islay"], place: "house" as const };
-    render(library(filters, onFilters));
+  it("shows no filter chips, showing count or Undo", () => {
+    render(library({ ...emptyFilters(), regions: ["Islay"] }));
     scrollPast("end");
-    const bar = screen.getByRole("region", { name: "Applied filters" });
-    expect(within(bar).queryByRole("button", { name: "Remove House" })).toBeNull();
-    await userEvent.click(within(bar).getByRole("button", { name: "Remove Islay" }));
-    expect(onFilters).toHaveBeenCalledWith(removeChip(filters, appliedChips(filters).find((chip) => chip.label === "Islay")!.id, []));
+    const bar = screen.getByRole("region", { name: "Library bar" });
+    expect(within(bar).getAllByRole("button")).toEqual([within(bar).getByRole("button", { name: /^Pick from/ })]);
+    expect(bar).not.toHaveTextContent(/showing|Islay/);
   });
 
   it("picks from the bar", async () => {
@@ -1036,7 +1032,7 @@ describe("phone List (#107)", () => {
   });
 });
 
-describe("the Library header and Applied bar, reskinned (#132)", () => {
+describe("the Library header and Library bar, reskinned (#132)", () => {
   type Seen = { target: Element; isIntersecting: boolean; boundingClientRect: { top: number } };
   let fire: (entries: Seen[]) => void = () => {};
   let watched: Element[] = [];
@@ -1129,10 +1125,10 @@ describe("the Library header and Applied bar, reskinned (#132)", () => {
     expect(room()).toBe("73px");
   });
 
-  it("draws the Applied bar square, on Raised, under the double rule, with Pick on one line", () => {
+  it("draws the Library bar square, on Raised, under the double rule, with Pick on one line", () => {
     render(<Visit start={some} />);
     scrolled();
-    const bar = screen.getByRole("region", { name: "Applied filters" });
+    const bar = screen.getByRole("region", { name: "Library bar" });
     const pick = within(bar).getByRole("button", { name: /^Pick from|^No pours/ });
     for (const width of [375, 1280]) {
       expect(applied(bar, "border-top", width)).toBe("4px double var(--identity)");
@@ -1143,51 +1139,230 @@ describe("the Library header and Applied bar, reskinned (#132)", () => {
     }
   });
 
-  describe("when the bar's chips continue past its edge", () => {
-    /** Chips take 900px of a 200px line, scrolled this far along. */
-    const lineOf = (scrollLeft: number, scrollWidth = 900) => {
-      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
-      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+  describe("search in the bar (#139)", () => {
+    const back = () => act(() => fire(watched.map((target) => ({ target, isIntersecting: true, boundingClientRect: { top: 0 } }))));
+    const bar = () => screen.queryByRole("region", { name: "Library bar" });
+    const box = () => screen.getByRole("textbox", { name: "Search the Library" });
+    const clear = () => screen.queryByRole("button", { name: "Clear search" });
+    const pick = () => within(bar()!).getByRole("button", { name: /^Pick from|^No pours/ });
+    const firstRow = () => screen.getAllByRole("button", { expanded: false }).find((el) => el.matches(".row-main"))!;
+    /** Safari leaves focus in the box when a button is tapped, as this does. */
+    const tap = (el: Element) => {
+      fireEvent.pointerDown(el);
+      fireEvent.pointerUp(el);
+      fireEvent.click(el);
+    };
+
+    it("narrows the Library and the Pick as you type, within the filters already on", async () => {
       render(<Visit start={some} />);
       scrolled();
-      const line = within(screen.getByRole("region", { name: "Applied filters" })).getByRole("button", { name: "Remove Islay" }).parentElement!;
-      line.scrollLeft = scrollLeft;
-      fireEvent.scroll(line);
-      return line;
-    };
-    const px = (line: Element, property: string) => parseFloat(applied(line, property, 375) ?? "0");
-    const fades = (line: Element) => ({ start: px(line, "--fade-start") > 0, end: px(line, "--fade-end") > 0 });
-
-    it.each([
-      ["at the start", 0, { start: false, end: true }],
-      ["part way along", 300, { start: true, end: true }],
-      ["at the end", 700, { start: true, end: false }],
-    ])("fades the side where there is more, %s", (_, scrollLeft, expected) => {
-      const line = lineOf(scrollLeft);
-      expect(fades(line)).toEqual(expected);
-      expect(applied(line, "mask-image", 375)).toContain("var(--fade-end");
+      expect(pick()).toHaveAccessibleName("Pick from 3");
+      await userEvent.type(box(), "ardbeg");
+      expect(pick()).toHaveAccessibleName("Pick from 2");
+      expect(screen.getByText("1 expressions · 2 bottles")).toBeInTheDocument();
+      expect(filtersButton()).toHaveAccessibleName("Filters 3");
     });
 
-    it("fades neither side when every chip fits", () => {
-      expect(fades(lineOf(0, 200))).toEqual({ start: false, end: false });
+    it("shows the drawer's search text, and the drawer shows its own", async () => {
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      const drawer = () => within(screen.getByRole("dialog", { name: "Filters" })).getByRole("textbox", { name: "Search" });
+      await userEvent.type(box(), "ard");
+      await userEvent.click(filtersButton());
+      expect(drawer()).toHaveValue("ard");
+      await userEvent.type(drawer(), "beg");
+      expect(box()).toHaveValue("ardbeg");
     });
 
-    it("brings each chip into view as the keyboard reaches it", async () => {
-      const line = lineOf(0);
-      const brought: unknown[] = [];
-      // Set on this line's own chips, so no other test sees it.
-      for (const chip of line.children) chip.scrollIntoView = () => void brought.push(chip);
-      const [first, second] = within(line).getAllByRole("button");
-      first.focus();
+    it("clears the search only, and keeps the cursor in the box", async () => {
+      render(<Visit start={some} />);
+      scrolled();
+      expect(clear()).toBeNull();
+      await userEvent.type(box(), "ardbeg");
+      await userEvent.click(clear()!);
+      expect(box()).toHaveValue("");
+      expect(box()).toHaveFocus();
+      expect(clear()).toBeNull();
+      expect(filtersButton()).toHaveAccessibleName("Filters 2");
+    });
+
+    it("stays up while the box has focus or holds text, even once the header is back", async () => {
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      await userEvent.type(box(), "ardbeg");
+      back();
+      act(() => box().blur());
+      expect(bar()).toBeInTheDocument();
+      await userEvent.click(clear()!);
+      expect(bar()).toBeInTheDocument();
+      act(() => box().blur());
+      expect(bar()).toBeNull();
+    });
+
+    it("does not rise for a search made at the top of the page", () => {
+      render(<Visit start={{ ...emptyFilters(), search: "ardbeg" }} />);
+      expect(bar()).toBeNull();
+    });
+
+    it("stays up while focus moves to its own Pick button", async () => {
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      await userEvent.click(box());
+      back();
       await userEvent.tab();
-      expect(second).toHaveFocus();
-      expect(brought).toEqual([first, second]);
+      expect(pick()).toHaveFocus();
+      expect(bar()).toBeInTheDocument();
     });
 
-    it("stops a focused chip clear of the fade, ring included", () => {
-      const line = lineOf(300);
-      const ring = 3 + 2;
-      expect(px(line, "scroll-padding-inline")).toBeGreaterThanOrEqual(px(line, "--fade-end") + ring);
+    it("goes when the header is back after a Pick, though the Pick button still has focus", async () => {
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      await userEvent.click(pick());
+      expect(bar()).toBeInTheDocument();
+      back();
+      expect(bar()).toBeNull();
+    });
+
+    it("leaves an open Detail open when Escape is pressed in the box", async () => {
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      const row = firstRow();
+      await userEvent.click(row);
+      await userEvent.click(box());
+      await userEvent.keyboard("{Escape}");
+      expect(row).toHaveAttribute("aria-expanded", "true");
+      act(() => box().blur());
+      await userEvent.keyboard("{Escape}");
+      expect(row).toHaveAttribute("aria-expanded", "false");
+    });
+
+    describe("puts a phone's keyboard away, and keeps the search", () => {
+      const typed = async () => {
+        render(<Visit start={emptyFilters()} />);
+        scrolled();
+        await userEvent.type(box(), "ardbeg");
+        expect(box()).toHaveFocus();
+      };
+      const away = () => {
+        expect(box()).not.toHaveFocus();
+        expect(box()).toHaveValue("ardbeg");
+        expect(bar()).toBeInTheDocument();
+      };
+
+      it("on Return, which the keyboard labels search", async () => {
+        await typed();
+        expect(box()).toHaveAttribute("enterkeyhint", "search");
+        await userEvent.keyboard("{Enter}");
+        away();
+      });
+
+      it("on a tap outside the bar, which still does its own job", async () => {
+        await typed();
+        const row = firstRow();
+        tap(row);
+        expect(row).toHaveAttribute("aria-expanded", "true");
+        away();
+      });
+
+      it("on a tap in the blank page below a short list, but not on a scroll there", async () => {
+        await typed();
+        fireEvent.pointerDown(document.body);
+        fireEvent.pointerCancel(document.body);
+        expect(box()).toHaveFocus();
+        fireEvent.pointerUp(document.body);
+        away();
+      });
+
+      it("on a Pick", async () => {
+        await typed();
+        tap(pick());
+        away();
+      });
+
+      it("but not on a tap in the bar, or on the x", async () => {
+        await typed();
+        tap(bar()!);
+        expect(box()).toHaveFocus();
+        const blurred = vi.fn();
+        box().addEventListener("blur", blurred);
+        tap(clear()!);
+        expect(box()).toHaveFocus();
+        expect(blurred).not.toHaveBeenCalled();
+      });
+
+      it("but not when a drag that selects the search text ends outside the bar", async () => {
+        await typed();
+        for (const end of [document.body, screen.getByRole("heading", { name: "The Library" })]) {
+          fireEvent.pointerDown(box());
+          fireEvent.pointerUp(end);
+          fireEvent.click(end);
+          expect(box()).toHaveFocus();
+        }
+      });
+    });
+
+    // Safari on an iPhone measures from the part of the page in view. Other browsers measure from the page's own window.
+    it.each([
+      ["Safari", true],
+      ["other browsers", false],
+    ])("lifts clear of a phone's keyboard while in use, and settles back after, in %s", async (_, fromView) => {
+      const view = Object.assign(new EventTarget(), { height: 800, offsetTop: 0, pageTop: 0 });
+      vi.stubGlobal("visualViewport", view);
+      /** The keyboard leaves this height, and a drag slides the page up this far. */
+      const leaves = (height: number, slid = 0) => act(() => {
+        Object.assign(view, { height, offsetTop: slid, pageTop: slid });
+        view.dispatchEvent(new Event("resize"));
+      });
+      const slide = () => (fromView ? view.offsetTop : 0);
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      const el = bar()!;
+      const lift = () => parseFloat(el.style.getPropertyValue("--keyboard-lift") || "0");
+      // At rest its foot is at 788 on an 800px screen, and a lift raises it.
+      vi.spyOn(el, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, 723 - lift() - slide(), 359, 65) as DOMRect);
+      vi.spyOn(document.documentElement, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, -slide(), 375, 800) as DOMRect);
+      const footOnScreen = () => 788 - lift() - view.offsetTop;
+      await userEvent.click(box());
+      expect(footOnScreen()).toBe(788);
+      leaves(450);
+      expect(footOnScreen()).toBe(442);
+      leaves(450, 100);
+      expect(footOnScreen()).toBe(442);
+      // Moving to Pick must not move the bar from under the tap.
+      await userEvent.tab();
+      expect(footOnScreen()).toBe(442);
+      leaves(800);
+      expect(footOnScreen()).toBe(788);
+      leaves(450);
+      act(() => (document.activeElement as HTMLElement).blur());
+      expect(footOnScreen()).toBe(788);
+      for (const width of [375, 1280]) expect(applied(el, "bottom", width)).toContain("var(--keyboard-lift, 0px)");
+    });
+
+    it("settles in its place when the box takes focus while the bar is still sliding up", async () => {
+      vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { height: 800, offsetTop: 0, pageTop: 0 }));
+      render(<Visit start={emptyFilters()} />);
+      scrolled();
+      const el = bar()!;
+      const lift = () => parseFloat(el.style.getPropertyValue("--keyboard-lift") || "0");
+      let toGo = 90;
+      vi.spyOn(el, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, 723 + toGo - lift(), 359, 65) as DOMRect);
+      await userEvent.click(box());
+      toGo = 0;
+      fireEvent.transitionEnd(el);
+      expect(lift()).toBe(0);
+    });
+
+    it("gives the x a 44px target, in room the text never enters", () => {
+      render(<Visit start={{ ...emptyFilters(), search: "ardbeg" }} />);
+      scrolled();
+      for (const width of [375, 1280]) {
+        expect(applied(clear()!, "width", width)).toBe("44px");
+        expect(applied(clear()!, "height", width)).toBe("44px");
+        expect(applied(box(), "padding-right", width)).toBe("44px");
+        // Under 16px, an iPhone zooms the page when the box takes focus.
+        expect(applied(box(), "font-size", width)).toBe("var(--type-16)");
+      }
     });
   });
 });

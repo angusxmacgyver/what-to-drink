@@ -10,4 +10,4 @@ There is one set of choices. Place (House or Apartment) becomes an ordinary Libr
 
 Two sets of choices on one screen was rejected because it rebuilds the two-screen problem inside one page. Defaulting the Library to the House, or giving the Pick its own place switch, was rejected for the same reason.
 
-**Note (6 Dec 2026, #53):** A Pick can now be asked for from two places, the drawer footer and the floating Applied bar that rises once the Library header scrolls away. Both draw from the same bottles the Library is showing, so this adds a way in and changes nothing above.
+**Note (6 Dec 2026, #53):** A Pick can now be asked for from two places, the drawer footer and the floating Library bar that rises once the Library header scrolls away. Both draw from the same bottles the Library is showing, so this adds a way in and changes nothing above.

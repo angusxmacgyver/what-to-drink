@@ -8,7 +8,7 @@
   position: absolute;
   top: calc(100% + var(--space-8));
   right: 0;
-  /* Over the sticky Library header (20), under the Applied bar (30) and the filter drawer (40). */
+  /* Over the sticky Library header (20), under the Library bar (30) and the filter drawer (40). */
   z-index: 25;
   width: 220px;
   display: flex;

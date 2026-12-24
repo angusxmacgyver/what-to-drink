@@ -17,7 +17,7 @@ import { choosePour, leadBottle, prefersReducedMotion, revealCard, settlePick } 
 import { mostConstrainingChip } from "../lib/recovery";
 import { loadLibraryLayout, saveLibraryLayout, type LibraryLayout } from "../lib/store";
 import { PHONE_QUERY, usePhone } from "../lib/usePhone";
-import { AppliedBar } from "./AppliedBar";
+import { LibraryBar } from "./LibraryBar";
 import { AppliedTray } from "./AppliedTray";
 import { BottleFields } from "./BottleFields";
 import { activeFilterCount, FilterDrawer, FiltersButton } from "./FilterDrawer";
@@ -503,7 +503,7 @@ export function Library({
   const headEnd = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
-  const [barShown, setBarShown] = useState(false);
+  const [headerGone, setHeaderGone] = useState(false);
   const [headHeight, setHeadHeight] = useState(0);
   /** The header's height before it shrinks, at this page width. */
   const [fullHead, setFullHead] = useState({ width: 0, height: 0 });
@@ -636,7 +636,7 @@ export function Library({
       for (const entry of entries) {
         const past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
         if (entry.target === headTop.current) setCompact(past);
-        else setBarShown(past);
+        else setHeaderGone(past);
       }
     });
     if (headTop.current) observer.observe(headTop.current);
@@ -785,12 +785,10 @@ export function Library({
         ))}
       </div>
       <p className="live" aria-live="polite">{announce}</p>
-      <AppliedBar
-        shown={barShown}
-        filters={filters}
-        wheel={wheel}
-        onChange={onFilters}
-        showing={filtered.length}
+      <LibraryBar
+        headerGone={headerGone}
+        search={filters.search}
+        onSearch={(search) => onFilters({ ...filters, search })}
         pool={pool.length}
         onPick={makePick}
       />

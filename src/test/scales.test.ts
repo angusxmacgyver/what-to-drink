@@ -110,15 +110,16 @@ const OFF_SCALE: { selector: string; property: string; why: string }[] = [
   { selector: ".stack-bar", property: "gap", why: "the segments of an Analytics stacked bar, 3px apart" },
   // An offset that cancels a border, or makes room for the focus ring.
   { selector: ".view-toggle button", property: "margin-block", why: "over the switch's border" },
-  { selector: ".applied-bar-chips, .drawer .applied-chips", property: "margin", why: "reaches out by the focus ring" },
-  { selector: ".applied-bar-chips, .drawer .applied-chips", property: "padding", why: "and pads back by the same" },
+  { selector: ".drawer .applied-chips", property: "margin", why: "reaches out by the focus ring" },
+  { selector: ".drawer .applied-chips", property: "padding", why: "and pads back by the same" },
   { selector: ".drawer-body", property: "margin", why: "reaches out by the focus ring" },
   { selector: ".drawer-body", property: "padding", why: "and pads back by the same" },
   // A touch target trimmed to one line's height, so showing it moves nothing.
   { selector: ".chipset-clear", property: "margin-block", why: "a 44px target in a 24px line" },
-  // Room, not a gap: the page's end, and the Applied bar over the List.
+  // Room, not a gap: the page's end, and the Library bar over the List.
   { selector: ".app", property: "padding-bottom", why: "room at the end of the page" },
-  { selector: ".library-panel .distillery-groups", property: "padding-bottom", why: "room for the Applied bar" },
+  { selector: ".library-panel .distillery-groups", property: "padding-bottom", why: "room for the Library bar" },
+  { selector: ".library-search input", property: "padding-right", why: "room for the clear button" },
   // The width of a row's Wheel, so an opened row's name and Detail hold still.
   { selector: ".row.with-wheel.open > .row-main", property: "padding-left", why: "the Wheel's room" },
   { selector: ".library-panel .row:not(.phone-row) > .detail", property: "padding-left", why: "the Wheel's room" },

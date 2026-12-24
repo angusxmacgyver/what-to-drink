@@ -1,7 +1,7 @@
 /* The Library as a List: the distillery banner and its rows, on every width. Graveyard rows build on these. */
 
 .library-panel .distillery-groups { padding-bottom: 88px; }
-/* From the keyboard, a row stops clear of the sticky headers above it and the Applied bar below. */
+/* From the keyboard, a row stops clear of the sticky headers above it and the Library bar below. */
 .library-panel .distillery-groups :focus-visible { scroll-margin-block: calc(var(--library-head-h, 0px) + 88px) 88px; }
 
 .distillery-groups { display: flex; flex-direction: column; gap: var(--space-24); }
