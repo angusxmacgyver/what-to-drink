@@ -9,7 +9,7 @@
 }
 
 .flavors.toggles { cursor: pointer; }
-.flavor-lane { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: start; }
+.flavor-lane { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-8); align-items: start; }
 
 .flavor-lane-label {
   color: var(--identity);

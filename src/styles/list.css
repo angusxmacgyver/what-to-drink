@@ -140,7 +140,7 @@
 .who {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-4);
 }
 
 .who em {
@@ -173,7 +173,7 @@
   color: var(--text);
   font-weight: 600;
   border-radius: var(--corner);
-  padding: 2px var(--space-8);
+  padding: var(--space-4) var(--space-8);
   font-size: var(--type-14);
 }
 

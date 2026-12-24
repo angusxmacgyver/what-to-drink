@@ -86,7 +86,7 @@
   border: 0;
   border-radius: 3px;
   color: var(--text-muted);
-  padding: 6px 14px;
+  padding: var(--space-4) var(--space-12);
   cursor: pointer;
   font-weight: 500;
 }
@@ -219,7 +219,6 @@
 }
 
 .hist-unit {
-  margin-left: 1px;
   font-size: var(--type-14);
   font-weight: 600;
   color: var(--text-muted);
@@ -425,9 +424,9 @@
 .drawer .applied-tray .textish {
   grid-column: 2;
   grid-row: 1;
-  margin-block: -12px -8px;
+  margin-block: calc(-1 * var(--space-12)) calc(-1 * var(--space-8));
   /* Puts its words back level with the title. */
-  padding-top: 4px;
+  padding-top: var(--space-4);
 }
 
 /* The funnel or the count sits in one fixed slot, so neither the button nor its word moves. */

@@ -113,7 +113,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -139,7 +139,7 @@
 .card-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--space-8);
+  gap: var(--space-4) var(--space-8);
   font-size: var(--type-14);
 }
 

@@ -87,3 +87,78 @@ describe("the type scale", () => {
     expect(readFileSync(`src/components/${CLOUD}`, "utf8")).toMatch(/fontSize/);
   });
 });
+
+/**
+ * Space that DESIGN.md or the build leaves off the scale, by the selector that holds it.
+ * Each names the one property it may set, and why.
+ */
+const OFF_SCALE: { selector: string; property: string; why: string }[] = [
+  // Padding inside chips and tags stays as the prototype has it.
+  { selector: ".chip", property: "padding", why: "inside a chip" },
+  {
+    selector: '.chip:is([class*="wheel-"], [class*="smws-theme-"]):not(.wheel-neutral, .smws-theme-other)',
+    property: "padding-left",
+    why: "inside a chip, past its Family color",
+  },
+  { selector: ".flavor-cluster-label", property: "padding", why: "inside a Characteristics tag" },
+  { selector: ".flavor-cluster-label:last-child", property: "padding-right", why: "inside a Characteristics tag" },
+  { selector: ".flavor-descriptors", property: "padding", why: "inside a Characteristics tag" },
+  // Chart bars sit tight.
+  { selector: ".hist-bars", property: "gap", why: "the drawer's Age and ABV bars, 2px apart" },
+  { selector: ".stack-bar", property: "gap", why: "the segments of an Analytics stacked bar, 3px apart" },
+  // An offset that cancels a border, or makes room for the focus ring.
+  { selector: ".view-toggle button", property: "margin-block", why: "over the switch's border" },
+  { selector: ".applied-bar-chips, .drawer .applied-chips", property: "margin", why: "reaches out by the focus ring" },
+  { selector: ".applied-bar-chips, .drawer .applied-chips", property: "padding", why: "and pads back by the same" },
+  { selector: ".drawer-body", property: "margin", why: "reaches out by the focus ring" },
+  { selector: ".drawer-body", property: "padding", why: "and pads back by the same" },
+  // A touch target trimmed to one line's height, so showing it moves nothing.
+  { selector: ".chipset-clear", property: "margin-block", why: "a 44px target in a 24px line" },
+  // Room, not a gap: the page's end, and the Applied bar over the List.
+  { selector: ".app", property: "padding-bottom", why: "room at the end of the page" },
+  { selector: ".library-panel .distillery-groups", property: "padding-bottom", why: "room for the Applied bar" },
+  // The width of a row's Wheel, so an opened row's name and Detail hold still.
+  { selector: ".row.with-wheel.open > .row-main", property: "padding-left", why: "the Wheel's room" },
+  { selector: ".library-panel .row:not(.phone-row) > .detail", property: "padding-left", why: "the Wheel's room" },
+];
+
+const SPACE = /^var\(--space-(4|8|12|16|24|32)\)$/;
+const SPACE_PROPERTY = /^(gap|row-gap|column-gap|(padding|margin)(-(top|right|bottom|left|block|inline)(-(start|end))?)?)$/;
+
+/** Splits a value on its spaces, leaving anything inside brackets whole. */
+function terms(value: string): string[] {
+  const parts = [""];
+  let depth = 0;
+  for (const char of value) {
+    if (char === "(") depth++;
+    if (char === ")") depth--;
+    if (/\s/.test(char) && depth === 0) parts.push("");
+    else parts[parts.length - 1] += char;
+  }
+  return parts.filter(Boolean);
+}
+
+/** Whether a term is 0, auto, a step, or a calc built only from steps and plain numbers. */
+function onScale(term: string): boolean {
+  if (term === "0" || term === "auto" || SPACE.test(term)) return true;
+  const calc = term.match(/^calc\((.*)\)$/)?.[1];
+  return calc !== undefined && calc.replace(/var\(--space-(4|8|12|16|24|32)\)/g, "").replace(/[\d.\s*+/()-]/g, "") === "";
+}
+
+describe("the spacing scale", () => {
+  const spaced = declarations.filter(({ property }) => SPACE_PROPERTY.test(property));
+  const allowed = (one: Declaration) => OFF_SCALE.some(({ selector, property }) => selector === one.selector && property === one.property);
+
+  it("finds the space it checks", () => {
+    expect(spaced.length).toBeGreaterThan(100);
+  });
+
+  it("spaces everything from the six steps, apart from the named exceptions", () => {
+    const off = spaced.filter((one) => !allowed(one)).filter((one) => !terms(one.value.replace(/\s*!important$/, "")).every(onScale));
+    expect(off.map(where)).toEqual([]);
+  });
+
+  it.each(OFF_SCALE)("$selector still sets its $property: $why", ({ selector, property }) => {
+    expect(spaced.some((one) => one.selector === selector && one.property === property)).toBe(true);
+  });
+});
