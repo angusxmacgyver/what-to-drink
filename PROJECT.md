@@ -6,17 +6,17 @@
 
 **Bottle counts (as of 2 Dec 2026):** the live catalog in D1 holds 660 live bottles and 10 in the Graveyard. 614 carry a primary cask and 211 a secondary cask, and the Flavor Wheel has 8 Families. Its `importedAt` is 30 Nov 2026 21:32 UTC, so the full replace from the workbook (#28) happened before any dram could be recorded. The tracked seed `data/bottles.json` (imported 17 Nov 2026) holds 651 live and 10 Graveyard bottles, and the gitignored `data/seed.sql` is older still, with 547 bottle rows. The seed is behind the live catalog, so re-seed before relying on it for a fresh environment.
 
-**Next session (as of 23 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
+**Next session (as of 24 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
-- **Reskin (built, waiting on the owner).** The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111) and the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122). It is built on `feat/reskin` as #124 to #137, and `DESIGN.md` records it. Checkpoint 2 passed. Next is Checkpoint 3: the owner checks `feat/reskin` on a real phone. Then one final PR goes to `main`, and only the owner merges it.
+- **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
 - **Filter drawer:** #53, then #32, which lands after it. #54 and #85 are shipped. The prototype is on `proto/filter-drawer`, and an unmerged #53 build may exist on another machine.
-- **Detail reorder (#96):** in review as one PR, the last of #47's first slices. The header (#102) and the Bottles list (#103) are merged. It is `ready-for-agent`, and #98 blocks #37.
+- **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98 is next, and it blocks #37.
 - **Drams (#9):** #37 first, then #38, #39, #41, and #42. #28 closed on 2 Dec 2026, so nothing blocks #37.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
-- **Next: #105 and #106 (`needs-triage`).** Both are follow-ups to the phone Library (#107), split out to refine in their own sessions before any build. #105 opens the Detail in a bottom sheet on phones. #106 adds an A–Z scrubber. Grill each with the owner first.
+- **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
-- **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, #105, and #106.
+- **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
 
@@ -304,7 +304,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
 - **#31 Flavor wheel taxonomy** and **#32 Filter drawer clean-up.** #55 through #58 shipped on 16 and 17 Nov 2026: the Flavor Wheel travels with the cellar, bottles show Family, Subgroup, and Descriptor in their Family's color, import prints a Wheel report, and a merge replaces the wheel. #59 (Library filters) and #60 (owner form) shipped on 17 Nov 2026, and #61 (Analytics) on 30 Nov 2026. #62 removed Flavor Families and Sub-Characteristics, closing out #31. The drawn wheel, spec #68, shipped as #69, #70, #71, #72, and #76, and the spec closed on 4 Dec 2026; #52 closed in its favor after a prototype. #54 and #85 shipped on 6 and 7 Dec 2026. #53 and #32 are specified from the 6 Dec 2026 filter-drawer grill and are `ready-for-agent`; #32 lands after #54, #85, and #53. SMWS Theme stays a filter.
 - **#97 Bottles remember when they were last changed.** Shipped in #99 on 14 Dec 2026, and closed. The Worker stamps `updatedAt` on save, merge-import, and replace; the app stamps its own copy on save, open, and kill; a catalog without it reads as no known time. Nothing shows in the Library yet.
 - **#107 Phone Library layouts.** Merged in [#109](https://github.com/angusxmacgyver/what-to-drink/pull/109) on 16 Dec 2026. On phones (640px wide or less, or a short touch screen held sideways), List shows one line per expression and Grid a 4-up mosaic of Wheel pictures. The Pick marks its line or tile, and the open expression and the place in view carry across the breakpoint. Tablets and laptops keep today's layouts. The prototype is on the throwaway branch `prototype/mobile-library`, which is never merged; two-column mini cards and collapsible distilleries were tried there and set aside.
-  - #105 (`needs-triage`) opens the Detail in a bottom sheet on phones. It would change the in-place rule under **UX** for phones only, so it needs refining first.
+  - #105 (the Detail in a bottom sheet on phones) is closed as wontfix, 24 Dec 2026. The reskin's Pinned line keeps the open expression's name in view and holds your place, so the Detail stays in place on phones too, without an overlay.
   - #106 (`needs-triage`) adds an A–Z scrubber that shows while the Library scrolls. Its drag and tap targets need refining.
 - **#33 Graveyard styling.** `needs-triage`: grill it with the owner. Bring the Graveyard closer to the Library views, partly so it can carry the Last Poured sash after a kill shot.
 - **#47 Expanded views.** `needs-triage`: grill it with the owner. The opened bottle detail shows a lot, and how it presents needs rework. #9's tickets add dram counts, the last-third mark, collapsed backups, and the owner's dram list to it, so leave room for them. #32 is the filter drawer, not this.

@@ -266,4 +266,4 @@ Method: the viewport's height × 582 expressions ÷ the height of the list of di
 
 - **The Fancy Picker:** the Easter egg in `public/fancy` keeps its own look and fonts.
 - **Refining the owner screens:** their buttons, inputs and labels follow the rules above as part of the reskin. The file pickers, the gaps under headings and a full check in both themes and on a phone belong to a later ticket.
-- **Features not in the app yet:** the [Last Poured sash](https://github.com/angusxmacgyver/what-to-drink/issues/46), the [phone bottom sheet](https://github.com/angusxmacgyver/what-to-drink/issues/105) and the [A–Z scrubber](https://github.com/angusxmacgyver/what-to-drink/issues/106). Each keeps its own issue and starts from this document.
+- **Features not in the app yet:** the [Last Poured sash](https://github.com/angusxmacgyver/what-to-drink/issues/46) and the [A–Z scrubber](https://github.com/angusxmacgyver/what-to-drink/issues/106). Each keeps its own issue and starts from this document.
