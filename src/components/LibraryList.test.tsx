@@ -120,6 +120,11 @@ describe("List rows", () => {
     expect(applied(row(), "font-variant-numeric", width)).toBe("tabular-nums");
   });
 
+  it.each([641, 768, 1024, 1280])("makes the line button at least 44px high at %i", (width) => {
+    showLibrary();
+    expect(applied(row(), "min-height", width)).toBe("44px");
+  });
+
   it.each(WIDTHS)("never cuts off a name or a Profile at %i", (width) => {
     const whole = (element: Element) => {
       for (let at: Element | null = element; at && !at.classList.contains("distillery-group"); at = at.parentElement) {
