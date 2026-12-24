@@ -102,6 +102,7 @@
 
 .row-main {
   width: 100%;
+  min-height: 44px;
   display: grid;
   text-align: left;
   background: none;
