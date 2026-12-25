@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { pct } from "../lib/analytics";
 import { shareText } from "../lib/cellarWheel";
 import type { WheelLevel } from "../lib/wheel";
@@ -88,7 +88,7 @@ type Props = {
 };
 
 /**
- * The whole Flavor Wheel: Families in full color, and the rest shaded by the Share of bottles that carry them. A name too small to read is left out,
+ * The whole Flavor Wheel, each wedge as strong as it was worked out to be. A name too small to read is left out,
  * and the line above gives any wedge's name, count and Share. The wheel is one Tab stop, and the arrow keys move inside it.
  */
 export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) {
@@ -118,14 +118,6 @@ export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) 
     return () => observer?.disconnect();
   }, []);
 
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") onChoose(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onChoose]);
-
   const choose = (id: string) => onChoose(chosen?.id === id ? null : id);
   const onKeyDown = (event: KeyboardEvent, wedge: Wedge) => {
     if (event.key === "Enter" || event.key === " ") choose(wedge.id);
@@ -147,7 +139,7 @@ export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) 
       </p>
       <svg ref={drawing} className="cellar-wheel" viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`} role="listbox" aria-label="Cellar wheel">
         {drawn.map((wedge) => {
-          const { id, name, level, count, share, colorClass, strength } = wedge;
+          const { id, name, level, count, share, cellarText, colorClass, strength } = wedge;
           const ring = ringOf(wedge);
           const size = nameSize(wedge, ring, phone ? ring.size / scale : ring.size);
           const colors = { "--name-dark": nameColor("dark", colorClass, strength), "--name-light": nameColor("light", colorClass, strength) };
@@ -156,7 +148,7 @@ export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) 
               key={id}
               className={colorClass}
               role="option"
-              aria-label={`${name}, ${LEVEL_NAMES[level]}, ${count} of ${total}, ${pct(share)}`}
+              aria-label={`${name}, ${LEVEL_NAMES[level]}, ${count} of ${total}, ${pct(share)}${cellarText ? `. ${cellarText}` : ""}`}
               aria-selected={wedge === chosen}
               tabIndex={wedge === tabStop ? 0 : -1}
               onClick={() => choose(id)}

@@ -6,7 +6,7 @@
 
 **Bottle counts (as of 2 Dec 2026):** the live catalog in D1 holds 660 live bottles and 10 in the Graveyard. 614 carry a primary cask and 211 a secondary cask, and the Flavor Wheel has 8 Families. Its `importedAt` is 30 Nov 2026 21:32 UTC, so the full replace from the workbook (#28) happened before any dram could be recorded. The tracked seed `data/bottles.json` (imported 17 Nov 2026) holds 651 live and 10 Graveyard bottles, and the gitignored `data/seed.sql` is older still, with 547 bottle rows. The seed is behind the live catalog, so re-seed before relying on it for a fresh environment.
 
-**Next session (as of 24 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
+**Next session (as of 25 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
 - **Search and the filter drawer:** #142 is next (search every bottle attribute), then #32, which #142 blocks. Both are `ready-for-agent`. #53, #54, #85, #139 (the Library bar's search) and #143 (hold your place when the search or filters are cleared) are shipped. The drawer prototype is on `proto/filter-drawer`.
@@ -16,7 +16,7 @@
 - **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
-- **Flavor:** grilled with the owner on 25 Dec 2026. #146, the Flavor screen with the Cellar wheel for the whole cellar, is built on `feat/146-cellar-wheel`, and the Palate word cloud is gone from Analytics. Next is #147, which is `ready-for-agent` and waits for #146 to merge. See **Flavor** under **In GitHub**, and ADR 0004.
+- **Flavor:** grilled with the owner on 25 Dec 2026. #146, the Flavor screen with the Cellar wheel for the whole cellar, merged in #150 on 25 Dec 2026, and the Palate word cloud is gone from Analytics. #147, one Producer's Cellar wheel and Vs cellar, is built on `feat/147-producer-wheel`. Next is the flavor compare, which needs grilling and has no issue yet. See **Flavor** under **In GitHub**, and ADR 0004.
 - **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
@@ -331,6 +331,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
 
     Vs cellar is not offered for the whole cellar. Open only never compares open bottles with all bottles. The cellar side always includes the Producer's own bottles. The examples come from the tracked seed, which is behind the live cellar.
   - **What Open only does not change.** Two rules always count every live bottle, so the switch never moves a wedge or empties the picker: a Descriptor gets a wedge at three bottles, and a Producer is listed at three bottles.
+  - **What the Producer sentence names.** Up to three standouts: the Subgroups or Descriptors furthest above the cellar, one per Subgroup, each on at least two of the bottles in view and 25% of them. Then the Family furthest below. One bottle is too few to compare. The rules live in `producerSentence` in `src/lib/cellarWheel.ts`.
 
 ### To spec
 

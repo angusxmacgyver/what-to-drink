@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrast, role, THEMES } from "../test/contrast";
 import { cellarWheel } from "./cellarWheel";
-import { nameColor, wedges, WHEEL_COLORS } from "./wheelDrawing";
+import { nameColor, setAgainstCellar, wedges, WHEEL_COLORS } from "./wheelDrawing";
 
 const carrying = (...wheelDescriptors: string[]) => ({ wheelFamilies: [], wheelSubgroups: [], wheelDescriptors });
 
@@ -57,6 +57,35 @@ describe("wedges", () => {
     expect(strengths(0.01, 0.325, 0.225)).toEqual([1, 0.5, 0.5]);
     expect(strengths(1, 0.65, 0.45)).toEqual([1, 1, 1]);
     expect(strengths(1, 1, 1)).toEqual([1, 1, 1]);
+  });
+});
+
+describe("setAgainstCellar", () => {
+  /** One Family, Subgroup and Descriptor, all at one Share. */
+  const at = (share: number) => {
+    const part = { count: 1, share, carriers: [] };
+    return wedges([{ name: "F", color: "Red", ...part, subgroups: [{ name: "S", ...part, descriptors: [{ name: "D", ...part }] }] }]);
+  };
+  const strengths = (own: number, cellar: number) => setAgainstCellar(at(own), at(cellar), { vsCellar: true, openOnly: false }).map(({ strength }) => strength);
+
+  it("fills every ring by its gap above the cellar, from blank to full color at 40 points", () => {
+    expect(strengths(0.25, 0.5)).toEqual([0, 0, 0]);
+    expect(strengths(0.5, 0.5)).toEqual([0, 0, 0]);
+    for (const strength of strengths(0.7, 0.5)) expect(strength).toBeCloseTo(0.5);
+    for (const strength of strengths(0.9, 0.5)) expect(strength).toBeCloseTo(1);
+    expect(strengths(1, 0.25)).toEqual([1, 1, 1]);
+  });
+
+  it("works from exact Shares, not the rounded ones", () => {
+    for (const strength of strengths(0.584, 0.576)) expect(strength).toBeCloseTo(0.02);
+  });
+
+  it("leaves the colors alone in Share, and gives the cellar's Share either way", () => {
+    const own = at(0.95);
+    const inShare = setAgainstCellar(own, at(0.58), { vsCellar: false, openOnly: false });
+    expect(inShare.map(({ strength }) => strength)).toEqual(own.map(({ strength }) => strength));
+    expect(inShare.map(({ cellarText }) => cellarText)).toEqual(Array(3).fill("Cellar: 58%"));
+    expect(setAgainstCellar(own, at(0.6), { vsCellar: true, openOnly: true })[0].cellarText).toBe("Open bottles in the cellar: 60%");
   });
 });
 
