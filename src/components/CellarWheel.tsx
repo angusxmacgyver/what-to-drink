@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { pct } from "../lib/analytics";
-import type { FamilyPart } from "../lib/cellarWheel";
+import { shareText } from "../lib/cellarWheel";
 import type { WheelLevel } from "../lib/wheel";
-import { nameColor, wedges, wedgeToward, type Wedge } from "../lib/wheelDrawing";
+import { nameColor, wedgeToward, type Wedge } from "../lib/wheelDrawing";
 
 /** The drawing is 760 across, so one unit is one pixel at full size. */
 const VIEW = 760;
@@ -58,22 +58,27 @@ function Outline({ wedge, kind }: { wedge: Wedge; kind: "pointed" | "chosen" | "
   );
 }
 
+type Props = {
+  drawn: Wedge[];
+  /** How many bottles are on the wheel. */
+  bottles: number;
+  chosen: Wedge | undefined;
+  onChoose: (id: string | null) => void;
+};
+
 /**
  * The whole Flavor Wheel, shaded by the Share of bottles that carry each part. A name too small to read is left out,
  * and the line above gives any wedge's name, count and Share. The wheel is one Tab stop, and the arrow keys move inside it.
  */
-export function CellarWheel({ families, bottles }: { families: FamilyPart[]; bottles: number }) {
-  const drawn = useMemo(() => wedges(families), [families]);
+export function CellarWheel({ drawn, bottles, chosen, onChoose }: Props) {
   const drawing = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(VIEW);
-  const [chosenId, setChosenId] = useState<string | null>(null);
   const [pointedId, setPointedId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   /** Where Tab comes back in. */
   const [lastId, setLastId] = useState<string | null>(null);
 
   const wedgeAt = (id: string | null) => drawn.find((wedge) => wedge.id === id);
-  const chosen = wedgeAt(chosenId);
   const pointed = wedgeAt(pointedId);
   const focused = wedgeAt(focusedId);
   const shown = pointed ?? focused ?? chosen;
@@ -91,13 +96,13 @@ export function CellarWheel({ families, bottles }: { families: FamilyPart[]; bot
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setChosenId(null);
+      if (event.key === "Escape") onChoose(null);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [onChoose]);
 
-  const choose = (id: string) => setChosenId((current) => (current === id ? null : id));
+  const choose = (id: string) => onChoose(chosen?.id === id ? null : id);
   const onKeyDown = (event: KeyboardEvent, wedge: Wedge) => {
     if (event.key === "Enter" || event.key === " ") choose(wedge.id);
     else if (!event.key.startsWith("Arrow")) return;
@@ -111,7 +116,7 @@ export function CellarWheel({ families, bottles }: { families: FamilyPart[]; bot
     <div>
       <p className="wheel-reading">
         {shown
-          ? `${shown.name}: ${shown.count} of ${total} (${pct(shown.share)})`
+          ? `${shown.name}: ${shareText(shown, bottles)}`
           : "Point at a wedge, or choose one, to see its count and Share."}
       </p>
       <svg ref={drawing} className="cellar-wheel" viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`} role="listbox" aria-label="Cellar wheel">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WheelFamily } from "../types";
-import { cellarWheel } from "./cellarWheel";
+import { visitBottle } from "../test/visitCatalog";
+import { cellarWheel, expressionsCarrying } from "./cellarWheel";
 
 const wheel: WheelFamily[] = [
   { name: "Peaty", color: "Green", subgroups: [{ name: "Medicinal", descriptors: ["iodine", "TCP"] }] },
@@ -77,7 +78,7 @@ describe("cellarWheel", () => {
   it("keeps drawn Descriptors in the Flavor Wheel's order, whatever their counts", () => {
     const both = tasted({ descriptors: ["lemon zest", "orange"] });
     const { families } = cellarWheel(wheel, [both, both, both, tasted({ descriptors: ["lemon zest"] })]);
-    expect(families[0].subgroups[0].descriptors).toEqual([
+    expect(families[0].subgroups[0].descriptors.map(({ name, count, share }) => ({ name, count, share }))).toEqual([
       { name: "orange", count: 3, share: 0.75 },
       { name: "lemon zest", count: 4, share: 1 },
     ]);
@@ -88,5 +89,40 @@ describe("cellarWheel", () => {
     const empty = cellarWheel(wheel, [tasted({})]);
     expect(empty.bottles).toBe(0);
     expect(empty.families.map(({ share }) => share)).toEqual([0, 0]);
+  });
+});
+
+describe("expressionsCarrying", () => {
+  const orange = { wheelDescriptors: ["orange"] };
+  /** The lines behind Fruity, for these bottles. */
+  const fruity = (...bottles: Parameters<typeof visitBottle>[0][]) => {
+    const cellar = bottles.map(visitBottle);
+    return expressionsCarrying(cellarWheel(wheel, cellar).families[0], cellar);
+  };
+
+  it("lists an expression when any of its bottles carries the term, and covers all of its bottles", () => {
+    const lines = fruity(
+      { id: "a", bottleKey: "one", location: "Bar", status: "Closed", age: 10, ...orange },
+      { id: "b", bottleKey: "one", location: "Office", status: "Open", age: 12 },
+      { id: "c", bottleKey: "two", wheelDescriptors: ["iodine"] },
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ bottleKey: "one", ageLabel: "mixed", open: true, locations: ["Office", "Bar"] });
+  });
+
+  it("names each location once, and leaves out a missing one", () => {
+    expect(
+      fruity({ id: "a", bottleKey: "one", location: "Bar", ...orange }, { id: "b", bottleKey: "one", location: "Bar" }, { id: "c", bottleKey: "one", location: " " })[0].locations,
+    ).toEqual(["Bar"]);
+  });
+
+  it("puts open expressions first, then goes by Producer and name", () => {
+    const lines = fruity(
+      { id: "a", distillery: "Ardbeg", bottling: "Uigeadail", status: "Closed", ...orange },
+      { id: "b", distillery: "Talisker", bottling: "10", status: "Open", ...orange },
+      { id: "c", distillery: "Ardbeg", bottling: "10", status: "Closed", ...orange },
+      { id: "d", distillery: "Oban", bottling: "14", status: "Open", ...orange },
+    );
+    expect(lines.map(({ distillery, bottling }) => `${distillery} ${bottling}`)).toEqual(["Oban 14", "Talisker 10", "Ardbeg 10", "Ardbeg Uigeadail"]);
   });
 });

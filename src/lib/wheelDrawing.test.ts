@@ -37,7 +37,7 @@ describe("wedges", () => {
   });
 
   it("reaches full color at a Share of 100% for a Family, 65% for a Subgroup and 45% for a Descriptor", () => {
-    const part = (share: number) => ({ count: 1, share });
+    const part = (share: number) => ({ count: 1, share, carriers: [] });
     const strengths = (family: number, subgroup: number, descriptor: number) =>
       wedges([
         { name: "F", color: "Red", ...part(family), subgroups: [{ name: "S", ...part(subgroup), descriptors: [{ name: "D", ...part(descriptor) }] }] },

@@ -51,7 +51,8 @@ strong {
 .card-expression,
 .phone-name em,
 .phone-tile-name,
-.merge-preview em {
+.merge-preview em,
+.flavor-line-name em {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 600;

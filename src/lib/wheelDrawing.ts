@@ -29,7 +29,7 @@ export function wedges(families: FamilyPart[]): Wedge[] {
   const drawn: Wedge[] = [];
   let at = 0;
   for (const family of families) {
-    const add = (level: WheelLevel, parent: string, { name, count, share }: WheelPart, slots: number) => {
+    const add = (level: WheelLevel, parent: string, { name, count, share, carriers }: WheelPart, slots: number) => {
       const id = `${parent} > ${name}`;
       drawn.push({
         id,
@@ -37,6 +37,7 @@ export function wedges(families: FamilyPart[]): Wedge[] {
         name,
         count,
         share,
+        carriers,
         level,
         colorClass: wheelColorClass(family.color),
         strength: Math.min(1, share / FULL_COLOR_SHARE[level]),

@@ -1,12 +1,13 @@
-import type { WheelFamily } from "../types";
+import type { Bottle, WheelFamily } from "../types";
 import { pct } from "./analytics";
+import { groupLibrary, uniqueTags, type LibraryRow } from "./library";
 import { inPictureOrder, normalize, type WheelTerms } from "./wheel";
 
 /** A Descriptor is drawn once this many bottles carry it. */
 const BOTTLES_TO_DRAW_DESCRIPTOR = 3;
 
 /** A term on the Cellar wheel: the bottles that carry it, and their Share of the bottles counted. */
-export type WheelPart = { name: string; count: number; share: number };
+export type WheelPart = { name: string; count: number; share: number; carriers: WheelTerms[] };
 export type SubgroupPart = WheelPart & { descriptors: WheelPart[] };
 export type FamilyPart = WheelPart & { color: string; subgroups: SubgroupPart[] };
 
@@ -19,6 +20,7 @@ export type CellarWheel = { bottles: number; families: FamilyPart[] };
  */
 export function cellarWheel(wheel: WheelFamily[], bottles: WheelTerms[]): CellarWheel {
   const terms = bottles.map((bottle) => ({
+    bottle,
     families: new Set(bottle.wheelFamilies.map(normalize)),
     subgroups: new Set(bottle.wheelSubgroups.map(normalize)),
     descriptors: new Set(bottle.wheelDescriptors.map(normalize)),
@@ -34,8 +36,8 @@ export function cellarWheel(wheel: WheelFamily[], bottles: WheelTerms[]): Cellar
 
   const counted = terms.filter((bottle) => wheel.some((family) => hasFamily(bottle, family)));
   const part = (name: string, carries: (bottle: Terms) => boolean): WheelPart => {
-    const count = counted.filter(carries).length;
-    return { name, count, share: counted.length ? count / counted.length : 0 };
+    const carriers = counted.filter(carries).map(({ bottle }) => bottle);
+    return { name, count: carriers.length, share: counted.length ? carriers.length / counted.length : 0, carriers };
   };
 
   const families = inPictureOrder(wheel).map((family) => ({
@@ -59,4 +61,27 @@ export function familySentence(families: FamilyPart[]): string {
   const named = (family: FamilyPart) => `${family.name} (${pct(family.share)})`;
   const most = `${common.map(named).join(" and ")} ${common.length === 1 ? "is the most common Family" : "are the most common Families"} in the cellar.`;
   return rarest ? `${most} ${named(rarest)} is the rarest.` : most;
+}
+
+/** A term's count and Share, such as "374 of 648 bottles (58%)". `total` is how many bottles were counted. */
+export function shareText({ count, share }: WheelPart, total: number): string {
+  return `${count} of ${total} ${total === 1 ? "bottle" : "bottles"} (${pct(share)})`;
+}
+
+export type CarryingExpression = LibraryRow & { open: boolean; locations: string[] };
+
+/**
+ * The expressions with at least one bottle that carries the term, open ones first, then by Producer and name.
+ * Each covers all of its bottles, because it is the same whisky, and gives an open bottle's location first.
+ */
+export function expressionsCarrying(part: WheelPart, bottles: Bottle[]): CarryingExpression[] {
+  const carriers = new Set(part.carriers);
+  const isOpen = (bottle: Bottle) => bottle.status === "Open";
+  return groupLibrary(bottles)
+    .filter((row) => row.bottles.some((bottle) => carriers.has(bottle)))
+    .map((row) => {
+      const openFirst = [...row.bottles.filter(isOpen), ...row.bottles.filter((bottle) => !isOpen(bottle))];
+      return { ...row, open: row.bottles.some(isOpen), locations: uniqueTags(openFirst.map((bottle) => bottle.location.trim())) };
+    })
+    .sort((a, b) => Number(b.open) - Number(a.open));
 }

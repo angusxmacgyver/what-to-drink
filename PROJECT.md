@@ -16,7 +16,7 @@
 - **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
-- **Flavor:** grilled with the owner on 25 Dec 2026. #146 is being built on `feat/146-cellar-wheel`: the counts, the screen, its sentence and the Cellar wheel are done, and the list behind a chosen wedge is next. Then #147, which #146 blocks and which is `ready-for-agent`. See **Flavor** under **In GitHub**, and ADR 0004.
+- **Flavor:** grilled with the owner on 25 Dec 2026. #146 is being built on `feat/146-cellar-wheel`: the counts, the screen, the Cellar wheel and the list behind a chosen wedge are done, and the Phone layout is next. Then #147, which #146 blocks and which is `ready-for-agent`. See **Flavor** under **In GitHub**, and ADR 0004.
 - **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
