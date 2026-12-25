@@ -359,33 +359,6 @@
   border-radius: 0;
 }
 
-.palate {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-24);
-}
-
-.palate-group h3 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--type-14);
-  font-weight: 600;
-  color: var(--family-color, var(--text-muted));
-}
-
-.palate-words {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-4) var(--space-12);
-}
-
-/* Lighter than the Family above it, which is no larger than the smallest Descriptor. */
-.palate-word {
-  font-weight: 400;
-  line-height: 1.2;
-  color: var(--family-color, var(--text));
-}
-
 @media (max-width: 960px) {
   .stat-band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bottle, Catalog, WheelFamily } from "../types";
-import { abvBucket, ageBucket, cellarSummary, flavorRadar, palateCloud, parentRegion, tally, topN } from "./analytics";
+import { abvBucket, ageBucket, cellarSummary, flavorRadar, parentRegion, tally, topN } from "./analytics";
 
 let nextId = 0;
 
@@ -161,30 +161,6 @@ describe("flavorRadar", () => {
   });
 });
 
-describe("palateCloud", () => {
-  const bottles = [
-    bottle({ wheelDescriptors: ["orange", "pear", "orange"] }),
-    bottle({ wheelDescriptors: ["ORANGE", "apple", "iodine"] }),
-    bottle({ wheelDescriptors: [] }),
-    bottle({ wheelDescriptors: ["raisins"] }),
-  ];
-
-  it("counts Descriptors under their Family, in the Wheel Glossary's spelling, and ignores a bottle with none", () => {
-    expect(palateCloud(wheel, bottles)).toEqual([
-      {
-        family: "Fruity",
-        color: "Orange",
-        descriptors: [
-          { label: "orange", count: 2 },
-          { label: "pear", count: 1 },
-          { label: "apple", count: 1 },
-        ],
-      },
-      { family: "Peaty", color: "Green", descriptors: [{ label: "iodine", count: 1 }] },
-    ]);
-  });
-});
-
 describe("cellarSummary", () => {
   const bottles = [
     bottle({ distillery: "Ardbeg", region: "Islay", status: "Open", abv: 58, wheelFamilies: ["Peaty"] }),
@@ -219,13 +195,12 @@ describe("cellarSummary", () => {
     expect(summary.takeaways.shelf).toBe("2 open, 2 closed. 1 finished in the Graveyard.");
   });
 
-  it("leaves the radar and the palate empty when no bottle carries a wheel term", () => {
+  it("leaves the radar empty when no bottle carries a wheel term", () => {
     expect(summary.fingerprint).toEqual([]);
-    expect(summary.palate).toEqual([]);
     expect(summary.takeaways.fingerprint).toBe("No open bottles carry a Family yet.");
   });
 
-  it("compares open bottles to the cellar by Family, and builds the palate from Descriptors", () => {
+  it("compares open bottles to the cellar by Family", () => {
     const tasted = cellarSummary(
       catalog(
         [
@@ -244,16 +219,5 @@ describe("cellarSummary", () => {
       { label: "Sweet", color: "Yellow", cellar: 0, open: 0 },
     ]);
     expect(tasted.takeaways.fingerprint).toBe("Open bottles lean Fruity: 100% vs 67% across the cellar.");
-    expect(tasted.palate).toEqual([
-      {
-        family: "Fruity",
-        color: "Orange",
-        descriptors: [
-          { label: "orange", count: 1 },
-          { label: "pear", count: 1 },
-        ],
-      },
-      { family: "Peaty", color: "Green", descriptors: [{ label: "iodine", count: 1 }] },
-    ]);
   });
 });

@@ -5,6 +5,7 @@ import seeded from "../data/bottles.json";
 import { Library } from "./components/Library";
 import { Graveyard } from "./components/Graveyard";
 import { Analytics } from "./components/Analytics";
+import { Flavor } from "./components/Flavor";
 import { ImportPanel } from "./components/ImportPanel";
 import { MergeImportPanel } from "./components/MergeImportPanel";
 import { OwnerForm } from "./components/OwnerForm";
@@ -33,7 +34,7 @@ import {
   type Theme,
 } from "./lib/store";
 
-type View = "library" | "graveyard" | "analytics" | "owner";
+type View = "library" | "graveyard" | "analytics" | "flavor" | "owner";
 
 const seed = readCatalog(seeded);
 
@@ -148,6 +149,9 @@ export default function App() {
             >
               Analytics
             </button>
+            <button type="button" className={view === "flavor" ? "on" : ""} onClick={() => setView("flavor")}>
+              Flavor
+            </button>
           </nav>
           <OwnerLock
             owner={owner}
@@ -224,6 +228,8 @@ export default function App() {
       {view === "graveyard" ? <Graveyard bottles={catalog.graveyard} wheel={catalog.wheel} /> : null}
 
       {view === "analytics" ? <Analytics catalog={catalog} /> : null}
+
+      {view === "flavor" ? <Flavor catalog={catalog} /> : null}
 
       {view === "owner" && owner ? (
         <section className="panel">

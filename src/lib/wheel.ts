@@ -46,7 +46,7 @@ export function parentsOf(wheel: WheelFamily[], level: WheelLevel, term: string)
 /** A stray term has no Family. */
 export type SubgroupCluster = { subgroup: string; family: string | null; color: string; descriptors: string[] };
 
-type WheelTerms = Pick<Bottle, "wheelFamilies" | "wheelSubgroups" | "wheelDescriptors">;
+export type WheelTerms = Pick<Bottle, "wheelFamilies" | "wheelSubgroups" | "wheelDescriptors">;
 
 const OTHER = "Other";
 
@@ -197,7 +197,7 @@ const MIN_FAMILY_STRENGTH = 0.1;
 
 export type FamilyStrength = { name: string; color: string; lit: boolean; strength: number };
 
-const normalize = (term: string) => term.trim().toLowerCase();
+export const normalize = (term: string) => term.trim().toLowerCase();
 
 /** The wheel's Families in picture order. A Family the picture does not name comes last, in workbook order. */
 export function inPictureOrder(wheel: WheelFamily[]): WheelFamily[] {

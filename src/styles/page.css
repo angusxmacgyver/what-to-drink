@@ -51,7 +51,8 @@ strong {
 .card-expression,
 .phone-name em,
 .phone-tile-name,
-.merge-preview em {
+.merge-preview em,
+.flavor-line-name em {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 600;
@@ -420,4 +421,11 @@ label:has(> [type="checkbox"]) {
 @media (max-width: 640px) {
   .panel h1 { font-size: var(--type-32); }
   .top { gap: var(--space-4) var(--space-12); padding-bottom: var(--space-4); margin-bottom: var(--space-16); }
+  nav { gap: var(--space-16); }
+}
+
+/* The four screens only just fit one row here. */
+@media (max-width: 365px) {
+  nav { gap: var(--space-8); }
+  nav button { font-size: var(--type-14); }
 }

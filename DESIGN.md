@@ -62,6 +62,8 @@ The reskin may rearrange a screen. It doesn't change what a screen shows or does
 
 Family names on a lit Wheel band are `#111814` in dark and `#ffffff` in light. On an unlit band, which is drawn at 26% opacity, they use the Text color.
 
+**Names on the Cellar wheel are an exception:** pure black `#000000` or pure white `#ffffff`, whichever reads better on that wedge. The Text and on-wheel colors drop to about 4:1 on some half-strength fills. Black or white is always at least 4.5:1.
+
 **Profile colors don't change.** They stay as they are in the app today, the same in both themes.
 
 ## Type
@@ -78,7 +80,7 @@ Three open-license fonts, all served from the app. The prototype still loads the
 
 | Size | Used for |
 |---|---|
-| 14 | Facts on cards and phones, tags, labels, counts, phone Grid names |
+| 14 | Facts on cards and phones, tags, labels, counts, phone Grid names, navigation up to 365px wide |
 | 16 | Buttons, navigation, inputs, chips; Profile, Age and ABV in laptop and iPad rows; Region and casks in the Detail |
 | 18 | Expression names, notes, scrolled page title on phones |
 | 24 | Brand, scrolled page title, distillery names on iPad and phone, and in the Graveyard at every width |
@@ -87,7 +89,7 @@ Three open-license fonts, all served from the app. The prototype still loads the
 
 - Labels are sentence case, never uppercase or letter-spaced.
 - Numbers in rows and counts are tabular, so they line up.
-- Wheel and chart lettering scales with its picture and sits outside the scale. So do the words of the Analytics Palate cloud, sized by how often each appears.
+- Wheel and chart lettering scales with its picture and sits outside the scale.
 
 ## Space and shape
 
@@ -191,6 +193,18 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - In the Peat chart, Not peaty uses the Control edge color, with a gap in the page color between slices. Untagged uses the Text color. The legend names each slice and gives its count.
 - The radar's Open bottles line uses the Text color.
 - Labels are 14px, headline figures 32px, and corners 4px.
+
+### Cellar wheel
+
+- It fills its column, up to 760px across: Families inside, Subgroups in the middle, Descriptors outside. Hairlines separate the wedges.
+- A Family is in its full color, as on the Library's wheels, so the inner ring is the key to the others. One that no bottle carries stays the page color.
+- A bigger Share moves a Subgroup or Descriptor from the page color toward its full Family color, reached at a Share of 65% for a Subgroup and 45% for a Descriptor.
+- At full size, names are at most 17px for Families, 13px for Subgroups and 11px for Descriptors, and smaller in a wedge too narrow for that. They are centered between their ring's edges, and sit further out only where a wedge is too narrow at its center. A name that would be under 9px is hidden, and its wedge stays.
+- The line above the wheel gives the name, count and Share of the wedge pointed at or focused by keyboard, whichever came last, or else the one chosen. It stays in view while the wheel scrolls.
+- A chosen wedge has a 2px outline in the Text color. The keyboard's is dashed, in the Focus ring color, and the pointer's is 1px. Each has a line in the page color behind it, so it shows on any fill.
+- The wheel is one Tab stop. Left and right go round a ring, up goes in to the parent, and down goes out to a wedge's own.
+- From 961px up, the chosen wedge's list sits beside the wheel, at least 264px wide and as tall as the wheel, and scrolls in its own box. Below that, it runs down the page under the wheel.
+- **Phone:** two rings, Families and Subgroups, with every Subgroup the same width. The Descriptors' ring goes, and the other two take its room, so every Subgroup's name stays readable at 320px. Names are at most 14px for Families and 13px for Subgroups. A chosen Subgroup's Descriptors are chips under its count. The wedges are under the 44px target size, which is accepted: a wrong tap is easy to see and correct.
 
 ### Icons and motion
 
