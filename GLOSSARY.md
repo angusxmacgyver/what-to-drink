@@ -16,6 +16,10 @@ _Avoid_: Spare, extra, stock
 A particular whisky — the producer and the bottling — shared by every bottle of it.
 _Avoid_: Product, SKU, bottling
 
+**Producer**:
+The name a bottle is grouped under: a distillery such as Ardbeg, or a blender such as Compass Box.
+_Avoid_: Distillery (for blenders too), brand, maker
+
 **Place**:
 A building where a cellar keeps bottles, named by its owner. Naming a new Place in an Import Template creates it. This cellar's two Places are the House and the Apartment.
 _Avoid_: Site, building, venue
@@ -99,6 +103,24 @@ _Avoid_: Flavor wheel picture, fancy wheel, radar, chart
 **Family strength**:
 How much of a Family a bottle carries, from 0 to 1. It averages the weights of the Family's Subgroups: a Subgroup the bottle lists, or has a Descriptor under, weighs half, and each of its Descriptors the bottle has adds to that, up to full at three. A Family the bottle lists, or has a lit Subgroup in, is at least 0.1.
 _Avoid_: Intensity, score, weight
+
+## The Flavor screen
+
+**Flavor**:
+The screen of interactive flavor charts. Analytics is the screen of counts.
+_Avoid_: Flavor page, flavor analytics
+
+**Cellar wheel**:
+The drawing of the Flavor Wheel for many bottles at once, either the whole cellar or one Producer. It has a ring each for Family, Subgroup and Descriptor. A Wheel picture is one bottle's.
+_Avoid_: Wheel picture, fancy wheel, Palate, word cloud
+
+**Share**:
+The part of the bottles on the Cellar wheel that carry a Family, Subgroup or Descriptor, as in 87 of 92 Ardbeg bottles. Bottles with no wheel terms are left out.
+_Avoid_: Strength, intensity, Family strength
+
+**Vs cellar**:
+A Producer's Share set against the whole cellar's, that Producer included. Both sides count all bottles, or both count only open ones.
+_Avoid_: Lift, versus average
 
 ## The Library screen
 
