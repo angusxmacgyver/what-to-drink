@@ -135,6 +135,8 @@ describe("producerSentence", () => {
     expect(sentence(smoke(90, 80, 70), smoke(50, 45, 40))).toBe("Across 100 bottles, Ardbeg has more Smokey (90% vs 50%) than the cellar.");
     expect(sentence(smoke(90, 80, 70), smoke(60, 45, 40))).toBe("Across 100 bottles, Ardbeg has more wood smoke (80% vs 45%) than the cellar.");
     expect(sentence(smoke(80, 80, 0), smoke(40, 40, 0))).toBe("Across 100 bottles, Ardbeg has more Smokey (80% vs 40%) than the cellar.");
+    // Both gaps are 20 points, though 0.75 - 0.55 comes out a hair under 0.5 - 0.3.
+    expect(sentence(smoke(75, 50, 0), smoke(55, 30, 0))).toBe("Across 100 bottles, Ardbeg has more Smokey (75% vs 55%) than the cellar.");
   });
 
   it("calls nothing a standout under 25% of the bottles, or at or below the cellar", () => {

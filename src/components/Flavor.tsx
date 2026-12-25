@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Catalog } from "../types";
 import { CellarWheel } from "./CellarWheel";
 import { ChipSelect } from "./ChipSelect";
@@ -37,20 +37,28 @@ export function Flavor({ catalog }: Props) {
   if (producer && !producers.includes(producer)) pick("");
   const counted = useMemo(() => catalog.bottles.filter(({ status }) => !openOnly || status === "Open"), [catalog, openOnly]);
   const inView = useMemo(() => counted.filter(({ distillery }) => !producer || distillery === producer), [counted, producer]);
-  const cellar = useMemo(() => cellarWheel(catalog.wheel, inView, catalog.bottles), [catalog, inView]);
+  /** The wheel of the bottles in view: the picked Producer's, or the whole cellar's. */
+  const own = useMemo(() => cellarWheel(catalog.wheel, inView, catalog.bottles), [catalog, inView]);
   const phone = usePhone();
-  /** What a picked Producer is compared with. */
-  const against = useMemo(() => (producer ? cellarWheel(catalog.wheel, counted, catalog.bottles) : null), [catalog, counted, producer]);
+  /** With a Producer picked, the cellar it is compared with. */
+  const cellar = useMemo(() => (producer ? cellarWheel(catalog.wheel, counted, catalog.bottles) : null), [catalog, counted, producer]);
   const [all, drawn] = useMemo(
     () =>
       [false, phone].map((onPhone) => {
-        const own = wedges(cellar.families, onPhone);
-        return against ? setAgainstCellar(own, wedges(against.families, onPhone), { vsCellar, openOnly }) : own;
+        const ownWedges = wedges(own.families, onPhone);
+        return cellar ? setAgainstCellar(ownWedges, wedges(cellar.families, onPhone), { vsCellar, openOnly }) : ownWedges;
       }),
-    [cellar, against, phone, vsCellar, openOnly],
+    [own, cellar, phone, vsCellar, openOnly],
   );
   const [chosenId, setChosenId] = useState<string | null>(null);
   const chosen = all.find(({ id }) => id === chosenId);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setChosenId(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   // A Phone draws no Descriptors: they are chosen under the wheel, which marks the Subgroup they belong to.
   const markedId = phone && chosen?.level === "descriptor" ? chosen.parent : chosenId;
   const marked = drawn.find(({ id }) => id === markedId);
@@ -83,18 +91,18 @@ export function Flavor({ catalog }: Props) {
         <p className="empty">This cellar has no Flavor Wheel yet, so there is nothing to draw.</p>
       ) : openOnly && inView.length === 0 ? (
         <p className="empty">{producer || "The cellar"} has no open bottles, so there is nothing to draw.</p>
-      ) : cellar.bottles === 0 ? (
+      ) : own.bottles === 0 ? (
         <p className="empty">
           No {noun} {producer ? "" : "in the cellar "}has a term on the Flavor Wheel yet, so there is nothing to draw.
         </p>
       ) : (
         <>
           <p className="lede">
-            {against ? producerSentence(producer, cellar, against, openOnly) : familySentence(cellar.families, openOnly)}
+            {cellar ? producerSentence(producer, own, cellar, openOnly) : familySentence(own.families, openOnly)}
           </p>
           <div className="flavor-parts">
-            <CellarWheel drawn={drawn} phone={phone} bottles={cellar.bottles} chosen={marked} onChoose={setChosenId} />
-            <ExpressionList part={chosen} bottles={inView} noun={noun} total={cellar.bottles}>
+            <CellarWheel drawn={drawn} phone={phone} bottles={own.bottles} chosen={marked} onChoose={setChosenId} />
+            <ExpressionList part={chosen} bottles={inView} noun={noun} total={own.bottles}>
               {marked && descriptors.length ? (
                 <ChipSelect
                   label={`Descriptors in ${marked.name}`}

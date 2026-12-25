@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { pct } from "../lib/analytics";
 import { shareText } from "../lib/cellarWheel";
 import type { WheelLevel } from "../lib/wheel";
@@ -117,14 +117,6 @@ export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) 
     observer?.observe(svg);
     return () => observer?.disconnect();
   }, []);
-
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") onChoose(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onChoose]);
 
   const choose = (id: string) => onChoose(chosen?.id === id ? null : id);
   const onKeyDown = (event: KeyboardEvent, wedge: Wedge) => {

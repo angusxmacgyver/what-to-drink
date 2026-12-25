@@ -89,7 +89,8 @@ export function producerSentence(producer: string, own: CellarWheel, cellar: Cel
 
   const compare = (part: WheelPart, other: WheelPart) => ({
     ...part,
-    gap: part.share - other.share,
+    // Rounded far below one bottle's worth, so gaps that are equal don't differ in their last digit.
+    gap: Math.round((part.share - other.share) * 1e9) / 1e9,
     text: `${part.name} (${pct(part.share)} vs ${pct(other.share)})`,
   });
   type Compared = ReturnType<typeof compare>;

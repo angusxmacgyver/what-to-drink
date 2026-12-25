@@ -367,6 +367,29 @@ describe("the Flavor screen on a Phone", () => {
     expect(chips()).toEqual(["orange3", "lemon0"]);
   });
 
+  it("sets a Producer against the cellar, with the cellar's Share on a chosen Subgroup and its Descriptor", async () => {
+    setPhone(true);
+    const peaty = (distillery: string, id: string) => visitBottle({ id, distillery, wheelFamilies: ["Peaty"] });
+    const bottles = [
+      ...["a", "b", "c"].map((id) => ({ ...orange("Oban", "lemon"), id })),
+      ...["d", "e", "f"].map((id) => peaty("Ardbeg", id)),
+    ];
+    render(<Flavor catalog={catalog(bottles, { wheel: citrus })} />);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText("Producer"), "Oban");
+    await user.click(named("button", "Vs cellar"));
+    expect(wedges().map((one) => one.getAttribute("aria-label")!.split(",")[0])).toEqual(["Fruity", "Citric", "Peaty", "Medicinal"]);
+    // Oban is 50 points above the cellar on Citric, and below it on Peaty.
+    const fill = (name: string) => named("option", name).querySelector("path")!.style.fill;
+    expect(fill("Citric")).toContain("var(--family-color) 100%");
+    expect(fill("Peaty")).toContain("var(--family-color) 0%");
+    await user.click(named("option", "Citric"));
+    expect(screen.getByText("Citric: 3 of 3 bottles (100%). Cellar: 50%")).toBeVisible();
+    await user.click(named("button", "lemon"));
+    expect(screen.getByRole("heading", { level: 2, name: "lemon" })).toBeVisible();
+    expect(screen.getByText("3 of 3 bottles (100%). Cellar: 50%")).toBeVisible();
+  });
+
   it("lists a chosen Family's expressions, with no Descriptors to choose", async () => {
     setPhone(true);
     const user = show();
@@ -483,6 +506,8 @@ describe("the Flavor screen's controls", () => {
     for (const producer of ["Ardbeg", "Bowmore"]) {
       await user.selectOptions(picker(), producer);
       expect(layout()).toEqual(before);
+      await user.click(screen.getByRole("button", { name: "Vs cellar" }));
+      expect(layout()).toEqual(before);
       await user.click(button("Open only"));
       expect(layout()).toEqual(before);
       await user.click(button("All bottles"));
@@ -535,6 +560,17 @@ describe("the Flavor screen's controls", () => {
     await user.click(button("All bottles"));
     expect(label("orange")).toBe("orange, Descriptor, 2 of 2 bottles, 100%. Cellar: 27%");
     expect(wedge("orange")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("clears the choice on Escape even while there is nothing to draw", async () => {
+    const { user } = show();
+    await user.click(wedge("orange"));
+    await user.click(button("Open only"));
+    await user.selectOptions(picker(), "Oban");
+    await user.keyboard("{Escape}");
+    await user.click(button("All bottles"));
+    expect(wedge("orange")).toHaveAttribute("aria-selected", "false");
+    expect(picker()).toHaveDisplayValue("Oban");
   });
 
   it("tells bottles with no wheel terms apart from having nothing open", async () => {
@@ -669,13 +705,24 @@ describe("the Flavor screen's controls", () => {
     await user.keyboard("{Enter}");
     expect(button("Open only")).toHaveFocus();
     expect(button("Open only")).toHaveAttribute("aria-pressed", "true");
+    await user.selectOptions(picker(), "Ardbeg");
+    button("Open only").focus();
+    await user.tab();
+    expect(colorButton("Share")).toHaveFocus();
+    await user.tab();
+    await user.keyboard(" ");
+    expect(colorButton("Vs cellar")).toHaveFocus();
+    expect(colorButton("Vs cellar")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("gives the picker a Phone's full width, and every control 44px", () => {
-    show();
+  it("gives the picker a Phone's full width, and every control 44px", async () => {
+    const { user } = show();
+    await user.selectOptions(picker(), "Ardbeg");
     const field = picker().closest("label")!;
     expect(applied(field, "width", 640)).toBe("100%");
     expect(applied(field, "width", 641)).toBeUndefined();
-    for (const control of [picker(), button("All bottles"), button("Open only")]) expect(applied(control, "min-height", 320)).toBe("44px");
+    for (const control of [picker(), button("All bottles"), button("Open only"), colorButton("Share"), colorButton("Vs cellar")])
+      expect(applied(control, "min-height", 320)).toBe("44px");
+    expect(applied(field, "color", 320)).toBe("var(--identity)");
   });
 });
