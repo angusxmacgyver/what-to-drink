@@ -71,6 +71,28 @@ function libraryPanel() {
   return within(screen.getByRole("heading", { name: "The Library" }).closest("section")!);
 }
 
+describe("the navigation", () => {
+  beforeEach(() => {
+    mockDeviceStorage();
+    seedVisitCatalog();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 404 })));
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens Flavor from the navigation, after Analytics", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(topNav().getAllByRole("button").map((item) => item.textContent)).toEqual(["The Library", "Graveyard", "Analytics", "Flavor"]);
+    await user.click(topNav().getByRole("button", { name: "Flavor" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Flavor" })).toBeVisible();
+    expect(topNav().getByRole("button", { name: "Flavor" })).toHaveClass("on");
+  });
+});
+
 describe("one visit: the Library filters", () => {
   beforeEach(() => {
     mockDeviceStorage();

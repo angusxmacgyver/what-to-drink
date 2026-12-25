@@ -16,7 +16,7 @@
 - **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
-- **Flavor:** grilled with the owner on 25 Dec 2026, not built. A new screen that starts with the Cellar wheel: #146, then #147, which #146 blocks. Both are `ready-for-agent`. See **Flavor** under **In GitHub**, and ADR 0004.
+- **Flavor:** grilled with the owner on 25 Dec 2026. #146 is being built on `feat/146-cellar-wheel`: the counts, the screen and its sentence are done, and the Cellar wheel is next. Then #147, which #146 blocks and which is `ready-for-agent`. See **Flavor** under **In GitHub**, and ADR 0004.
 - **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
@@ -35,7 +35,7 @@ One screen for the cellar:
 
 A second surface, **Graveyard**, holds killed bottles. It is browse-only. Those bottles are not in The Library, so they are never picked.
 
-Guests get The Library and the Pick (and Graveyard and Analytics). Owner-only surfaces are ingest and add/edit.
+Guests get The Library and the Pick (and Graveyard, Analytics and Flavor). Owner-only surfaces are ingest and add/edit.
 
 The workbook tab named SMWS is only how Society bottles are captured in Excel. After ingest they are ordinary Library bottles that can be picked like any other. There is no SMWS-only screen or chip.
 

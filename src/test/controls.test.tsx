@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { applied } from "./cascade";
 import { appStyles } from "./styles";
 import { visitCatalog } from "./visitCatalog";
 
@@ -86,6 +87,14 @@ describe("the controls every screen shares", () => {
     await user.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
     expect(weight(chip)).toBe(off);
+  });
+
+  it("fit the four screens on one row, with smaller names and gaps on a narrower Phone", () => {
+    const nav = screen.getByRole("navigation");
+    const fit = (width: number) => [applied(nav.children[0], "font-size", width) ?? "the page's size", applied(nav, "gap", width)];
+    for (const width of [320, 365]) expect(fit(width)).toEqual(["var(--type-14)", "var(--space-8)"]);
+    for (const width of [366, 640]) expect(fit(width)).toEqual(["the page's size", "var(--space-16)"]);
+    for (const width of [641, 1280]) expect(fit(width)).toEqual(["the page's size", "var(--space-24)"]);
   });
 
   it("give every chip room for the highest count it can show, whatever is applied", async () => {
