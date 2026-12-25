@@ -29,6 +29,17 @@ const catalog = (bottles: Bottle[], overrides: Partial<Catalog> = {}): Catalog =
 /** The wheel's own options. The picker has some too. */
 const wedges = () => within(screen.getByRole("listbox", { name: "Cellar wheel" })).getAllByRole("option");
 
+/** Every name on the wheel is black or white, and at least 4.5:1 on its wedge. */
+function expectReadableNames(theme: (typeof THEMES)[number]) {
+  for (const name of screen.getByRole("listbox", { name: "Cellar wheel" }).querySelectorAll("text")) {
+    const wedge = name.parentElement!.querySelector("path")!;
+    const local = { "--family-color": applied(wedge, "--family-color", 1280)! };
+    const color = applied(name, "fill", 1280)!.replace(/^var\((--name-\w+)\)$/, (_, own: string) => applied(name, own, 1280)!);
+    expect(["#000000", "#ffffff"]).toContain(color);
+    expect(contrast(theme, color, [applied(wedge, "fill", 1280)!], local)).toBeGreaterThanOrEqual(4.5);
+  }
+}
+
 describe("the Flavor screen", () => {
   it("opens with a sentence naming the two most common Families and the rarest, each with its Share", () => {
     render(
@@ -106,13 +117,7 @@ describe("the Cellar wheel", () => {
   it.each(THEMES)("writes every name so it is readable on its wedge, in %s", (theme) => {
     document.documentElement.setAttribute("data-theme", theme);
     show();
-    for (const name of drawing().querySelectorAll("text")) {
-      const wedge = name.parentElement!.querySelector("path")!;
-      const local = { "--family-color": applied(wedge, "--family-color", 1280)! };
-      const color = applied(name, "fill", 1280)!.replace(/^var\((--name-\w+)\)$/, (_, own: string) => applied(name, own, 1280)!);
-      expect(["#000000", "#ffffff"]).toContain(color);
-      expect(contrast(theme, color, [applied(wedge, "fill", 1280)!], local)).toBeGreaterThanOrEqual(4.5);
-    }
+    expectReadableNames(theme);
   });
 });
 
@@ -453,11 +458,11 @@ describe("the Flavor screen's controls", () => {
   it("counts the picked Producer's bottles, or only its open ones", async () => {
     const { user } = show();
     await user.selectOptions(picker(), "Ardbeg");
-    expect(label("Peaty")).toBe("Peaty, Family, 4 of 4 bottles, 100%");
+    expect(label("Peaty")).toBe("Peaty, Family, 4 of 4 bottles, 100%. Cellar: 73%");
     expect(screen.getByText("4 Ardbeg bottles are on the wheel.")).toBeVisible();
     await user.click(button("Open only"));
     expect(button("Open only")).toHaveAttribute("aria-pressed", "true");
-    expect(label("Peaty")).toBe("Peaty, Family, 2 of 2 bottles, 100%");
+    expect(label("Peaty")).toBe("Peaty, Family, 2 of 2 bottles, 100%. Open bottles in the cellar: 86%");
     expect(screen.getByText("2 open Ardbeg bottles are on the wheel.")).toBeVisible();
   });
 
@@ -526,7 +531,7 @@ describe("the Flavor screen's controls", () => {
     expect(screen.queryByRole("listbox", { name: "Cellar wheel" })).toBeNull();
     expect(screen.queryByText("Choose a wedge to list its expressions.")).toBeNull();
     await user.click(button("All bottles"));
-    expect(label("orange")).toBe("orange, Descriptor, 2 of 2 bottles, 100%");
+    expect(label("orange")).toBe("orange, Descriptor, 2 of 2 bottles, 100%. Cellar: 27%");
     expect(wedge("orange")).toHaveAttribute("aria-selected", "true");
   });
 
@@ -557,6 +562,90 @@ describe("the Flavor screen's controls", () => {
     expect(label("Peaty")).toBe("Peaty, Family, 8 of 10 bottles, 80%");
     rerender(<Flavor catalog={catalog(bottles)} />);
     expect(picker()).toHaveDisplayValue("Whole cellar");
+  });
+
+  const colorBy = () => screen.queryByRole("group", { name: "Color by" });
+  const colorButton = (name: string) => within(colorBy()!).getByRole("button", { name });
+  /** How much of its Family's color a wedge has, in percent. */
+  const filled = (name: string) => Number(/var\(--family-color\) ([\d.]+)%/.exec(wedge(name).querySelector("path")!.style.fill)![1]);
+
+  it("offers Share or Vs cellar only with a Producer picked, and returns to Share with the whole cellar", async () => {
+    const { user } = show();
+    expect(colorBy()).toBeNull();
+    await user.selectOptions(picker(), "Ardbeg");
+    expect(colorButton("Share")).toHaveAttribute("aria-pressed", "true");
+    await user.click(colorButton("Vs cellar"));
+    expect(colorButton("Vs cellar")).toHaveAttribute("aria-pressed", "true");
+    await user.selectOptions(picker(), "Bowmore");
+    expect(colorButton("Vs cellar")).toHaveAttribute("aria-pressed", "true");
+    await user.selectOptions(picker(), "Whole cellar");
+    expect(colorBy()).toBeNull();
+    expect(filled("Peaty")).toBe(100);
+    await user.selectOptions(picker(), "Ardbeg");
+    expect(colorButton("Share")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("returns to Share when the picked Producer drops out of the picker", async () => {
+    const bottles = cellar();
+    const { user, rerender } = show(bottles);
+    await user.selectOptions(picker(), "Bowmore");
+    await user.click(colorButton("Vs cellar"));
+    rerender(<Flavor catalog={catalog(bottles.filter((one) => one !== bottles[3]))} />);
+    expect(colorBy()).toBeNull();
+    await user.selectOptions(picker(), "Ardbeg");
+    expect(colorButton("Share")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("fills only what the Producer has more of in Vs cellar, against every live bottle or every open one", async () => {
+    const { user } = show();
+    await user.selectOptions(picker(), "Bowmore");
+    expect([filled("Fruity"), filled("Peaty")]).toEqual([100, 100]);
+    await user.click(colorButton("Vs cellar"));
+    // Bowmore against the cellar: Fruity 1 of 3 and 3 of 11, Peaty 2 of 3 and 8 of 11.
+    expect(filled("Fruity")).toBeCloseTo(((1 / 3 - 3 / 11) / 0.4) * 100);
+    expect(filled("orange")).toBeCloseTo(filled("Fruity"));
+    expect(filled("Peaty")).toBe(0);
+    expect(label("Fruity")).toBe("Fruity, Family, 1 of 3 bottles, 33%. Cellar: 27%");
+    await user.click(button("Open only"));
+    // Among open bottles the cellar has Fruity on 1 of 7.
+    expect(filled("Fruity")).toBeCloseTo(((1 / 3 - 1 / 7) / 0.4) * 100);
+    expect(label("Fruity")).toBe("Fruity, Family, 1 of 3 bottles, 33%. Open bottles in the cellar: 14%");
+  });
+
+  it("gives the cellar's Share above the wheel and above the list, in Share and in Vs cellar", async () => {
+    const { user } = show();
+    await user.click(wedge("Peaty"));
+    expect(screen.getByText("Peaty: 8 of 11 bottles (73%)")).toBeVisible();
+    await user.selectOptions(picker(), "Ardbeg");
+    for (const name of ["Share", "Vs cellar"]) {
+      await user.click(colorButton(name));
+      expect(screen.getByText("Peaty: 4 of 4 bottles (100%). Cellar: 73%")).toBeVisible();
+      expect(screen.getByText("4 of 4 bottles (100%). Cellar: 73%")).toBeVisible();
+    }
+    await user.click(button("Open only"));
+    expect(screen.getByText("Peaty: 2 of 2 bottles (100%). Open bottles in the cellar: 86%")).toBeVisible();
+  });
+
+  it("lets a blank wedge be pointed at, focused and chosen", async () => {
+    const { user } = show();
+    await user.selectOptions(picker(), "Ardbeg");
+    await user.click(colorButton("Vs cellar"));
+    expect(filled("Fruity")).toBe(0);
+    await user.hover(wedge("Fruity"));
+    expect(screen.getByText("Fruity: 0 of 4 bottles (0%). Cellar: 27%")).toBeVisible();
+    await user.click(wedge("Fruity"));
+    expect(wedge("Fruity")).toHaveAttribute("aria-selected", "true");
+    wedge("Medicinal").focus();
+    expect(wedge("Medicinal")).toHaveFocus();
+  });
+
+  it.each(THEMES)("writes every name so it is readable in Vs cellar, blank or filled, in %s", async (theme) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    const { user } = show();
+    await user.selectOptions(picker(), "Bowmore");
+    await user.click(colorButton("Vs cellar"));
+    expect(new Set(["Fruity", "Peaty"].map((name) => filled(name) > 0))).toEqual(new Set([true, false]));
+    expectReadableNames(theme);
   });
 
   it("works by keyboard, in order, before the wheel", async () => {

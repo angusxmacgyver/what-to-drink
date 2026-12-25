@@ -75,9 +75,9 @@ export function familySentence(families: FamilyPart[], openOnly = false): string
   return rarest ? `${most} ${named(rarest)} is the rarest.` : most;
 }
 
-/** A term's count and Share, such as "374 of 648 bottles (58%)". `total` is how many bottles were counted. */
-export function shareText({ count, share }: WheelPart, total: number): string {
-  return `${count} of ${total} ${total === 1 ? "bottle" : "bottles"} (${pct(share)})`;
+/** A term's count and Share, such as "87 of 92 bottles (95%). Cellar: 58%". `total` is how many bottles were counted. */
+export function shareText({ count, share, cellarText }: WheelPart & { cellarText?: string }, total: number): string {
+  return `${count} of ${total} ${total === 1 ? "bottle" : "bottles"} (${pct(share)})${cellarText ? `. ${cellarText}` : ""}`;
 }
 
 export type CarryingExpression = LibraryRow & { open: boolean; locations: string[] };

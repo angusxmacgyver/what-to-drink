@@ -5,26 +5,50 @@ import { ChipSelect } from "./ChipSelect";
 import { ExpressionList } from "./ExpressionList";
 import { cellarWheel, familySentence, pickableProducers } from "../lib/cellarWheel";
 import { usePhone } from "../lib/usePhone";
-import { wedges } from "../lib/wheelDrawing";
+import { setAgainstCellar, wedges } from "../lib/wheelDrawing";
 
 type Props = {
   catalog: Catalog;
 };
 
+/** Two choices side by side, in the style of the Library's List/Grid switch. `on` is the second one. */
+function Switch({ label, choices, on, onChange }: { label: string; choices: [string, string]; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="view-toggle" role="group" aria-label={label}>
+      {choices.map((choice, i) => (
+        <button key={choice} type="button" aria-pressed={on === (i === 1)} onClick={() => onChange(i === 1)}>
+          {choice}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Flavor({ catalog }: Props) {
   /** Empty for the whole cellar. */
   const [producer, setProducer] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
+  const [vsCellar, setVsCellar] = useState(false);
+  const pick = (name: string) => {
+    setProducer(name);
+    if (!name) setVsCellar(false);
+  };
   const producers = useMemo(() => pickableProducers(catalog.bottles), [catalog]);
-  if (producer && !producers.includes(producer)) setProducer("");
-  const inView = useMemo(
-    () => catalog.bottles.filter((bottle) => (!producer || bottle.distillery === producer) && (!openOnly || bottle.status === "Open")),
-    [catalog, producer, openOnly],
-  );
+  if (producer && !producers.includes(producer)) pick("");
+  const counted = useMemo(() => catalog.bottles.filter(({ status }) => !openOnly || status === "Open"), [catalog, openOnly]);
+  const inView = useMemo(() => counted.filter(({ distillery }) => !producer || distillery === producer), [counted, producer]);
   const cellar = useMemo(() => cellarWheel(catalog.wheel, inView, catalog.bottles), [catalog, inView]);
   const phone = usePhone();
-  const all = useMemo(() => wedges(cellar.families), [cellar]);
-  const drawn = useMemo(() => wedges(cellar.families, phone), [cellar, phone]);
+  /** What a picked Producer is compared with. */
+  const against = useMemo(() => (producer ? cellarWheel(catalog.wheel, counted, catalog.bottles) : null), [catalog, counted, producer]);
+  const [all, drawn] = useMemo(
+    () =>
+      [false, phone].map((onPhone) => {
+        const own = wedges(cellar.families, onPhone);
+        return against ? setAgainstCellar(own, wedges(against.families, onPhone), { vsCellar, openOnly }) : own;
+      }),
+    [cellar, against, phone, vsCellar, openOnly],
+  );
   const [chosenId, setChosenId] = useState<string | null>(null);
   const chosen = all.find(({ id }) => id === chosenId);
   // A Phone draws no Descriptors: they are chosen under the wheel, which marks the Subgroup they belong to.
@@ -44,21 +68,15 @@ export function Flavor({ catalog }: Props) {
         <div className="flavor-controls">
           <label>
             Producer
-            <select value={producer} onChange={(event) => setProducer(event.target.value)}>
+            <select value={producer} onChange={(event) => pick(event.target.value)}>
               <option value="">Whole cellar</option>
               {producers.map((name) => (
                 <option key={name}>{name}</option>
               ))}
             </select>
           </label>
-          <div className="view-toggle" role="group" aria-label="Bottles">
-            <button type="button" aria-pressed={!openOnly} onClick={() => setOpenOnly(false)}>
-              All bottles
-            </button>
-            <button type="button" aria-pressed={openOnly} onClick={() => setOpenOnly(true)}>
-              Open only
-            </button>
-          </div>
+          <Switch label="Bottles" choices={["All bottles", "Open only"]} on={openOnly} onChange={setOpenOnly} />
+          {producer ? <Switch label="Color by" choices={["Share", "Vs cellar"]} on={vsCellar} onChange={setVsCellar} /> : null}
         </div>
       ) : null}
       {catalog.wheel.length === 0 ? (

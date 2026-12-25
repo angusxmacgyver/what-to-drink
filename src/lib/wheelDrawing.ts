@@ -1,9 +1,13 @@
+import { pct } from "./analytics";
 import type { FamilyPart, SubgroupPart, WheelPart } from "./cellarWheel";
 import { wheelColorClass } from "./colors";
 import type { WheelLevel } from "./wheel";
 
 /** The Share at which an outer wedge reaches its Family's full color. At 100% these rings would look washed out. */
 const FULL_COLOR_SHARE = { subgroup: 0.65, descriptor: 0.45 };
+
+/** In Vs cellar, how far above the cellar's Share full color is reached. One scale for every ring, so a gap looks the same anywhere. */
+const FULL_COLOR_GAP = 0.4;
 
 /** A Family some bottle carries is always in full color, as on the Library's wheels, so it is the key to the rings outside it. */
 const strengthOf = (level: WheelLevel, share: number) =>
@@ -19,6 +23,8 @@ export type Wedge = WheelPart & {
   level: WheelLevel;
   colorClass: string;
   strength: number;
+  /** With a Producer picked, what its numbers add, such as "Cellar: 58%". */
+  cellarText?: string;
   start: number;
   end: number;
 };
@@ -65,6 +71,21 @@ export function wedges(families: FamilyPart[], phone = false): Wedge[] {
     }
   }
   return drawn;
+}
+
+/**
+ * A Producer's wedges with the cellar's Share added. In Vs cellar they are filled by how far they are above it, and blank at or below it.
+ * `cellar` is the same wheel drawn for the cellar, so the two match wedge for wedge.
+ */
+export function setAgainstCellar(drawn: Wedge[], cellar: Wedge[], { vsCellar, openOnly }: { vsCellar: boolean; openOnly: boolean }): Wedge[] {
+  return drawn.map((wedge, i) => {
+    const gap = wedge.share - cellar[i].share;
+    return {
+      ...wedge,
+      cellarText: `${openOnly ? "Open bottles in the cellar" : "Cellar"}: ${pct(cellar[i].share)}`,
+      strength: vsCellar ? Math.min(1, Math.max(0, gap / FULL_COLOR_GAP)) : wedge.strength,
+    };
+  });
 }
 
 /** The wedge an arrow key goes to: round the ring, in to the parent, or out to the first of its own. */
