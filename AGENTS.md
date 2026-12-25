@@ -25,6 +25,7 @@ These rules apply to every agent in this repo, whatever the tool. The owner revi
 - **Atomic commits** in Conventional Commit form (`feat(filters): ...`, `docs(project): ...`). The owner approves the commit before you make it.
 - **Check before you say done:** `npx tsc -b`, `npm test`, and `npm run build` all pass. Say which ones you ran.
   - **Docs-only exception:** when every changed file is Markdown, don't run them. Say in the PR that they were skipped because it is docs only. Any other file in the change brings the checks back.
+  - **Keep the checks light:** `npm test` runs at most four test workers, set in `vite.config.ts`. Don't raise the limit or override it. Run the three checks one at a time. While working, run only the test files you need (`npx vitest run <file>`), and run the full suite once at the end.
 - **Keep the record true.** If your change makes `PROJECT.md` or `GLOSSARY.md` wrong, fix them in the same commit. If a ticket's order or status changed, update the **Next session** paragraph in `PROJECT.md`.
 - **Say what you did not do.** End every turn with what is finished, what is in progress, and what you left alone. Do not leave work half-done between turns without saying so.
 - **Data and secrets:** never commit `.env`, `.dev.vars`, or the owner's workbook. Never run a full replace or any write against the live D1 database.
