@@ -55,6 +55,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **24 Dec 2026:** Clearing the search or all filters holds your place in the Library: an open Detail in view stays where it is, or else the first expression below the Distillery banner does. ([#143](https://github.com/angusxmacgyver/what-to-drink/issues/143))
 - **24 Dec 2026:** The Library bar has a search box in place of its filter chips: the same search as the drawer's, with a clear button, so a bottle can be found from anywhere in the Library. ([#139](https://github.com/angusxmacgyver/what-to-drink/issues/139))
 - **24 Dec 2026:** The app has a new dark and light look: stencilled Distillery banners, each row led by its Flavor Wheel's Wheel picture, and on a Phone a Pinned line that holds an open expression under its banner. ([#122](https://github.com/angusxmacgyver/what-to-drink/issues/122))
 - **16 Dec 2026:** On a phone's narrow screen the Library's List shows one line per expression and Grid a Wheel picture mosaic, and an open expression and the Pick hold their place when the window crosses the breakpoint. ([#107](https://github.com/angusxmacgyver/what-to-drink/issues/107))

@@ -714,6 +714,34 @@ export function Library({
     if (moved) window.scrollBy({ top: moved, behavior: "instant" });
   }
 
+  /** Clearing brings bottles back above what was in view. Holds the open Detail still, or else the first expression clear of the banner. */
+  function changeFilters(next: FilterState) {
+    // The page's tray hides Place, so its Clear all leaves Place set.
+    const clearsAll = activeFilterCount(next) < filterCount && activeFilterCount({ ...next, place: null }) === 0;
+    const [was, now] = [filters.search.trim(), next.search.trim()];
+    const shortensSearch = now !== was && was.startsWith(now);
+    const held = clearsAll || shortensSearch ? inView() : undefined;
+    if (!held) return onFilters(next);
+    const before = held.getBoundingClientRect().top;
+    flushSync(() => onFilters(next));
+    // Some browsers have already held the page by now, so only what is left is scrolled.
+    const moved = held.isConnected ? held.getBoundingClientRect().top - before : 0;
+    if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+  }
+
+  function inView(): HTMLElement | undefined {
+    // The Library bar covers the foot of the screen, and a phone's keyboard lifts it.
+    const end = document.querySelector(".library-bar.on")?.getBoundingClientRect().top ?? window.innerHeight;
+    const onScreen = (el: HTMLElement) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top < end && bottom > bannerFoot(el);
+    };
+    const detail = document.querySelector<HTMLElement>(".distillery-groups .detail");
+    if (detail && onScreen(detail)) return detail;
+    const rows = [...document.querySelectorAll<HTMLElement>("[id^='library-']")].filter(onScreen);
+    return rows.find((row) => !isCovered(row)) ?? rows[0];
+  }
+
   useEffect(() => {
     if (!openKey || filtersOpen) return;
     const onKey = (event: KeyboardEvent) => {
@@ -755,7 +783,7 @@ export function Library({
       </header>
       {activeFilterCount({ ...filters, place: null }) > 0 ? (
         <div className="library-applied">
-          <AppliedTray filters={filters} wheel={wheel} onChange={onFilters} flagId={flagId} hidePlace />
+          <AppliedTray filters={filters} wheel={wheel} onChange={changeFilters} flagId={flagId} hidePlace />
         </div>
       ) : null}
       {nothingMatches ? (
@@ -788,7 +816,7 @@ export function Library({
       <LibraryBar
         headerGone={headerGone}
         search={filters.search}
-        onSearch={(search) => onFilters({ ...filters, search })}
+        onSearch={(search) => changeFilters({ ...filters, search })}
         pool={pool.length}
         onPick={makePick}
       />
@@ -796,7 +824,7 @@ export function Library({
         <FilterDrawer
           filters={filters}
           wheel={wheel}
-          onChange={onFilters}
+          onChange={changeFilters}
           available={filtered.length}
           onUndo={onUndo}
           canUndo={canUndo}
@@ -833,7 +861,7 @@ export function Library({
             filtersButton.current?.focus();
           }}
         >
-          <Filters bottles={bottles} wheel={wheel} filters={filters} onChange={onFilters} showStatus showGeo />
+          <Filters bottles={bottles} wheel={wheel} filters={filters} onChange={changeFilters} showStatus showGeo />
         </FilterDrawer>
       ) : null}
     </section>
