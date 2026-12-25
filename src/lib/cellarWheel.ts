@@ -3,7 +3,7 @@ import { pct } from "./analytics";
 import { groupLibrary, uniqueTags, type LibraryRow } from "./library";
 import { inPictureOrder, normalize, type WheelTerms } from "./wheel";
 
-/** A Descriptor is drawn once this many bottles carry it. */
+/** A Descriptor is drawn once this many live bottles carry it. */
 const BOTTLES_TO_DRAW_DESCRIPTOR = 3;
 
 /** A term on the Cellar wheel: the bottles that carry it, and their Share of the bottles counted. */
@@ -17,8 +17,9 @@ export type CellarWheel = { bottles: number; families: FamilyPart[] };
 /**
  * The Flavor Wheel counted over these bottles, in the order it is drawn. A bottle carries a Subgroup it lists
  * or has a Descriptor under, and a Family it lists or has a Subgroup under. Stray terms are ignored.
+ * `live` is every live bottle. It alone decides which Descriptors are drawn, so the wedges stay put whichever bottles are counted.
  */
-export function cellarWheel(wheel: WheelFamily[], bottles: WheelTerms[]): CellarWheel {
+export function cellarWheel(wheel: WheelFamily[], bottles: WheelTerms[], live = bottles): CellarWheel {
   const terms = bottles.map((bottle) => ({
     bottle,
     families: new Set(bottle.wheelFamilies.map(normalize)),
@@ -34,6 +35,9 @@ export function cellarWheel(wheel: WheelFamily[], bottles: WheelTerms[]): Cellar
   const hasFamily = (bottle: Terms, family: WheelFamily) =>
     bottle.families.has(normalize(family.name)) || family.subgroups.some((subgroup) => hasSubgroup(bottle, subgroup));
 
+  const liveDescriptors = live.map((bottle) => new Set(bottle.wheelDescriptors.map(normalize)));
+  const isDrawn = (name: string) => liveDescriptors.filter((names) => names.has(normalize(name))).length >= BOTTLES_TO_DRAW_DESCRIPTOR;
+
   const counted = terms.filter((bottle) => wheel.some((family) => hasFamily(bottle, family)));
   const part = (name: string, carries: (bottle: Terms) => boolean): WheelPart => {
     const carriers = counted.filter(carries).map(({ bottle }) => bottle);
@@ -45,9 +49,7 @@ export function cellarWheel(wheel: WheelFamily[], bottles: WheelTerms[]): Cellar
     color: family.color,
     subgroups: family.subgroups.map((subgroup) => ({
       ...part(subgroup.name, (bottle) => hasSubgroup(bottle, subgroup)),
-      descriptors: subgroup.descriptors
-        .map((name) => part(name, (bottle) => hasDescriptor(bottle, name)))
-        .filter(({ count }) => count >= BOTTLES_TO_DRAW_DESCRIPTOR),
+      descriptors: subgroup.descriptors.filter(isDrawn).map((name) => part(name, (bottle) => hasDescriptor(bottle, name))),
     })),
   }));
   return { bottles: counted.length, families };

@@ -50,6 +50,17 @@ describe("cellarWheel", () => {
     expect(counts([orange, orange, orange])).toHaveProperty("orange", 3);
   });
 
+  it("draws the Descriptors three live bottles carry, whichever bottles are counted", () => {
+    const orange = tasted({ descriptors: ["orange"] });
+    const raisin = tasted({ descriptors: ["raisin"] });
+    const live = [orange, orange, orange, raisin, raisin];
+    const drawn = (bottles: Bottles) =>
+      cellarWheel(wheel, bottles, live).families.flatMap(({ subgroups }) => subgroups.flatMap(({ descriptors }) => descriptors.map(({ name, count }) => [name, count])));
+    expect(drawn([orange])).toEqual([["orange", 1]]);
+    expect(drawn([raisin])).toEqual([["orange", 0]]);
+    expect(drawn([])).toEqual([["orange", 0]]);
+  });
+
   it("takes each Share from the bottles that carry a term, leaving out untasted and stray-only bottles", () => {
     const { bottles, families } = cellarWheel(wheel, [
       tasted({ families: ["Peaty"] }),
