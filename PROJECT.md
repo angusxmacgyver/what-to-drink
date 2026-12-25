@@ -16,7 +16,7 @@
 - **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
-- **Flavor:** grilled with the owner on 25 Dec 2026, not built. A new screen that starts with the Cellar wheel. See **Flavor** under **In GitHub**, and ADR 0004.
+- **Flavor:** grilled with the owner on 25 Dec 2026, not built. A new screen that starts with the Cellar wheel: #146, then #147, which #146 blocks. Both are `ready-for-agent`. See **Flavor** under **In GitHub**, and ADR 0004.
 - **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
@@ -318,7 +318,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #46 is the Last Poured sash, blocked by #38, #39, and #34.
 - **#34 Finish the Last Poured sash.** `needs-triage`, and it needs owner time. The owner chose the Sash look (a copper left-edge strip with a "LAST POURED" tab), but the spacing waits on a font decision: keep Google Fonts, or serve the fonts from the app. The prototype is on the throwaway branch `prototype/last-poured-sash`, which is never merged. #46 (the sash ticket) waits on #34. The rest of #9 doesn't.
 
-- **Flavor.** A new screen for interactive flavor charts, while Analytics stays about counts (ADR 0004). In order: the Cellar wheel, which replaces the Palate word cloud; a flavor compare with presets, which replaces the flavor radar; then building your own two sides of the compare. The last two still need grilling.
+- **Flavor.** A new screen for interactive flavor charts, while Analytics stays about counts (ADR 0004). In order: the Cellar wheel (#146 for the whole cellar, #147 for one Producer), which replaces the Palate word cloud; a flavor compare with presets, which replaces the flavor radar; then building your own two sides of the compare. The last two still need grilling and have no issues yet.
   - **What the Cellar wheel counts.** Two switches decide it: All bottles or Open only, and Share or Vs cellar. "All" means every live bottle, open and closed. The Graveyard is never counted, and neither is a bottle with no wheel terms.
 
     | Showing | Bottles | Color by | Bottles on the wheel | Compared with | Smokey, as an example |
