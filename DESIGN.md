@@ -62,6 +62,8 @@ The reskin may rearrange a screen. It doesn't change what a screen shows or does
 
 Family names on a lit Wheel band are `#111814` in dark and `#ffffff` in light. On an unlit band, which is drawn at 26% opacity, they use the Text color.
 
+**Names on the Cellar wheel are an exception:** pure black `#000000` or pure white `#ffffff`, whichever reads better on that wedge. The Text and on-wheel colors drop to about 4:1 on some half-strength fills. Black or white is always at least 4.5:1.
+
 **Profile colors don't change.** They stay as they are in the app today, the same in both themes.
 
 ## Type
@@ -191,6 +193,12 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - In the Peat chart, Not peaty uses the Control edge color, with a gap in the page color between slices. Untagged uses the Text color. The legend names each slice and gives its count.
 - The radar's Open bottles line uses the Text color.
 - Labels are 14px, headline figures 32px, and corners 4px.
+
+### Cellar wheel
+
+- It fills its column, up to 760px across: Families inside, Subgroups in the middle, Descriptors outside. Hairlines separate the wedges.
+- A bigger Share moves a wedge from the page color toward its full Family color, reached at a Share of 100% for a Family, 65% for a Subgroup and 45% for a Descriptor.
+- At full size, names are at most 17px for Families, 13px for Subgroups and 11px for Descriptors, and smaller in a wedge too narrow for that. A name that would be under 9px is hidden, and its wedge stays.
 
 ### Icons and motion
 

@@ -72,13 +72,13 @@ describe("the type scale", () => {
     for (const selector of LETTERING) expect(sized.some((one) => one.selector === selector)).toBe(true);
   });
 
-  /** The Palate cloud sizes each word by how often it appears. */
-  const CLOUD = "PalateCloud.tsx";
+  /** The Palate cloud sizes each word by how often it appears, and the Cellar wheel each name by its wedge. */
+  const PICTURES = ["PalateCloud.tsx", "CellarWheel.tsx"];
 
-  it("sets every inline size in the components from the six steps, apart from the Palate cloud", () => {
+  it("sets every inline size in the components from the six steps, apart from lettering in a picture", () => {
     const components = readdirSync("src/components").filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"));
     const off = components
-      .filter((file) => file !== CLOUD)
+      .filter((file) => !PICTURES.includes(file))
       .flatMap((file) =>
         [...readFileSync(`src/components/${file}`, "utf8").matchAll(/(fontSize|font-size)\s*[:=]\s*(\{[^}]*\}|"[^"]*"|'[^']*'|`[^`]*`)/g)]
           .map(([, , value]) => value.replace(/^[{"'`]|[}"'`]$/g, "").trim().replace(/^["'`]|["'`]$/g, ""))
@@ -86,7 +86,7 @@ describe("the type scale", () => {
           .map((value) => `${file} ${value}`),
       );
     expect(off).toEqual([]);
-    expect(readFileSync(`src/components/${CLOUD}`, "utf8")).toMatch(/fontSize/);
+    for (const file of PICTURES) expect(readFileSync(`src/components/${file}`, "utf8")).toMatch(/fontSize/);
   });
 });
 

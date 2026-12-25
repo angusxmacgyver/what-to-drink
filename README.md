@@ -16,7 +16,7 @@ Live at https://what-to-drink.max-krueger.workers.dev/. A push to `main` deploys
 
 **Analytics** is a picture of the cellar, counted by physical bottle. It follows imports and owner edits.
 
-**Flavor** is how the cellar tastes. It names the two most common Families and the rarest, each with its Share.
+**Flavor** is how the cellar tastes. It names the two most common Families and the rarest, each with its Share, over the Cellar wheel: the whole Flavor Wheel, shaded by how many bottles carry each part.
 
 The owner unlocks with the lock beside the theme switch. Bottle Management can replace the cellar from a workbook or a downloaded bottles.json, add bottles from a workbook, add or edit one bottle, mark one open, or kill one into the Graveyard. Those writes go to the shared catalog, so another device sees them on the next load.
 
@@ -57,7 +57,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
-- **25 Dec 2026:** A new Flavor screen, beside Analytics, opens with a sentence naming the cellar's two most common Families and its rarest, each with its Share of the bottles on the Flavor Wheel. ([#146](https://github.com/angusxmacgyver/what-to-drink/issues/146))
+- **25 Dec 2026:** A new Flavor screen, beside Analytics, draws the Cellar wheel: every Family, Subgroup and common Descriptor, shaded by its Share of the bottles, under a sentence naming the most common Families and the rarest. ([#146](https://github.com/angusxmacgyver/what-to-drink/issues/146))
 - **24 Dec 2026:** Clearing the search or all filters holds your place in the Library: an open Detail in view stays where it is, or else the first expression below the Distillery banner does. ([#143](https://github.com/angusxmacgyver/what-to-drink/issues/143))
 - **24 Dec 2026:** The Library bar has a search box in place of its filter chips: the same search as the drawer's, with a clear button, so a bottle can be found from anywhere in the Library. ([#139](https://github.com/angusxmacgyver/what-to-drink/issues/139))
 - **24 Dec 2026:** The app has a new dark and light look: stencilled Distillery banners, each row led by its Flavor Wheel's Wheel picture, and on a Phone a Pinned line that holds an open expression under its banner. ([#122](https://github.com/angusxmacgyver/what-to-drink/issues/122))

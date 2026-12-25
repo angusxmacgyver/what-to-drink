@@ -1,0 +1,22 @@
+/* Flavor: the Cellar wheel. */
+
+.cellar-wheel {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+}
+
+.cellar-wheel path {
+  stroke: var(--hairline);
+}
+
+/* Black or white, whichever reads better on the wedge. The drawing works out both themes. */
+.cellar-wheel text {
+  font-weight: 500;
+  fill: var(--name-dark);
+  pointer-events: none;
+}
+
+[data-theme="light"] .cellar-wheel text {
+  fill: var(--name-light);
+}
