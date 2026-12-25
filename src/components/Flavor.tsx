@@ -24,7 +24,7 @@ export function Flavor({ catalog }: Props) {
       ) : (
         <>
           <p className="lede">{familySentence(cellar.families)}</p>
-          <CellarWheel families={cellar.families} />
+          <CellarWheel families={cellar.families} bottles={cellar.bottles} />
         </>
       )}
     </section>

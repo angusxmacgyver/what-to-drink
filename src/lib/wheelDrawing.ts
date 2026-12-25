@@ -5,8 +5,19 @@ import type { WheelLevel } from "./wheel";
 /** The Share at which a wedge reaches its Family's full color. Without the lower two, the outer rings look washed out. */
 const FULL_COLOR_SHARE: Record<WheelLevel, number> = { family: 1, subgroup: 0.65, descriptor: 0.45 };
 
-/** One wedge, in degrees clockwise from the top. `strength` is how far it is from the page color to its Family's, 0 to 1. */
-export type Wedge = WheelPart & { level: WheelLevel; colorClass: string; strength: number; start: number; end: number };
+/**
+ * One wedge, in degrees clockwise from the top. `strength` is how far it is from the page color to its Family's, 0 to 1.
+ * `id` is its own name after its parents', so it holds when the counts change.
+ */
+export type Wedge = WheelPart & {
+  id: string;
+  parent: string;
+  level: WheelLevel;
+  colorClass: string;
+  strength: number;
+  start: number;
+  end: number;
+};
 
 /** How many Descriptors wide a Subgroup is. One with none drawn keeps one Descriptor's width. */
 const slotsOf = (subgroup: SubgroupPart) => Math.max(1, subgroup.descriptors.length);
@@ -18,8 +29,11 @@ export function wedges(families: FamilyPart[]): Wedge[] {
   const drawn: Wedge[] = [];
   let at = 0;
   for (const family of families) {
-    const add = (level: WheelLevel, { name, count, share }: WheelPart, slots: number) =>
+    const add = (level: WheelLevel, parent: string, { name, count, share }: WheelPart, slots: number) => {
+      const id = `${parent} > ${name}`;
       drawn.push({
+        id,
+        parent,
         name,
         count,
         share,
@@ -29,18 +43,30 @@ export function wedges(families: FamilyPart[]): Wedge[] {
         start: at * slot,
         end: (at + slots) * slot,
       });
-    add("family", family, slotsIn(family.subgroups));
+      return id;
+    };
+    const familyId = add("family", "", family, slotsIn(family.subgroups));
     for (const subgroup of family.subgroups) {
-      add("subgroup", subgroup, slotsOf(subgroup));
+      const subgroupId = add("subgroup", familyId, subgroup, slotsOf(subgroup));
       const first = at;
       for (const descriptor of subgroup.descriptors) {
-        add("descriptor", descriptor, 1);
+        add("descriptor", subgroupId, descriptor, 1);
         at += 1;
       }
       at = first + slotsOf(subgroup);
     }
   }
   return drawn;
+}
+
+/** The wedge an arrow key goes to: round the ring, in to the parent, or out to the first of its own. */
+export function wedgeToward(key: string, from: Wedge, drawn: Wedge[]): Wedge | undefined {
+  if (key === "ArrowUp") return drawn.find(({ id }) => id === from.parent);
+  if (key === "ArrowDown") return drawn.find(({ parent }) => parent === from.id);
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[key];
+  if (!step) return undefined;
+  const ring = drawn.filter(({ level }) => level === from.level);
+  return ring[(ring.indexOf(from) + step + ring.length) % ring.length];
 }
 
 type ThemeColors = { page: string; wedge: Record<string, string> };

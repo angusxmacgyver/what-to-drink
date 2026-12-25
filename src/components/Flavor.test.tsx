@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Bottle, Catalog, WheelFamily } from "../types";
 import { applied } from "../test/cascade";
@@ -58,7 +59,7 @@ describe("the Flavor screen", () => {
 });
 
 describe("the Cellar wheel", () => {
-  const drawing = () => screen.getByRole("img", { name: "Cellar wheel" });
+  const drawing = () => screen.getByRole("listbox", { name: "Cellar wheel" });
   const names = () => [...drawing().querySelectorAll("text")].map((name) => name.textContent);
   const orange = () => visitBottle({ id: `bottle-${(nextId += 1)}`, wheelDescriptors: ["orange"] });
   const show = () => render(<Flavor catalog={catalog([orange(), orange(), orange(), tasting("Peaty")])} />);
@@ -95,12 +96,104 @@ describe("the Cellar wheel", () => {
   });
 });
 
+describe("using the Cellar wheel", () => {
+  const orange = () => visitBottle({ id: `bottle-${(nextId += 1)}`, wheelDescriptors: ["orange"] });
+  const start = () => {
+    const shown = render(<Flavor catalog={catalog([orange(), orange(), orange(), tasting("Peaty")])} />);
+    return { ...shown, user: userEvent.setup() };
+  };
+  const wedge = (name: string) => screen.getByRole("option", { name: new RegExp(`^${name},`) });
+  const chosen = () => screen.queryAllByRole("option", { selected: true }).map((one) => one.getAttribute("aria-label")!.split(",")[0]);
+  const HINT = "Point at a wedge, or choose one, to see its count and Share.";
+
+  it("says each wedge's name, level, count and Share", () => {
+    start();
+    expect(screen.getAllByRole("option").map((one) => one.getAttribute("aria-label")).slice(0, 5)).toEqual([
+      "Fruity, Family, 3 of 4 bottles, 75%",
+      "Citric, Subgroup, 3 of 4 bottles, 75%",
+      "orange, Descriptor, 3 of 4 bottles, 75%",
+      "Peaty, Family, 1 of 4 bottles, 25%",
+      "Medicinal, Subgroup, 0 of 4 bottles, 0%",
+    ]);
+  });
+
+  it("starts with nothing chosen, and shows a wedge's count and Share while it is pointed at", async () => {
+    const { user } = start();
+    expect(chosen()).toEqual([]);
+    expect(screen.getByText(HINT)).toBeVisible();
+    await user.hover(wedge("Peaty"));
+    expect(screen.getByText("Peaty: 1 of 4 bottles (25%)")).toBeVisible();
+    await user.unhover(wedge("Peaty"));
+    expect(screen.getByText(HINT)).toBeVisible();
+  });
+
+  it("keeps a chosen wedge's count shown, and clears the choice when it is chosen again", async () => {
+    const { user } = start();
+    await user.click(wedge("orange"));
+    expect(chosen()).toEqual(["orange"]);
+    await user.hover(wedge("Peaty"));
+    expect(screen.getByText(/^Peaty: 1 of 4/)).toBeVisible();
+    await user.unhover(wedge("Peaty"));
+    expect(screen.getByText("orange: 3 of 4 bottles (75%)")).toBeVisible();
+    await user.click(wedge("Peaty"));
+    expect(chosen()).toEqual(["Peaty"]);
+    await user.click(wedge("Peaty"));
+    expect(chosen()).toEqual([]);
+  });
+
+  it("clears the choice on Escape, wherever the focus is", async () => {
+    const { user } = start();
+    await user.click(wedge("orange"));
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard("{Escape}");
+    expect(chosen()).toEqual([]);
+  });
+
+  it("is one stop for Tab, and the arrows go round a ring, out to a wedge's own and back in", async () => {
+    const { user } = start();
+    await user.tab();
+    expect(wedge("Fruity")).toHaveFocus();
+    expect(screen.getByText("Fruity: 3 of 4 bottles (75%)")).toBeVisible();
+    await user.keyboard("{ArrowRight}");
+    expect(wedge("Peaty")).toHaveFocus();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(wedge("Winey")).toHaveFocus();
+    await user.keyboard("{ArrowRight}{ArrowDown}{ArrowDown}");
+    expect(wedge("orange")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(wedge("orange")).toHaveFocus();
+    await user.keyboard("{ArrowUp}{ArrowRight}");
+    expect(wedge("Medicinal")).toHaveFocus();
+    await user.tab();
+    expect(document.body).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(wedge("Medicinal")).toHaveFocus();
+  });
+
+  it("chooses the focused wedge with Enter or Space", async () => {
+    const { user } = start();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(chosen()).toEqual(["Fruity"]);
+    await user.keyboard(" ");
+    expect(chosen()).toEqual([]);
+  });
+
+  it("forgets the choice when you leave the screen", async () => {
+    const { user, unmount } = start();
+    await user.click(wedge("orange"));
+    unmount();
+    start();
+    expect(chosen()).toEqual([]);
+  });
+});
+
 describe("an empty Flavor screen", () => {
   it("says the cellar has no Flavor Wheel", () => {
     render(<Flavor catalog={catalog([tasting("Peaty")], { wheel: [] })} />);
     expect(screen.getByText("This cellar has no Flavor Wheel yet, so there is nothing to draw.")).toBeVisible();
     expect(screen.queryByText(/most common/)).toBeNull();
-    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it.each([
@@ -111,6 +204,6 @@ describe("an empty Flavor screen", () => {
     render(<Flavor catalog={catalog(bottles)} />);
     expect(screen.getByText("No bottle in the cellar has a term on the Flavor Wheel yet, so there is nothing to draw.")).toBeVisible();
     expect(screen.queryByText(/most common/)).toBeNull();
-    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });

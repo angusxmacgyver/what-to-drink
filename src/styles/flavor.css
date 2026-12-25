@@ -6,6 +6,41 @@
   max-width: 760px;
 }
 
+/* The wheel can be taller than the screen, so its reading stays in view. */
+.wheel-reading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-8) 0;
+  background: var(--page);
+}
+
+.cellar-wheel [role="option"] {
+  cursor: pointer;
+  outline: none;
+}
+
+/* Thin, or it hides the names on the outer ring. Drawn last, so no neighbor covers it. The keyboard's is dashed, to tell it from the chosen wedge's. */
+.cellar-wheel .wheel-outline path {
+  fill: none;
+  stroke: var(--page);
+  stroke-width: 4;
+  pointer-events: none;
+}
+
+.cellar-wheel .wheel-outline path + path {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.cellar-wheel .wheel-outline.pointed path + path { stroke-width: 1; }
+
+.cellar-wheel .wheel-outline.focused path + path {
+  stroke: var(--focus);
+  stroke-dasharray: 8 4;
+}
+
 .cellar-wheel path {
   stroke: var(--hairline);
 }
