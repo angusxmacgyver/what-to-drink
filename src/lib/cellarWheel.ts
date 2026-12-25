@@ -1,5 +1,5 @@
 import type { Bottle, WheelFamily } from "../types";
-import { pct } from "./analytics";
+import { pct, tally } from "./analytics";
 import { groupLibrary, uniqueTags, type LibraryRow } from "./library";
 import { inPictureOrder, normalize, type WheelTerms } from "./wheel";
 
@@ -55,13 +55,23 @@ export function cellarWheel(wheel: WheelFamily[], bottles: WheelTerms[], live = 
   return { bottles: counted.length, families };
 }
 
+/** A Producer can be picked once it has this many live bottles, with or without wheel terms. */
+const BOTTLES_TO_PICK_PRODUCER = 3;
+
+/** The Producers that can be picked, most live bottles first and ties by name. */
+export function pickableProducers(live: Bottle[]): string[] {
+  return tally(live.map(({ distillery }) => distillery).filter(Boolean))
+    .filter(({ count }) => count >= BOTTLES_TO_PICK_PRODUCER)
+    .map(({ label }) => label);
+}
+
 /** The two most common Families and the rarest, each with its Share. Only a Family some bottle carries is common. */
-export function familySentence(families: FamilyPart[]): string {
+export function familySentence(families: FamilyPart[], openOnly = false): string {
   const ranked = [...families].sort((a, b) => b.count - a.count);
   const common = ranked.filter((family) => family.count > 0).slice(0, 2);
   const rarest = ranked.slice(common.length).at(-1);
   const named = (family: FamilyPart) => `${family.name} (${pct(family.share)})`;
-  const most = `${common.map(named).join(" and ")} ${common.length === 1 ? "is the most common Family" : "are the most common Families"} in the cellar.`;
+  const most = `${common.map(named).join(" and ")} ${common.length === 1 ? "is the most common Family" : "are the most common Families"} ${openOnly ? "among open bottles" : "in the cellar"}.`;
   return rarest ? `${most} ${named(rarest)} is the rarest.` : most;
 }
 

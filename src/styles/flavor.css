@@ -1,5 +1,25 @@
 /* Flavor: the Cellar wheel, and the expressions behind a chosen wedge. */
 
+.flavor-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-12);
+}
+
+.flavor-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--type-14);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .flavor-controls label { width: 100%; }
+}
+
 .cellar-wheel {
   display: block;
   width: 100%;

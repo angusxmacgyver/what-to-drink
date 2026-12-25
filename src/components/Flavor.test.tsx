@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import seeded from "../../data/bottles.json";
@@ -25,6 +25,9 @@ const wheel: WheelFamily[] = [
 let nextId = 0;
 const tasting = (...wheelFamilies: string[]) => visitBottle({ id: `bottle-${(nextId += 1)}`, wheelFamilies });
 const catalog = (bottles: Bottle[], overrides: Partial<Catalog> = {}): Catalog => ({ ...visitCatalog, wheel, bottles, ...overrides });
+
+/** The wheel's own options. The picker has some too. */
+const wedges = () => within(screen.getByRole("listbox", { name: "Cellar wheel" })).getAllByRole("option");
 
 describe("the Flavor screen", () => {
   it("opens with a sentence naming the two most common Families and the rarest, each with its Share", () => {
@@ -75,14 +78,14 @@ describe("the Cellar wheel", () => {
     const wide = (width: number) => vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ width } as DOMRect);
     wide(760);
     show();
-    const wedges = drawing().querySelectorAll("path").length;
+    const drawn = drawing().querySelectorAll("path").length;
     expect(names()).toContain("orange");
     cleanup();
     wide(600);
     show();
     expect(names()).not.toContain("orange");
     expect(names()).toContain("Citric");
-    expect(drawing().querySelectorAll("path")).toHaveLength(wedges);
+    expect(drawing().querySelectorAll("path")).toHaveLength(drawn);
   });
 
   it("centers names between their ring's edges, and moves one outward only where its wedge is too narrow", () => {
@@ -120,12 +123,16 @@ describe("using the Cellar wheel", () => {
     return { ...shown, user: userEvent.setup() };
   };
   const wedge = (name: string) => screen.getByRole("option", { name: new RegExp(`^${name},`) });
-  const chosen = () => screen.queryAllByRole("option", { selected: true }).map((one) => one.getAttribute("aria-label")!.split(",")[0]);
+  const chosen = () => wedges().filter((one) => one.getAttribute("aria-selected") === "true").map((one) => one.getAttribute("aria-label")!.split(",")[0]);
+  /** Past the three controls. */
+  const tabToWheel = async (user: ReturnType<typeof userEvent.setup>) => {
+    for (let stop = 0; stop < 4; stop += 1) await user.tab();
+  };
   const HINT = "Point at a wedge, or choose one, to see its count and Share.";
 
   it("says each wedge's name, level, count and Share", () => {
     start();
-    expect(screen.getAllByRole("option").map((one) => one.getAttribute("aria-label")).slice(0, 5)).toEqual([
+    expect(wedges().map((one) => one.getAttribute("aria-label")).slice(0, 5)).toEqual([
       "Fruity, Family, 3 of 4 bottles, 75%",
       "Citric, Subgroup, 3 of 4 bottles, 75%",
       "orange, Descriptor, 3 of 4 bottles, 75%",
@@ -168,7 +175,7 @@ describe("using the Cellar wheel", () => {
 
   it("is one stop for Tab, and the arrows go round a ring, out to a wedge's own and back in", async () => {
     const { user } = start();
-    await user.tab();
+    await tabToWheel(user);
     expect(wedge("Fruity")).toHaveFocus();
     expect(screen.getByText("Fruity: 3 of 4 bottles (75%)")).toBeVisible();
     await user.keyboard("{ArrowRight}");
@@ -190,7 +197,7 @@ describe("using the Cellar wheel", () => {
   it("follows the keyboard past a resting pointer, until the pointer moves to another wedge", async () => {
     const { user } = start();
     await user.hover(wedge("Peaty"));
-    await user.tab();
+    await tabToWheel(user);
     expect(screen.getByText("Fruity: 3 of 4 bottles (75%)")).toBeVisible();
     await user.keyboard("{ArrowDown}");
     expect(screen.getByText("Citric: 3 of 4 bottles (75%)")).toBeVisible();
@@ -200,7 +207,7 @@ describe("using the Cellar wheel", () => {
 
   it("chooses the focused wedge with Enter or Space", async () => {
     const { user } = start();
-    await user.tab();
+    await tabToWheel(user);
     await user.keyboard("{Enter}");
     expect(chosen()).toEqual(["Fruity"]);
     await user.keyboard(" ");
@@ -272,8 +279,9 @@ describe("the list behind a wedge", () => {
   it("opens nothing from a line", async () => {
     const user = show();
     await user.click(wedge("orange"));
-    expect(screen.queryAllByRole("button")).toEqual([]);
-    expect(screen.queryAllByRole("link")).toEqual([]);
+    const list = within(screen.getByRole("region", { name: "Expressions with orange" }));
+    expect(list.queryAllByRole("button")).toEqual([]);
+    expect(list.queryAllByRole("link")).toEqual([]);
   });
 
   it("scrolls in its own box beside the wheel from 961px up, and runs down the page below that", async () => {
@@ -291,6 +299,7 @@ describe("the Flavor screen on a Phone", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: phone && query.includes("max-width: 640px"), addEventListener: () => {}, removeEventListener: () => {} }));
   const named = (role: string, name: string) => screen.getByRole(role, { name: new RegExp(`^${name}`) });
   const lines = () => screen.queryAllByRole("listitem").map((line) => line.firstElementChild!.textContent);
+  const chips = () => [...document.querySelectorAll(".chip")].map((chip) => chip.textContent);
   const orange = (distillery: string, ...more: string[]) =>
     visitBottle({ id: distillery, distillery, bottling: "10", wheelDescriptors: ["orange", ...more] });
   const citrus: WheelFamily[] = [{ name: "Fruity", color: "Orange", subgroups: [{ name: "Citric", descriptors: ["orange", "lemon", "lime"] }] }, wheel[1]];
@@ -303,7 +312,7 @@ describe("the Flavor screen on a Phone", () => {
   it("draws two rings, Families and Subgroups, and no Descriptors", () => {
     setPhone(true);
     show();
-    expect(screen.getAllByRole("option").map((one) => one.getAttribute("aria-label")!.split(",")[0])).toEqual(["Fruity", "Citric", "Peaty", "Medicinal"]);
+    expect(wedges().map((one) => one.getAttribute("aria-label")!.split(",")[0])).toEqual(["Fruity", "Citric", "Peaty", "Medicinal"]);
   });
 
   it("keeps every Family and Subgroup name on a 320px screen, for the cellar's own Flavor Wheel", () => {
@@ -322,7 +331,7 @@ describe("the Flavor screen on a Phone", () => {
     await user.click(named("option", "Citric"));
     expect(screen.getByText("Descriptors in Citric")).toBeVisible();
     // Only one bottle carries lime, so it isn't drawn.
-    expect(screen.getAllByRole("button").map((chip) => chip.textContent)).toEqual(["orange4", "lemon3"]);
+    expect(chips()).toEqual(["orange4", "lemon3"]);
     expect(lines()).toHaveLength(4);
 
     await user.click(named("button", "lemon"));
@@ -339,19 +348,33 @@ describe("the Flavor screen on a Phone", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Citric" })).toBeVisible();
   });
 
+  it("keeps a chosen Subgroup's Descriptors for every Producer, counted over its bottles", async () => {
+    setPhone(true);
+    const bottles = ["Ardbeg", "Ardbeg", "Ardbeg", "Oban", "Oban", "Oban"].map((distillery, i) => ({
+      ...orange(distillery, ...(distillery === "Oban" ? ["lemon"] : [])),
+      id: `bottle-${i}`,
+    }));
+    render(<Flavor catalog={catalog(bottles, { wheel: citrus })} />);
+    const user = userEvent.setup();
+    await user.click(named("option", "Citric"));
+    expect(chips()).toEqual(["orange6", "lemon3"]);
+    await user.selectOptions(screen.getByLabelText("Producer"), "Ardbeg");
+    expect(chips()).toEqual(["orange3", "lemon0"]);
+  });
+
   it("lists a chosen Family's expressions, with no Descriptors to choose", async () => {
     setPhone(true);
     const user = show();
     await user.click(named("option", "Fruity"));
     expect(lines()).toHaveLength(4);
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(chips()).toEqual([]);
   });
 
   it("offers no Descriptor chips on a wider screen, where they are wedges", async () => {
     setPhone(false);
     const user = show();
     await user.click(named("option", "Citric"));
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(chips()).toEqual([]);
     expect(named("option", "lemon")).toBeVisible();
   });
 });
@@ -373,5 +396,186 @@ describe("an empty Flavor screen", () => {
     expect(screen.getByText("No bottle in the cellar has a term on the Flavor Wheel yet, so there is nothing to draw.")).toBeVisible();
     expect(screen.queryByText(/most common/)).toBeNull();
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+});
+
+describe("the Flavor screen's controls", () => {
+  const bottle = (distillery: string, overrides: Partial<Bottle> = {}) =>
+    visitBottle({ id: `bottle-${(nextId += 1)}`, distillery, bottling: "10", bottleKey: distillery, wheelFamilies: ["Peaty"], ...overrides });
+  const closed = { status: "Closed" as const };
+  const orange = { wheelFamilies: [], wheelDescriptors: ["orange"] };
+  /** Ardbeg: 2 open, 2 closed. Oban: 3 closed, one untasted. Bowmore: 3 open. Talisker: 2, too few to pick. */
+  const cellar = () => [
+    bottle("Oban", { ...closed, ...orange }),
+    bottle("Oban", { ...closed, ...orange }),
+    bottle("Oban", { ...closed, wheelFamilies: [] }),
+    bottle("Bowmore", orange),
+    bottle("Bowmore"),
+    bottle("Bowmore"),
+    bottle("Ardbeg", { location: "Office" }),
+    bottle("Ardbeg", { location: "Bar", bottling: "Corryvreckan", bottleKey: "corry" }),
+    bottle("Ardbeg", { ...closed, location: "Rack" }),
+    bottle("Ardbeg", { ...closed, location: "Rack", bottling: "Uigeadail", bottleKey: "oogy" }),
+    bottle("Talisker"),
+    bottle("Talisker"),
+  ];
+  const show = (bottles = cellar()) => ({ ...render(<Flavor catalog={catalog(bottles)} />), user: userEvent.setup() });
+  const picker = () => screen.getByLabelText<HTMLSelectElement>("Producer");
+  const button = (name: string) => within(screen.getByRole("group", { name: "Bottles" })).getByRole("button", { name });
+  const wedge = (name: string) => screen.getByRole("option", { name: new RegExp(`^${name}, (Family|Subgroup|Descriptor)`) });
+  const label = (name: string) => wedge(name).getAttribute("aria-label");
+  const lines = () => screen.queryAllByRole("listitem").map((line) => [...line.children].map((part) => part.textContent));
+
+  it("opens on the whole cellar and all bottles, and forgets both controls when you leave", async () => {
+    const { user, unmount } = show();
+    const opening = () => {
+      expect(picker()).toHaveDisplayValue("Whole cellar");
+      expect(button("All bottles")).toHaveAttribute("aria-pressed", "true");
+      expect(button("Open only")).toHaveAttribute("aria-pressed", "false");
+      expect(label("Peaty")).toBe("Peaty, Family, 8 of 11 bottles, 73%");
+    };
+    opening();
+    await user.selectOptions(picker(), "Ardbeg");
+    await user.click(button("Open only"));
+    unmount();
+    show();
+    opening();
+  });
+
+  it("lists each Producer with three or more live bottles, most first and ties by name, whatever Open only says", async () => {
+    const { user } = show();
+    const options = () => [...picker().options].map((option) => option.textContent);
+    expect(options()).toEqual(["Whole cellar", "Ardbeg", "Bowmore", "Oban"]);
+    await user.click(button("Open only"));
+    expect(options()).toEqual(["Whole cellar", "Ardbeg", "Bowmore", "Oban"]);
+  });
+
+  it("counts the picked Producer's bottles, or only its open ones", async () => {
+    const { user } = show();
+    await user.selectOptions(picker(), "Ardbeg");
+    expect(label("Peaty")).toBe("Peaty, Family, 4 of 4 bottles, 100%");
+    expect(screen.getByText("4 Ardbeg bottles are on the wheel.")).toBeVisible();
+    await user.click(button("Open only"));
+    expect(button("Open only")).toHaveAttribute("aria-pressed", "true");
+    expect(label("Peaty")).toBe("Peaty, Family, 2 of 2 bottles, 100%");
+    expect(screen.getByText("2 open Ardbeg bottles are on the wheel.")).toBeVisible();
+  });
+
+  it("counts open bottles for the whole cellar, and the sentence says so", async () => {
+    const { user } = show();
+    await user.click(button("Open only"));
+    expect(label("Peaty")).toBe("Peaty, Family, 6 of 7 bottles, 86%");
+    expect(screen.getByText(/^Peaty \(86%\) and Fruity \(14%\) are the most common Families among open bottles\./)).toBeVisible();
+  });
+
+  it("never moves a wedge", async () => {
+    const { user } = show();
+    const layout = () => wedges().map((one) => one.querySelector("path")!.getAttribute("d"));
+    const before = layout();
+    expect(wedge("orange")).toBeVisible();
+    for (const producer of ["Ardbeg", "Bowmore"]) {
+      await user.selectOptions(picker(), producer);
+      expect(layout()).toEqual(before);
+      await user.click(button("Open only"));
+      expect(layout()).toEqual(before);
+      await user.click(button("All bottles"));
+    }
+  });
+
+  it("lists only the bottles in view, and only where the open ones sit", async () => {
+    const { user } = show();
+    await user.click(wedge("Peaty"));
+    await user.selectOptions(picker(), "Ardbeg");
+    expect(lines()).toEqual([
+      ["Ardbeg 10", "12y · 46% · Open · Office, Rack"],
+      ["Ardbeg Corryvreckan", "12y · 46% · Open · Bar"],
+      ["Ardbeg Uigeadail", "12y · 46% · Closed · Rack"],
+    ]);
+    await user.click(button("Open only"));
+    expect(lines()).toEqual([
+      ["Ardbeg 10", "12y · 46% · Open · Office"],
+      ["Ardbeg Corryvreckan", "12y · 46% · Open · Bar"],
+    ]);
+  });
+
+  it("keeps the chosen wedge when a control changes, and says when no bottle in view carries it", async () => {
+    const { user } = show();
+    await user.click(wedge("orange"));
+    const chosen = () => wedge("orange").getAttribute("aria-selected");
+    await user.selectOptions(picker(), "Ardbeg");
+    expect(chosen()).toBe("true");
+    expect(screen.getByText("No Ardbeg bottle has orange.")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Expressions with orange" })).toBeNull();
+    await user.click(button("Open only"));
+    expect(screen.getByText("No open Ardbeg bottle has orange.")).toBeVisible();
+    await user.selectOptions(picker(), "Bowmore");
+    expect(chosen()).toBe("true");
+    expect(lines()).toHaveLength(1);
+    await user.keyboard("{Escape}");
+    expect(chosen()).toBe("false");
+    expect(picker()).toHaveDisplayValue("Bowmore");
+    expect(button("Open only")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("says when a Producer has nothing open, keeps the controls, and keeps the choice for the way back", async () => {
+    const { user } = show();
+    await user.click(wedge("orange"));
+    await user.click(button("Open only"));
+    await user.selectOptions(picker(), "Oban");
+    expect(screen.getByText("Oban has no open bottles, so there is nothing to draw.")).toBeVisible();
+    expect(screen.queryByRole("listbox", { name: "Cellar wheel" })).toBeNull();
+    expect(screen.queryByText("Choose a wedge to list its expressions.")).toBeNull();
+    await user.click(button("All bottles"));
+    expect(label("orange")).toBe("orange, Descriptor, 2 of 2 bottles, 100%");
+    expect(wedge("orange")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("tells bottles with no wheel terms apart from having nothing open", async () => {
+    const untasted = () => bottle("Oban", { wheelFamilies: [] });
+    const { user } = show([untasted(), untasted(), untasted(), bottle("Ardbeg", closed)]);
+    await user.selectOptions(picker(), "Oban");
+    expect(screen.getByText("No Oban bottle has a term on the Flavor Wheel yet, so there is nothing to draw.")).toBeVisible();
+    await user.click(button("Open only"));
+    expect(screen.getByText("No open Oban bottle has a term on the Flavor Wheel yet, so there is nothing to draw.")).toBeVisible();
+    await user.selectOptions(picker(), "Whole cellar");
+    expect(screen.getByText("No open bottle in the cellar has a term on the Flavor Wheel yet, so there is nothing to draw.")).toBeVisible();
+  });
+
+  it("says when the whole cellar has nothing open", async () => {
+    const { user } = show([bottle("Oban", closed)]);
+    await user.click(button("Open only"));
+    expect(screen.getByText("The cellar has no open bottles, so there is nothing to draw.")).toBeVisible();
+    expect(picker()).toBeVisible();
+  });
+
+  it("goes back to the whole cellar for good when the picked Producer drops below three live bottles", async () => {
+    const bottles = cellar();
+    const { user, rerender } = show(bottles);
+    await user.selectOptions(picker(), "Bowmore");
+    rerender(<Flavor catalog={catalog(bottles.filter((one) => one !== bottles[3]))} />);
+    expect(picker()).toHaveDisplayValue("Whole cellar");
+    expect(label("Peaty")).toBe("Peaty, Family, 8 of 10 bottles, 80%");
+    rerender(<Flavor catalog={catalog(bottles)} />);
+    expect(picker()).toHaveDisplayValue("Whole cellar");
+  });
+
+  it("works by keyboard, in order, before the wheel", async () => {
+    const { user } = show();
+    await user.tab();
+    expect(picker()).toHaveFocus();
+    await user.tab();
+    expect(button("All bottles")).toHaveFocus();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(button("Open only")).toHaveFocus();
+    expect(button("Open only")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("gives the picker a Phone's full width, and every control 44px", () => {
+    show();
+    const field = picker().closest("label")!;
+    expect(applied(field, "width", 640)).toBe("100%");
+    expect(applied(field, "width", 641)).toBeUndefined();
+    for (const control of [picker(), button("All bottles"), button("Open only")]) expect(applied(control, "min-height", 320)).toBe("44px");
   });
 });
