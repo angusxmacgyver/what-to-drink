@@ -18,6 +18,8 @@ Live at https://what-to-drink.max-krueger.workers.dev/. A push to `main` deploys
 
 **Flavor** is how the cellar tastes. It names the two most common Families and the rarest, each with its Share, over the Cellar wheel: the whole Flavor Wheel, with each Family in its own color and the parts outside it shaded by how many bottles carry them. Choosing a part lists the expressions behind it, open ones first, and where they sit. On a Phone the wheel leaves out the Descriptors, and lists them under it instead.
 
+Flavor can also show one Producer, or only the open bottles. With a Producer picked, a sentence says what it has more and less of than the cellar, and Vs cellar colors only the parts it has more of.
+
 The owner unlocks with the lock beside the theme switch. Bottle Management can replace the cellar from a workbook or a downloaded bottles.json, add bottles from a workbook, add or edit one bottle, mark one open, or kill one into the Graveyard. Those writes go to the shared catalog, so another device sees them on the next load.
 
 Scotch Malt Whisky Society bottles are ordinary bottles after import. The SMWS sheet is only a capture format.
@@ -57,6 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **25 Dec 2026:** The Flavor screen can show one Producer or only open bottles, and Vs cellar colors the Cellar wheel by where that Producer's Share is above the cellar's, with a sentence that says the same in words. ([#147](https://github.com/angusxmacgyver/what-to-drink/issues/147))
 - **25 Dec 2026:** The new Flavor screen draws the Cellar wheel, which shades the Flavor Wheel by each part's Share of the cellar and lists the expressions behind a chosen one, and replaces the Palate word cloud in Analytics. ([#146](https://github.com/angusxmacgyver/what-to-drink/issues/146))
 - **24 Dec 2026:** Clearing the search or all filters holds your place in the Library: an open Detail in view stays where it is, or else the first expression below the Distillery banner does. ([#143](https://github.com/angusxmacgyver/what-to-drink/issues/143))
 - **24 Dec 2026:** The Library bar has a search box in place of its filter chips: the same search as the drawer's, with a clear button, so a bottle can be found from anywhere in the Library. ([#139](https://github.com/angusxmacgyver/what-to-drink/issues/139))
