@@ -47,14 +47,14 @@ describe("wedges", () => {
     ]);
   });
 
-  it("reaches full color at a Share of 100% for a Family, 65% for a Subgroup and 45% for a Descriptor", () => {
+  it("draws a Family some bottle carries in full color, and reaches it at a Share of 65% for a Subgroup and 45% for a Descriptor", () => {
     const part = (share: number) => ({ count: 1, share, carriers: [] });
     const strengths = (family: number, subgroup: number, descriptor: number) =>
       wedges([
         { name: "F", color: "Red", ...part(family), subgroups: [{ name: "S", ...part(subgroup), descriptors: [{ name: "D", ...part(descriptor) }] }] },
       ]).map(({ strength }) => strength);
     expect(strengths(0, 0, 0)).toEqual([0, 0, 0]);
-    expect(strengths(0.5, 0.325, 0.225)).toEqual([0.5, 0.5, 0.5]);
+    expect(strengths(0.01, 0.325, 0.225)).toEqual([1, 0.5, 0.5]);
     expect(strengths(1, 0.65, 0.45)).toEqual([1, 1, 1]);
     expect(strengths(1, 1, 1)).toEqual([1, 1, 1]);
   });

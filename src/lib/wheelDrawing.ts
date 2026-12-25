@@ -2,8 +2,12 @@ import type { FamilyPart, SubgroupPart, WheelPart } from "./cellarWheel";
 import { wheelColorClass } from "./colors";
 import type { WheelLevel } from "./wheel";
 
-/** The Share at which a wedge reaches its Family's full color. Without the lower two, the outer rings look washed out. */
-const FULL_COLOR_SHARE: Record<WheelLevel, number> = { family: 1, subgroup: 0.65, descriptor: 0.45 };
+/** The Share at which an outer wedge reaches its Family's full color. At 100% these rings would look washed out. */
+const FULL_COLOR_SHARE = { subgroup: 0.65, descriptor: 0.45 };
+
+/** A Family some bottle carries is always in full color, as on the Library's wheels, so it is the key to the rings outside it. */
+const strengthOf = (level: WheelLevel, share: number) =>
+  level === "family" ? Number(share > 0) : Math.min(1, share / FULL_COLOR_SHARE[level]);
 
 /**
  * One wedge, in degrees clockwise from the top. `strength` is how far it is from the page color to its Family's, 0 to 1.
@@ -41,7 +45,7 @@ export function wedges(families: FamilyPart[], phone = false): Wedge[] {
         carriers,
         level,
         colorClass: wheelColorClass(family.color),
-        strength: Math.min(1, share / FULL_COLOR_SHARE[level]),
+        strength: strengthOf(level, share),
         start: at * slot,
         end: (at + slots) * slot,
       });

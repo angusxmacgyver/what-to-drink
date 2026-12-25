@@ -83,7 +83,7 @@ type Props = {
 };
 
 /**
- * The whole Flavor Wheel, shaded by the Share of bottles that carry each part. A name too small to read is left out,
+ * The whole Flavor Wheel: Families in full color, and the rest shaded by the Share of bottles that carry them. A name too small to read is left out,
  * and the line above gives any wedge's name, count and Share. The wheel is one Tab stop, and the arrow keys move inside it.
  */
 export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) {
