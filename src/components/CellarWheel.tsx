@@ -47,20 +47,25 @@ function shape({ start, end }: Wedge, { inner, outer }: Ring): string {
 
 const lettersWide = (name: string) => [...name].reduce((sum, letter) => sum + LETTER_WIDTHS.find(([like]) => like.test(letter))![1], 0);
 
-/** The largest size, up to `most`, at which a name fits its wedge. A name runs inward from the outer edge, where a wedge is widest. */
-function nameSize({ name, start, end }: Wedge, { inner, outer }: Ring, most: number): number {
-  const letters = lettersWide(name);
-  const angle = radians(Math.min(end - start, 90));
+/** How wide a wedge is, in radians, as far as its name is concerned. */
+const spread = ({ start, end }: Wedge) => radians(Math.min(end - start, 90));
+
+/** The largest size, up to `most`, at which a name fits its wedge. The outer edge has the most room, so a name may have to sit against it. */
+function nameSize(wedge: Wedge, { inner, outer }: Ring, most: number): number {
+  const letters = lettersWide(wedge.name);
+  const angle = spread(wedge);
   return Math.min(most, (outer - inner - 2 * PAD) / letters, (angle * (outer - PAD)) / (LETTER_HEIGHT + angle * letters));
 }
 
-/** Names read left to right on both halves of the wheel. */
-function nameAt({ start, end }: Wedge, { outer }: Ring) {
-  const middle = (start + end) / 2;
-  const edge = outer - PAD;
-  return middle < 180
-    ? { x: edge, textAnchor: "end" as const, transform: `rotate(${middle - 90})` }
-    : { x: -edge, textAnchor: "start" as const, transform: `rotate(${middle + 90})` };
+/**
+ * Names read left to right on both halves of the wheel, centered between their ring's edges. Where the wedge is too narrow
+ * for that, a name moves outward just until its inner end fits.
+ */
+function nameAt(wedge: Wedge, { inner, outer }: Ring, size: number) {
+  const turn = (wedge.start + wedge.end) / 2;
+  const fits = (LETTER_HEIGHT * size) / spread(wedge) + (lettersWide(wedge.name) * size) / 2;
+  const middle = Math.max((inner + outer) / 2, fits);
+  return turn < 180 ? { x: middle, transform: `rotate(${turn - 90})` } : { x: -middle, transform: `rotate(${turn + 90})` };
 }
 
 /** A line round a wedge, over a wider one in the page color so it shows on any fill. */
@@ -167,7 +172,7 @@ export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) 
             >
               <path d={shapeOf(wedge)} style={{ fill: `color-mix(in srgb, var(--family-color) ${strength * 100}%, var(--page))` }} />
               {size * scale >= SMALLEST_NAME ? (
-                <text {...nameAt(wedge, ring)} dy="0.35em" fontSize={size} style={colors as CSSProperties}>
+                <text {...nameAt(wedge, ring, size)} textAnchor="middle" dy="0.35em" fontSize={size} style={colors as CSSProperties}>
                   {name}
                 </text>
               ) : null}

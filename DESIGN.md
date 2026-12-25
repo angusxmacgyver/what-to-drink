@@ -199,7 +199,7 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - It fills its column, up to 760px across: Families inside, Subgroups in the middle, Descriptors outside. Hairlines separate the wedges.
 - A Family is in its full color, as on the Library's wheels, so the inner ring is the key to the others. One that no bottle carries stays the page color.
 - A bigger Share moves a Subgroup or Descriptor from the page color toward its full Family color, reached at a Share of 65% for a Subgroup and 45% for a Descriptor.
-- At full size, names are at most 17px for Families, 13px for Subgroups and 11px for Descriptors, and smaller in a wedge too narrow for that. A name that would be under 9px is hidden, and its wedge stays.
+- At full size, names are at most 17px for Families, 13px for Subgroups and 11px for Descriptors, and smaller in a wedge too narrow for that. They are centered between their ring's edges, and sit further out only where a wedge is too narrow at its center. A name that would be under 9px is hidden, and its wedge stays.
 - The line above the wheel gives the name, count and Share of the wedge pointed at, or else the one focused by keyboard, or else the one chosen. It stays in view while the wheel scrolls.
 - A chosen wedge has a 2px outline in the Text color. The keyboard's is dashed, in the Focus ring color, and the pointer's is 1px. Each has a line in the page color behind it, so it shows on any fill.
 - The wheel is one Tab stop. Left and right go round a ring, up goes in to the parent, and down goes out to a wedge's own.

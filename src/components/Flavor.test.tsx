@@ -85,6 +85,21 @@ describe("the Cellar wheel", () => {
     expect(drawing().querySelectorAll("path")).toHaveLength(wedges);
   });
 
+  it("centers names between their ring's edges, and moves one outward only where its wedge is too narrow", () => {
+    const { wheel: own, bottles } = seeded as unknown as Catalog;
+    render(<Flavor catalog={catalog(bottles, { wheel: own })} />);
+    const middleOf = (name: string) => {
+      const text = [...drawing().querySelectorAll("text")].find((one) => one.textContent === name)!;
+      expect(text).toHaveAttribute("text-anchor", "middle");
+      return Math.abs(Number(text.getAttribute("x")));
+    };
+    // The rings run 62 to 165, 165 to 275 and 275 to 379. Fruity is on the right half of the wheel and Woody on the left.
+    expect(["Fruity", "Woody", "Citric", "New Wood", "lemon", "oak"].map(middleOf)).toEqual([113.5, 113.5, 220, 220, 327, 327]);
+    // One Descriptor wide: at the center it would have to be under 9px.
+    expect(middleOf("Husky")).toBeGreaterThan(220);
+    expect(middleOf("Husky")).toBeLessThan(275);
+  });
+
   it.each(THEMES)("writes every name so it is readable on its wedge, in %s", (theme) => {
     document.documentElement.setAttribute("data-theme", theme);
     show();
