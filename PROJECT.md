@@ -16,6 +16,7 @@
 - **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
+- **Flavor:** grilled with the owner on 25 Dec 2026, not built. A new screen that starts with the Cellar wheel. See **Flavor** under **In GitHub**, and ADR 0004.
 - **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
@@ -317,11 +318,26 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #46 is the Last Poured sash, blocked by #38, #39, and #34.
 - **#34 Finish the Last Poured sash.** `needs-triage`, and it needs owner time. The owner chose the Sash look (a copper left-edge strip with a "LAST POURED" tab), but the spacing waits on a font decision: keep Google Fonts, or serve the fonts from the app. The prototype is on the throwaway branch `prototype/last-poured-sash`, which is never merged. #46 (the sash ticket) waits on #34. The rest of #9 doesn't.
 
+- **Flavor.** A new screen for interactive flavor charts, while Analytics stays about counts (ADR 0004). In order: the Cellar wheel, which replaces the Palate word cloud; a flavor compare with presets, which replaces the flavor radar; then building your own two sides of the compare. The last two still need grilling.
+  - **What the Cellar wheel counts.** Two switches decide it: All bottles or Open only, and Share or Vs cellar. "All" means every live bottle, open and closed. The Graveyard is never counted, and neither is a bottle with no wheel terms.
+
+    | Showing | Bottles | Color by | Bottles on the wheel | Compared with | Smokey, as an example |
+    |---|---|---|---|---|---|
+    | Whole cellar | All bottles | Share | Every live bottle | Nothing | 374 of 648 (58%) |
+    | Whole cellar | Open only | Share | Every open bottle | Nothing | 213 of 353 (60%) |
+    | One Producer | All bottles | Share | All of its bottles | Nothing | Ardbeg: 87 of 92 (95%) |
+    | One Producer | Open only | Share | Its open bottles | Nothing | Ardbeg: 57 of 59 (97%) |
+    | One Producer | All bottles | Vs cellar | All of its bottles | Every live bottle | Ardbeg 95% vs 58% |
+    | One Producer | Open only | Vs cellar | Its open bottles | Every open bottle | Ardbeg 97% vs 60% |
+
+    Vs cellar is not offered for the whole cellar. Open only never compares open bottles with all bottles. The cellar side always includes the Producer's own bottles. The examples come from the tracked seed, which is behind the live cellar.
+  - **What Open only does not change.** Two rules always count every live bottle, so the switch never moves a wedge or empties the picker: a Descriptor gets a wedge at three bottles, and a Producer is listed at three bottles.
+
 ### To spec
 
 1. **`empty` status.** `BottleStatus` is `Open`, `Closed`, `empty`, or `Killed`. The Graveyard is `Killed`. Ingest can still write `empty`. The Pick pool already refuses it, and the bundled catalog has none. Still open: should ingest turn `empty` into `Killed`? #9 left that decision alone.
 2. **Search inside a filter section.** (Folded into #32, whose spec adds a search box pinned at the top of the drawer.) The Library's filter drawer has no search box for a value that appears only after its parent is picked, such as a Descriptor or a region. Whether it needs one was never decided.
-3. **Analytics, later.** A flavor-by-region heatmap, a click from a bar through to a filtered Library, Graveyard trends, and a cask breakdown. Charts of dram counts and kill shots wait until #9, which left them out of scope. The Recently poured list is part of #9.
+3. **Analytics, later.** A click from a bar through to a filtered Library, Graveyard trends, and a cask breakdown. Charts of dram counts and kill shots wait until #9, which left them out of scope. The Recently poured list is part of #9. A flavor-by-region heatmap would go on Flavor (ADR 0004).
 4. **Quick Pours.** Named starting points, such as Heavily Peated or Sweet & Mellow, applied as presets that can then be changed. Theme stays its own facet. This is a taxonomy change, so it stays separate from the Library filters.
 5. **Origin imagery.** A picture of each bottle's region of Scotland, or its country.
 6. **Friends' Instances.** Friends run their own copy of the app for their own cellars. Beta testers are already formatting their cellars with the Import Template and Research Guide in `docs/cellar/`; #82 makes the importer read that template as written. Friends get their own Instance after #62, #37 and #82, and once the app no longer bundles this cellar's `data/bottles.json` as its offline fallback.
