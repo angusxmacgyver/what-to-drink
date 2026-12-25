@@ -203,6 +203,7 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - A chosen wedge has a 2px outline in the Text color. The keyboard's is dashed, in the Focus ring color, and the pointer's is 1px. Each has a line in the page color behind it, so it shows on any fill.
 - The wheel is one Tab stop. Left and right go round a ring, up goes in to the parent, and down goes out to a wedge's own.
 - From 961px up, the chosen wedge's list sits beside the wheel, at least 264px wide and as tall as the wheel, and scrolls in its own box. Below that, it runs down the page under the wheel.
+- **Phone:** two rings, Families and Subgroups, with every Subgroup the same width. The Descriptors' ring goes, and the other two take its room, so every Subgroup's name stays readable at 320px. Names are at most 14px for Families and 13px for Subgroups. A chosen Subgroup's Descriptors are chips under its count. The wedges are under the 44px target size, which is accepted: a wrong tap is easy to see and correct.
 
 ### Icons and motion
 

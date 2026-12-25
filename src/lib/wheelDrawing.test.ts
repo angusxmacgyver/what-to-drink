@@ -36,6 +36,17 @@ describe("wedges", () => {
     });
   });
 
+  it("gives a Phone every Subgroup at one width, and no Descriptors", () => {
+    const phone = wedges(cellarWheel(wheel, [all, all, all]).families, true);
+    expect(phone.map(({ name, start, end }) => [name, start, end])).toEqual([
+      ["Fruity", 0, 240],
+      ["Citric", 0, 120],
+      ["Solvent", 120, 240],
+      ["Peaty", 240, 360],
+      ["Medicinal", 240, 360],
+    ]);
+  });
+
   it("reaches full color at a Share of 100% for a Family, 65% for a Subgroup and 45% for a Descriptor", () => {
     const part = (share: number) => ({ count: 1, share, carriers: [] });
     const strengths = (family: number, subgroup: number, descriptor: number) =>

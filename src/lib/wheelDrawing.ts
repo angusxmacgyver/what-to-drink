@@ -19,12 +19,13 @@ export type Wedge = WheelPart & {
   end: number;
 };
 
-/** How many Descriptors wide a Subgroup is. One with none drawn keeps one Descriptor's width. */
-const slotsOf = (subgroup: SubgroupPart) => Math.max(1, subgroup.descriptors.length);
-const slotsIn = (subgroups: SubgroupPart[]) => subgroups.reduce((sum, subgroup) => sum + slotsOf(subgroup), 0);
-
-/** Every wedge, each Family followed by its own. */
-export function wedges(families: FamilyPart[]): Wedge[] {
+/**
+ * Every wedge, each Family followed by its own. A Subgroup is as wide as its drawn Descriptors, or one Descriptor when
+ * it has none. A Phone has no room for Descriptors, so it leaves them out and gives every Subgroup one width.
+ */
+export function wedges(families: FamilyPart[], phone = false): Wedge[] {
+  const slotsOf = (subgroup: SubgroupPart) => (phone ? 1 : Math.max(1, subgroup.descriptors.length));
+  const slotsIn = (subgroups: SubgroupPart[]) => subgroups.reduce((sum, subgroup) => sum + slotsOf(subgroup), 0);
   const slot = 360 / slotsIn(families.flatMap((family) => family.subgroups));
   const drawn: Wedge[] = [];
   let at = 0;
@@ -50,9 +51,11 @@ export function wedges(families: FamilyPart[]): Wedge[] {
     for (const subgroup of family.subgroups) {
       const subgroupId = add("subgroup", familyId, subgroup, slotsOf(subgroup));
       const first = at;
-      for (const descriptor of subgroup.descriptors) {
-        add("descriptor", subgroupId, descriptor, 1);
-        at += 1;
+      if (!phone) {
+        for (const descriptor of subgroup.descriptors) {
+          add("descriptor", subgroupId, descriptor, 1);
+          at += 1;
+        }
       }
       at = first + slotsOf(subgroup);
     }

@@ -59,6 +59,7 @@
 .flavor-list { margin: var(--space-16) 0 0; }
 .flavor-list h2 { margin: 0; font-size: var(--type-24); line-height: 1.2; }
 .flavor-list .count { margin: var(--space-4) 0 var(--space-8); }
+.flavor-list .chipset { margin-bottom: var(--space-12); }
 .flavor-lines ul { margin: 0; padding: 0; list-style: none; }
 
 .flavor-lines li {

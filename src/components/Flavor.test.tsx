@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import seeded from "../../data/bottles.json";
 import type { Bottle, Catalog, WheelFamily } from "../types";
 import { applied } from "../test/cascade";
 import { contrast, THEMES } from "../test/contrast";
@@ -10,6 +11,7 @@ import { Flavor } from "./Flavor";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.documentElement.removeAttribute("data-theme");
 });
 
@@ -245,6 +247,76 @@ describe("the list behind a wedge", () => {
     const beside = (width: number) => [applied(box.closest(".flavor-parts")!, "display", width), applied(box, "overflow-y", width)];
     expect(beside(961)).toEqual(["grid", "auto"]);
     expect(beside(960)).toEqual([undefined, undefined]);
+  });
+});
+
+describe("the Flavor screen on a Phone", () => {
+  const setPhone = (phone: boolean) =>
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: phone && query.includes("max-width: 640px"), addEventListener: () => {}, removeEventListener: () => {} }));
+  const named = (role: string, name: string) => screen.getByRole(role, { name: new RegExp(`^${name}`) });
+  const lines = () => screen.queryAllByRole("listitem").map((line) => line.firstElementChild!.textContent);
+  const orange = (distillery: string, ...more: string[]) =>
+    visitBottle({ id: distillery, distillery, bottling: "10", wheelDescriptors: ["orange", ...more] });
+  const citrus: WheelFamily[] = [{ name: "Fruity", color: "Orange", subgroups: [{ name: "Citric", descriptors: ["orange", "lemon", "lime"] }] }, wheel[1]];
+  const show = () => {
+    const bottles = [orange("Ardbeg", "lemon"), orange("Bowmore", "lemon"), orange("Caol Ila", "lemon", "lime"), orange("Dalmore")];
+    render(<Flavor catalog={catalog(bottles, { wheel: citrus })} />);
+    return userEvent.setup();
+  };
+
+  it("draws two rings, Families and Subgroups, and no Descriptors", () => {
+    setPhone(true);
+    show();
+    expect(screen.getAllByRole("option").map((one) => one.getAttribute("aria-label")!.split(",")[0])).toEqual(["Fruity", "Citric", "Peaty", "Medicinal"]);
+  });
+
+  it("keeps every Family and Subgroup name on a 320px screen, for the cellar's own Flavor Wheel", () => {
+    setPhone(true);
+    // The page keeps a 24px margin each side.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ width: 272 } as DOMRect);
+    const { wheel: own, bottles } = seeded as unknown as Catalog;
+    render(<Flavor catalog={catalog(bottles, { wheel: own })} />);
+    const names = [...screen.getByRole("listbox").querySelectorAll("text")].map((name) => name.textContent);
+    expect(names.sort()).toEqual(own.flatMap((family) => [family.name, ...family.subgroups.map(({ name }) => name)]).sort());
+  });
+
+  it("lists a chosen Subgroup's drawn Descriptors with their counts, and one of them narrows the list", async () => {
+    setPhone(true);
+    const user = show();
+    await user.click(named("option", "Citric"));
+    expect(screen.getByText("Descriptors in Citric")).toBeVisible();
+    // Only one bottle carries lime, so it isn't drawn.
+    expect(screen.getAllByRole("button").map((chip) => chip.textContent)).toEqual(["orange4", "lemon3"]);
+    expect(lines()).toHaveLength(4);
+
+    await user.click(named("button", "lemon"));
+    expect(named("button", "lemon")).toHaveAttribute("aria-pressed", "true");
+    expect(named("button", "lemon")).toHaveFocus();
+    expect(screen.getByRole("heading", { level: 2, name: "lemon" })).toBeVisible();
+    expect(lines()).toEqual(["Ardbeg 10", "Bowmore 10", "Caol Ila 10"]);
+    expect(named("option", "Citric")).toHaveAttribute("aria-selected", "true");
+
+    await user.click(named("button", "orange"));
+    expect(lines()).toHaveLength(4);
+    expect(named("button", "lemon")).toHaveAttribute("aria-pressed", "false");
+    await user.click(named("button", "orange"));
+    expect(screen.getByRole("heading", { level: 2, name: "Citric" })).toBeVisible();
+  });
+
+  it("lists a chosen Family's expressions, with no Descriptors to choose", async () => {
+    setPhone(true);
+    const user = show();
+    await user.click(named("option", "Fruity"));
+    expect(lines()).toHaveLength(4);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("offers no Descriptor chips on a wider screen, where they are wedges", async () => {
+    setPhone(false);
+    const user = show();
+    await user.click(named("option", "Citric"));
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(named("option", "lemon")).toBeVisible();
   });
 });
 

@@ -16,7 +16,7 @@ Live at https://what-to-drink.max-krueger.workers.dev/. A push to `main` deploys
 
 **Analytics** is a picture of the cellar, counted by physical bottle. It follows imports and owner edits.
 
-**Flavor** is how the cellar tastes. It names the two most common Families and the rarest, each with its Share, over the Cellar wheel: the whole Flavor Wheel, shaded by how many bottles carry each part. Choosing a part lists the expressions behind it, open ones first, and where they sit.
+**Flavor** is how the cellar tastes. It names the two most common Families and the rarest, each with its Share, over the Cellar wheel: the whole Flavor Wheel, shaded by how many bottles carry each part. Choosing a part lists the expressions behind it, open ones first, and where they sit. On a Phone the wheel leaves out the Descriptors, and lists them under it instead.
 
 The owner unlocks with the lock beside the theme switch. Bottle Management can replace the cellar from a workbook or a downloaded bottles.json, add bottles from a workbook, add or edit one bottle, mark one open, or kill one into the Graveyard. Those writes go to the shared catalog, so another device sees them on the next load.
 

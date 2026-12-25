@@ -6,60 +6,76 @@ import { nameColor, wedgeToward, type Wedge } from "../lib/wheelDrawing";
 
 /** The drawing is 760 across, so one unit is one pixel at full size. */
 const VIEW = 760;
+type Ring = { inner: number; outer: number; size: number };
 /** Each ring's edges, and the largest its names are written. */
-const RINGS: Record<WheelLevel, { inner: number; outer: number; size: number }> = {
+const RINGS: Record<WheelLevel, Ring> = {
   family: { inner: 62, outer: 165, size: 17 },
   subgroup: { inner: 165, outer: 275, size: 13 },
   descriptor: { inner: 275, outer: 379, size: 11 },
 };
+/** A Phone draws no Descriptors, so its two rings take their room, and the names stay readable. Here `size` is in screen pixels. */
+const PHONE_RINGS: Record<WheelLevel, Ring> = {
+  ...RINGS,
+  family: { inner: 30, outer: 165, size: 14 },
+  subgroup: { inner: 165, outer: 379, size: 13 },
+};
 /** Room between a name and its ring's edges. */
 const PAD = 5;
-/** Lettering, in parts of its size: how tall, and how wide a letter is on average. */
+/** How tall lettering is, in parts of its size. */
 const LETTER_HEIGHT = 0.96;
-const LETTER_WIDTH = 0.5;
+/** Hanken Grotesk's letter widths, near enough, in parts of its size. The first pattern that fits a letter gives its width. */
+const LETTER_WIDTHS: [RegExp, number][] = [
+  [/ /, 0.25],
+  [/[fijlrtI'.,-]/, 0.3],
+  [/[MW]/, 0.9],
+  [/[mw]/, 0.85],
+  [/[A-Z&]/, 0.68],
+  [/./, 0.55],
+];
 const SMALLEST_NAME = 9;
 const LEVEL_NAMES: Record<WheelLevel, string> = { family: "Family", subgroup: "Subgroup", descriptor: "Descriptor" };
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const point = (radius: number, degrees: number) => `${radius * Math.sin(radians(degrees))},${-radius * Math.cos(radians(degrees))}`;
 
-function shape({ level, start, end }: Wedge): string {
-  const { inner, outer } = RINGS[level];
+function shape({ start, end }: Wedge, { inner, outer }: Ring): string {
   // A whole ring would start and end at one point, which draws nothing.
   const stop = Math.min(end, start + 359.99);
   const large = stop - start > 180 ? 1 : 0;
   return `M${point(outer, start)} A${outer},${outer} 0 ${large} 1 ${point(outer, stop)} L${point(inner, stop)} A${inner},${inner} 0 ${large} 0 ${point(inner, start)} Z`;
 }
 
-/** The largest size, up to the ring's own, at which a name fits its wedge. A name runs inward from the outer edge, where a wedge is widest. */
-function nameSize({ name, level, start, end }: Wedge): number {
-  const { inner, outer, size } = RINGS[level];
-  const letters = name.length * LETTER_WIDTH;
+const lettersWide = (name: string) => [...name].reduce((sum, letter) => sum + LETTER_WIDTHS.find(([like]) => like.test(letter))![1], 0);
+
+/** The largest size, up to `most`, at which a name fits its wedge. A name runs inward from the outer edge, where a wedge is widest. */
+function nameSize({ name, start, end }: Wedge, { inner, outer }: Ring, most: number): number {
+  const letters = lettersWide(name);
   const angle = radians(Math.min(end - start, 90));
-  return Math.min(size, (outer - inner - 2 * PAD) / letters, (angle * (outer - PAD)) / (LETTER_HEIGHT + angle * letters));
+  return Math.min(most, (outer - inner - 2 * PAD) / letters, (angle * (outer - PAD)) / (LETTER_HEIGHT + angle * letters));
 }
 
 /** Names read left to right on both halves of the wheel. */
-function nameAt({ level, start, end }: Wedge) {
+function nameAt({ start, end }: Wedge, { outer }: Ring) {
   const middle = (start + end) / 2;
-  const edge = RINGS[level].outer - PAD;
+  const edge = outer - PAD;
   return middle < 180
     ? { x: edge, textAnchor: "end" as const, transform: `rotate(${middle - 90})` }
     : { x: -edge, textAnchor: "start" as const, transform: `rotate(${middle + 90})` };
 }
 
 /** A line round a wedge, over a wider one in the page color so it shows on any fill. */
-function Outline({ wedge, kind }: { wedge: Wedge; kind: "pointed" | "chosen" | "focused" }) {
+function Outline({ d, kind }: { d: string; kind: "pointed" | "chosen" | "focused" }) {
   return (
     <g className={`wheel-outline ${kind}`}>
-      <path d={shape(wedge)} />
-      <path d={shape(wedge)} />
+      <path d={d} />
+      <path d={d} />
     </g>
   );
 }
 
 type Props = {
   drawn: Wedge[];
+  phone: boolean;
   /** How many bottles are on the wheel. */
   bottles: number;
   chosen: Wedge | undefined;
@@ -70,7 +86,7 @@ type Props = {
  * The whole Flavor Wheel, shaded by the Share of bottles that carry each part. A name too small to read is left out,
  * and the line above gives any wedge's name, count and Share. The wheel is one Tab stop, and the arrow keys move inside it.
  */
-export function CellarWheel({ drawn, bottles, chosen, onChoose }: Props) {
+export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) {
   const drawing = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(VIEW);
   const [pointedId, setPointedId] = useState<string | null>(null);
@@ -78,6 +94,9 @@ export function CellarWheel({ drawn, bottles, chosen, onChoose }: Props) {
   /** Where Tab comes back in. */
   const [lastId, setLastId] = useState<string | null>(null);
 
+  const scale = width / VIEW;
+  const ringOf = ({ level }: Wedge) => (phone ? PHONE_RINGS : RINGS)[level];
+  const shapeOf = (wedge: Wedge) => shape(wedge, ringOf(wedge));
   const wedgeAt = (id: string | null) => drawn.find((wedge) => wedge.id === id);
   const pointed = wedgeAt(pointedId);
   const focused = wedgeAt(focusedId);
@@ -117,12 +136,15 @@ export function CellarWheel({ drawn, bottles, chosen, onChoose }: Props) {
       <p className="wheel-reading">
         {shown
           ? `${shown.name}: ${shareText(shown, bottles)}`
-          : "Point at a wedge, or choose one, to see its count and Share."}
+          : phone
+            ? "Choose a wedge to see its count."
+            : "Point at a wedge, or choose one, to see its count and Share."}
       </p>
       <svg ref={drawing} className="cellar-wheel" viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`} role="listbox" aria-label="Cellar wheel">
         {drawn.map((wedge) => {
           const { id, name, level, count, share, colorClass, strength } = wedge;
-          const size = nameSize(wedge);
+          const ring = ringOf(wedge);
+          const size = nameSize(wedge, ring, phone ? ring.size / scale : ring.size);
           const colors = { "--name-dark": nameColor("dark", colorClass, strength), "--name-light": nameColor("light", colorClass, strength) };
           return (
             <g
@@ -143,18 +165,18 @@ export function CellarWheel({ drawn, bottles, chosen, onChoose }: Props) {
               }}
               onBlur={() => setFocusedId(null)}
             >
-              <path d={shape(wedge)} style={{ fill: `color-mix(in srgb, var(--family-color) ${strength * 100}%, var(--page))` }} />
-              {(size * width) / VIEW >= SMALLEST_NAME ? (
-                <text {...nameAt(wedge)} dy="0.35em" fontSize={size} style={colors as CSSProperties}>
+              <path d={shapeOf(wedge)} style={{ fill: `color-mix(in srgb, var(--family-color) ${strength * 100}%, var(--page))` }} />
+              {size * scale >= SMALLEST_NAME ? (
+                <text {...nameAt(wedge, ring)} dy="0.35em" fontSize={size} style={colors as CSSProperties}>
                   {name}
                 </text>
               ) : null}
             </g>
           );
         })}
-        {pointed ? <Outline wedge={pointed} kind="pointed" /> : null}
-        {chosen ? <Outline wedge={chosen} kind="chosen" /> : null}
-        {focused ? <Outline wedge={focused} kind="focused" /> : null}
+        {pointed ? <Outline d={shapeOf(pointed)} kind="pointed" /> : null}
+        {chosen ? <Outline d={shapeOf(chosen)} kind="chosen" /> : null}
+        {focused ? <Outline d={shapeOf(focused)} kind="focused" /> : null}
       </svg>
     </div>
   );
