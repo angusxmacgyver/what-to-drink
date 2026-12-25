@@ -3,7 +3,6 @@ import type { Catalog } from "../types";
 import { cellarSummary, pct } from "../lib/analytics";
 import { BarList } from "./BarList";
 import { FlavorRadar } from "./FlavorRadar";
-import { PalateCloud } from "./PalateCloud";
 import { PeatDonut } from "./PeatDonut";
 
 type Props = {
@@ -74,8 +73,6 @@ export function Analytics({ catalog }: Props) {
         <PeatDonut {...s.peat} takeaway={s.takeaways.peat} />
         <FlavorRadar spokes={s.fingerprint} takeaway={s.takeaways.fingerprint} />
       </div>
-
-      <PalateCloud groups={s.palate} />
     </section>
   );
 }

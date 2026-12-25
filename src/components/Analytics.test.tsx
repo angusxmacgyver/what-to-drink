@@ -163,13 +163,12 @@ describe("the flavor radar", () => {
   });
 });
 
-describe("the palate cloud", () => {
-  it("draws a Descriptor larger the more bottles carry it, and equal counts alike", () => {
-    render(<Analytics catalog={catalog(bottles(20, peaty), bottles(8, fruity), bottles(2, { ...fruity, wheelDescriptors: ["lime"] }), bottles(2, { wheelDescriptors: ["honey"] }))} />);
-    const [iodine, orange, lime, honey] = ["iodine", "orange", "lime", "honey"].map((word) => lengthOf(within(card("Palate")).getByText(word), "font-size"));
-    expect(iodine).toBeGreaterThan(orange);
-    expect(orange).toBeGreaterThan(lime);
-    expect(lime).toBe(honey);
+describe("the charts", () => {
+  it("are counts, the Peat chart and the flavor radar, with no Descriptors", () => {
+    render(<Analytics catalog={catalog(bottles(3, peaty), bottles(2, fruity))} />);
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent);
+    expect(titles).toEqual(["The shelf", "Where it's from", "Top producers", "Age", "ABV", "Peat", "Flavor fingerprint"]);
+    for (const word of ["iodine", "orange"]) expect(screen.queryByText(word)).toBeNull();
   });
 });
 
@@ -180,7 +179,7 @@ describe("corners", () => {
     const cards = screen.getAllByRole("article");
     const bars = ["Where it's from", "Top producers", "Age", "ABV"].map((title) => card(title).querySelector('[style*="%"]')!);
     const rounded = [...figures, ...cards, ...bars, ...bars.map((bar) => bar.parentElement!), chart("The shelf").children[0]];
-    expect(rounded).toHaveLength(3 + 8 + 4 + 4 + 1);
+    expect(rounded).toHaveLength(3 + 7 + 4 + 4 + 1);
     for (const element of rounded) expect([element.className, lengthOf(element, "border-radius")]).toEqual([element.className, 4]);
   });
 
@@ -238,14 +237,11 @@ describe("the charts' colors", () => {
     }
   });
 
-  it("keep each Family's own color in the radar and the palate cloud, readable on the card", () => {
+  it("keep each Family's own color in the radar, readable on the card", () => {
     render(<Analytics catalog={mixed()} />);
     const lettering = [
       ["Fruity", "orange", within(card("Flavor fingerprint")).getByText("Fruity"), "fill"],
       ["Peaty", "green", within(card("Flavor fingerprint")).getByText("Peaty"), "fill"],
-      ["Peaty", "green", within(card("Palate")).getByText("Peaty"), "color"],
-      ["iodine", "green", within(card("Palate")).getByText("iodine"), "color"],
-      ["orange", "orange", within(card("Palate")).getByText("orange"), "color"],
     ] as const;
     for (const [, color, element, property] of lettering) {
       expect(colorOf(element, property)).toMatch(/^var\(--family-color/);
@@ -265,15 +261,14 @@ describe.each(WIDTHS)("lettering at %ipx", (width) => {
   const long = "The Extraordinarily Long Named Distillery Company of Campbeltown";
   const show = () => render(<Analytics catalog={catalog(bottles(40, peaty), bottles(1, { ...fruity, distillery: long, region: long, age: null, abv: null }))} />);
 
-  it("is 32px for headline figures and 14px for labels, and no Descriptor is smaller", () => {
+  it("is 32px for headline figures and 14px for labels", () => {
     show();
     const figure = screen.getByText("Producers").previousElementSibling!;
     expect(px(figure)).toBe(32);
     const named = (title: string) => [...card(title).querySelectorAll("li span")].filter((element) => element.textContent);
-    const labels = [screen.getByText("Producers"), ...named("Age"), ...named("Top producers"), ...within(card("Peat")).getAllByRole("listitem"), within(card("Palate")).getByText("Peaty")];
+    const labels = [screen.getByText("Producers"), ...named("Age"), ...named("Top producers"), ...within(card("Peat")).getAllByRole("listitem")];
     expect(labels.length).toBeGreaterThan(20);
     for (const label of labels) expect([label.textContent, px(label)]).toEqual([label.textContent, 14]);
-    for (const word of ["iodine", "orange"]) expect(px(within(card("Palate")).getByText(word))).toBeGreaterThanOrEqual(14);
   });
 
   it("is never cut short, however long a name is", () => {

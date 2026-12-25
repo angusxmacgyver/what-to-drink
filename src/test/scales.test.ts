@@ -72,8 +72,8 @@ describe("the type scale", () => {
     for (const selector of LETTERING) expect(sized.some((one) => one.selector === selector)).toBe(true);
   });
 
-  /** The Palate cloud sizes each word by how often it appears, and the Cellar wheel each name by its wedge. */
-  const PICTURES = ["PalateCloud.tsx", "CellarWheel.tsx"];
+  /** The Cellar wheel sizes each name by its wedge. */
+  const PICTURES = ["CellarWheel.tsx"];
 
   it("sets every inline size in the components from the six steps, apart from lettering in a picture", () => {
     const components = readdirSync("src/components").filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"));

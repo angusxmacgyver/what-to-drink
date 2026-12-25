@@ -89,7 +89,7 @@ Three open-license fonts, all served from the app. The prototype still loads the
 
 - Labels are sentence case, never uppercase or letter-spaced.
 - Numbers in rows and counts are tabular, so they line up.
-- Wheel and chart lettering scales with its picture and sits outside the scale. So do the words of the Analytics Palate cloud, sized by how often each appears.
+- Wheel and chart lettering scales with its picture and sits outside the scale.
 
 ## Space and shape
 

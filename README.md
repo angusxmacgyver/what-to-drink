@@ -57,7 +57,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
-- **25 Dec 2026:** A new Flavor screen, beside Analytics, draws the Cellar wheel: every Family, with its Subgroups and common Descriptors shaded by their Share of the bottles. Choosing one lists the expressions that carry it, open ones first, with every location. ([#146](https://github.com/angusxmacgyver/what-to-drink/issues/146))
+- **25 Dec 2026:** The new Flavor screen draws the Cellar wheel, which shades the Flavor Wheel by each part's Share of the cellar and lists the expressions behind a chosen one, and replaces the Palate word cloud in Analytics. ([#146](https://github.com/angusxmacgyver/what-to-drink/issues/146))
 - **24 Dec 2026:** Clearing the search or all filters holds your place in the Library: an open Detail in view stays where it is, or else the first expression below the Distillery banner does. ([#143](https://github.com/angusxmacgyver/what-to-drink/issues/143))
 - **24 Dec 2026:** The Library bar has a search box in place of its filter chips: the same search as the drawer's, with a clear button, so a bottle can be found from anywhere in the Library. ([#139](https://github.com/angusxmacgyver/what-to-drink/issues/139))
 - **24 Dec 2026:** The app has a new dark and light look: stencilled Distillery banners, each row led by its Flavor Wheel's Wheel picture, and on a Phone a Pinned line that holds an open expression under its banner. ([#122](https://github.com/angusxmacgyver/what-to-drink/issues/122))

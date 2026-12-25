@@ -3,7 +3,6 @@ import { inPictureOrder, placeTerm, sameTerm } from "./wheel";
 
 export type Entry = { label: string; count: number };
 export type RadarSpoke = { label: string; color: string; cellar: number; open: number };
-export type PalateGroup = { family: string; color: string; descriptors: Entry[] };
 
 export const AGE_BUCKETS = ["NAS", "Under 10", "10-14", "15-19", "20-24", "25+", "Unknown"];
 export const ABV_BUCKETS = ["40-45", "45-50", "50-55", "55-60", "60+", "Unknown"];
@@ -80,30 +79,6 @@ export function flavorRadar(wheel: WheelFamily[], bottles: Bottle[]): RadarSpoke
   }));
 }
 
-/** Descriptors on the wheel, counted once per bottle, under their Family. A Family with none is left out. */
-export function palateCloud(wheel: WheelFamily[], bottles: Bottle[]): PalateGroup[] {
-  const counts = new Map<string, number>();
-  for (const bottle of bottles) {
-    const seen = new Set<string>();
-    for (const term of bottle.wheelDescriptors) {
-      const placed = placeTerm(wheel, "descriptor", term);
-      if (placed.family === null) continue;
-      const key = placed.label.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-  }
-  return wheel.flatMap((family) => {
-    const descriptors = family.subgroups
-      .flatMap((subgroup) => subgroup.descriptors)
-      .filter((label) => counts.has(label.toLowerCase()))
-      .map((label) => ({ label, count: counts.get(label.toLowerCase()) ?? 0 }))
-      .sort((a, b) => b.count - a.count);
-    return descriptors.length ? [{ family: family.name, color: family.color, descriptors }] : [];
-  });
-}
-
 function median(values: number[]): number | null {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -138,7 +113,6 @@ export function cellarSummary(catalog: Catalog) {
   const abvBuckets = inOrder(bottles.map((b) => abvBucket(b.abv)), ABV_BUCKETS);
 
   const spokes = flavorRadar(catalog.wheel, bottles);
-  const palate = palateCloud(catalog.wheel, bottles);
 
   const totals = {
     bottles: total,
@@ -179,7 +153,6 @@ export function cellarSummary(catalog: Catalog) {
     abvs: abvBuckets,
     peat: { peaty, notPeaty: total - peaty - untagged, untagged },
     fingerprint: spokes,
-    palate,
     takeaways,
   };
 }
