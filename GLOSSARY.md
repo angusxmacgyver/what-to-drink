@@ -111,7 +111,7 @@ The screen of interactive flavor charts. Analytics is the screen of counts.
 _Avoid_: Flavor page, flavor analytics
 
 **Cellar wheel**:
-The drawing of the Flavor Wheel for many bottles at once, either the whole cellar or one Producer. It has a ring each for Family, Subgroup and Descriptor. A Wheel picture is one bottle's.
+The drawing of the Flavor Wheel for many bottles at once, either the whole cellar or one Producer. It has a ring each for Family, Subgroup and Descriptor, and on a Phone only the first two. A Wheel picture is one bottle's.
 _Avoid_: Wheel picture, fancy wheel, Palate, word cloud
 
 **Share**:

@@ -187,6 +187,17 @@ describe("using the Cellar wheel", () => {
     expect(wedge("Medicinal")).toHaveFocus();
   });
 
+  it("follows the keyboard past a resting pointer, until the pointer moves to another wedge", async () => {
+    const { user } = start();
+    await user.hover(wedge("Peaty"));
+    await user.tab();
+    expect(screen.getByText("Fruity: 3 of 4 bottles (75%)")).toBeVisible();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByText("Citric: 3 of 4 bottles (75%)")).toBeVisible();
+    await user.hover(wedge("Medicinal"));
+    expect(screen.getByText("Medicinal: 0 of 4 bottles (0%)")).toBeVisible();
+  });
+
   it("chooses the focused wedge with Enter or Space", async () => {
     const { user } = start();
     await user.tab();
@@ -232,6 +243,16 @@ describe("the list behind a wedge", () => {
     await user.keyboard("{Escape}");
     expect(screen.getByText("Choose a wedge to list its expressions.")).toBeVisible();
     expect(lines()).toEqual([]);
+  });
+
+  it("writes counts and facts at 14px, and every number in even-width digits", async () => {
+    const user = show();
+    await user.click(wedge("orange"));
+    const reading = screen.getByText(/^orange: /);
+    const count = screen.getByText("3 of 4 bottles (75%)");
+    const facts = screen.getAllByRole("listitem")[0].lastElementChild!;
+    for (const text of [reading, count, facts]) expect(applied(text, "font-variant-numeric", 1280)).toBe("tabular-nums");
+    for (const text of [count, facts]) expect(applied(text, "font-size", 1280)).toBe("var(--type-14)");
   });
 
   it("gives each expression one line with its facts and where it sits, under a count in bottles", async () => {

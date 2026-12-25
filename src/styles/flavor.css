@@ -14,6 +14,7 @@
   margin: 0;
   padding: var(--space-8) 0;
   background: var(--page);
+  font-variant-numeric: tabular-nums;
 }
 
 .cellar-wheel [role="option"] {
@@ -58,7 +59,7 @@
 
 .flavor-list { margin: var(--space-16) 0 0; }
 .flavor-list h2 { margin: 0; font-size: var(--type-24); line-height: 1.2; }
-.flavor-list .count { margin: var(--space-4) 0 var(--space-8); }
+.flavor-list .count { margin: var(--space-4) 0 var(--space-8); font-size: var(--type-14); font-variant-numeric: tabular-nums; }
 .flavor-list .chipset { margin-bottom: var(--space-12); }
 .flavor-lines ul { margin: 0; padding: 0; list-style: none; }
 
@@ -72,7 +73,7 @@
 
 .flavor-line-name { font-weight: 600; }
 .flavor-line-name em { font-size: var(--type-18); }
-.flavor-line-facts { color: var(--text-muted); font-size: var(--type-14); }
+.flavor-line-facts { color: var(--text-muted); font-size: var(--type-14); font-variant-numeric: tabular-nums; }
 
 /* The list sits beside the wheel, as tall as it is, and scrolls in its own box. */
 @media (min-width: 961px) {

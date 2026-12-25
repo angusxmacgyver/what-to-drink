@@ -166,7 +166,10 @@ export function CellarWheel({ drawn, phone, bottles, chosen, onChoose }: Props) 
               onFocus={(event) => {
                 setLastId(id);
                 // A click focuses too, but only the keyboard needs the ring.
-                if (event.currentTarget.matches(":focus-visible")) setFocusedId(id);
+                if (!event.currentTarget.matches(":focus-visible")) return;
+                setFocusedId(id);
+                // The line above follows the keyboard, until the pointer enters a wedge again.
+                setPointedId(null);
               }}
               onBlur={() => setFocusedId(null)}
             >
