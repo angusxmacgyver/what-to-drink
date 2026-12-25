@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WheelFamily } from "../types";
 import { visitBottle } from "../test/visitCatalog";
-import { cellarWheel, expressionsCarrying } from "./cellarWheel";
+import { cellarWheel, expressionsCarrying, producerSentence } from "./cellarWheel";
 
 const wheel: WheelFamily[] = [
   { name: "Peaty", color: "Green", subgroups: [{ name: "Medicinal", descriptors: ["iodine", "TCP"] }] },
@@ -100,6 +100,63 @@ describe("cellarWheel", () => {
     const empty = cellarWheel(wheel, [tasted({})]);
     expect(empty.bottles).toBe(0);
     expect(empty.families.map(({ share }) => share)).toEqual([0, 0]);
+  });
+});
+
+describe("producerSentence", () => {
+  type Part = { name: string; count: number; share: number; carriers: never[] };
+  /** A term on `count` of 100 bottles. */
+  const part = (name: string, count: number): Part => ({ name, count, share: count / 100, carriers: [] });
+  type Shares = { families?: [string, number][]; subgroups?: [string, number, [string, number][]?][] };
+  /** Every Subgroup sits in the first Family. */
+  const counted = ({ families = [["Peaty", 50]], subgroups = [] }: Shares, bottles = 100) => ({
+    bottles,
+    families: families.map(([name, count], i) => ({
+      ...part(name, count),
+      color: "Green",
+      subgroups: i ? [] : subgroups.map(([sub, n, descriptors = []]) => ({ ...part(sub, n), descriptors: descriptors.map(([d, m]) => part(d, m)) })),
+    })),
+  });
+  const sentence = (own: Shares, cellar: Shares, openOnly = false) => producerSentence("Ardbeg", counted(own), counted(cellar), openOnly);
+
+  it("names the three biggest gaps above the cellar, and the Family furthest below", () => {
+    const own: Shares = { families: [["Peaty", 95], ["Feinty", 22], ["Floral", 30]], subgroups: [["Smokey", 95], ["Medicinal", 40, [["tar", 35]]], ["Maritime", 50], ["Mossy", 30]] };
+    const cellar: Shares = { families: [["Peaty", 60], ["Feinty", 47], ["Floral", 40]], subgroups: [["Smokey", 58], ["Medicinal", 30, [["tar", 12]]], ["Maritime", 40], ["Mossy", 25]] };
+    expect(sentence(own, cellar)).toBe(
+      "Across 100 bottles, Ardbeg has more Smokey (95% vs 58%), tar (35% vs 12%) and Maritime (50% vs 40%) than the cellar, and less Feinty (22% vs 47%).",
+    );
+    expect(sentence(own, cellar, true)).toBe(
+      "Across 100 open bottles, Ardbeg has more Smokey (95% vs 58%), tar (35% vs 12%) and Maritime (50% vs 40%) than the cellar's open bottles, and less Feinty (22% vs 47%).",
+    );
+  });
+
+  it("names one thing per Subgroup: the bigger gap, or the Subgroup on a tie", () => {
+    const smoke = (sub: number, wood: number, peat: number): Shares => ({ subgroups: [["Smokey", sub, [["wood smoke", wood], ["peat smoke", peat]]]] });
+    expect(sentence(smoke(90, 80, 70), smoke(50, 45, 40))).toBe("Across 100 bottles, Ardbeg has more Smokey (90% vs 50%) than the cellar.");
+    expect(sentence(smoke(90, 80, 70), smoke(60, 45, 40))).toBe("Across 100 bottles, Ardbeg has more wood smoke (80% vs 45%) than the cellar.");
+    expect(sentence(smoke(80, 80, 0), smoke(40, 40, 0))).toBe("Across 100 bottles, Ardbeg has more Smokey (80% vs 40%) than the cellar.");
+  });
+
+  it("calls nothing a standout under 25% of the bottles, or at or below the cellar", () => {
+    expect(sentence({ subgroups: [["Smokey", 24]] }, { subgroups: [["Smokey", 1]] })).toBe("Across 100 bottles, nothing about Ardbeg stands out from the cellar.");
+    expect(sentence({ subgroups: [["Smokey", 25]] }, { subgroups: [["Smokey", 1]] })).toContain("more Smokey (25% vs 1%)");
+    expect(sentence({ subgroups: [["Smokey", 50]] }, { subgroups: [["Smokey", 50]] })).toContain("nothing about Ardbeg stands out");
+  });
+
+  it("never calls one odd bottle a standout, and still names the Family furthest below", () => {
+    const own = [tasted({ descriptors: ["iodine"] }), tasted({ families: ["Peaty"] }), tasted({ families: ["Peaty"] })];
+    const live = [...own, tasted({ descriptors: ["orange"] })];
+    const compare = (openOnly: boolean) => producerSentence("Ardbeg", cellarWheel(wheel, own, live), cellarWheel(wheel, live), openOnly);
+    expect(compare(false)).toBe("Across 3 bottles, nothing about Ardbeg stands out from the cellar, but it has less Fruity (0% vs 25%).");
+    expect(compare(true)).toBe("Across 3 open bottles, nothing about Ardbeg stands out from the cellar's open bottles, but it has less Fruity (0% vs 25%).");
+  });
+
+  it("says one bottle is too few to compare, and names nothing", () => {
+    const one = [tasted({ descriptors: ["iodine"] })];
+    const live = [...one, tasted({ descriptors: ["orange"] })];
+    const compare = (openOnly: boolean) => producerSentence("Ardbeg", cellarWheel(wheel, one, live), cellarWheel(wheel, live), openOnly);
+    expect(compare(false)).toBe("Only one Ardbeg bottle is on the wheel, which is too few to compare.");
+    expect(compare(true)).toBe("Only one open Ardbeg bottle is on the wheel, which is too few to compare.");
   });
 });
 

@@ -459,11 +459,13 @@ describe("the Flavor screen's controls", () => {
     const { user } = show();
     await user.selectOptions(picker(), "Ardbeg");
     expect(label("Peaty")).toBe("Peaty, Family, 4 of 4 bottles, 100%. Cellar: 73%");
-    expect(screen.getByText("4 Ardbeg bottles are on the wheel.")).toBeVisible();
+    expect(screen.getByText("Across 4 bottles, nothing about Ardbeg stands out from the cellar, but it has less Fruity (0% vs 27%).")).toBeVisible();
     await user.click(button("Open only"));
     expect(button("Open only")).toHaveAttribute("aria-pressed", "true");
     expect(label("Peaty")).toBe("Peaty, Family, 2 of 2 bottles, 100%. Open bottles in the cellar: 86%");
-    expect(screen.getByText("2 open Ardbeg bottles are on the wheel.")).toBeVisible();
+    expect(
+      screen.getByText("Across 2 open bottles, nothing about Ardbeg stands out from the cellar's open bottles, but it has less Fruity (0% vs 14%)."),
+    ).toBeVisible();
   });
 
   it("counts open bottles for the whole cellar, and the sentence says so", async () => {
@@ -624,6 +626,15 @@ describe("the Flavor screen's controls", () => {
     }
     await user.click(button("Open only"));
     expect(screen.getByText("Peaty: 2 of 2 bottles (100%). Open bottles in the cellar: 86%")).toBeVisible();
+  });
+
+  it("says the same of a Producer in Share and in Vs cellar", async () => {
+    const { user } = show();
+    await user.selectOptions(picker(), "Oban");
+    const sentence = "Across 2 bottles, Oban has more Citric (100% vs 27%) than the cellar, and less Peaty (0% vs 73%).";
+    expect(screen.getByText(sentence)).toBeVisible();
+    await user.click(colorButton("Vs cellar"));
+    expect(screen.getByText(sentence)).toBeVisible();
   });
 
   it("lets a blank wedge be pointed at, focused and chosen", async () => {

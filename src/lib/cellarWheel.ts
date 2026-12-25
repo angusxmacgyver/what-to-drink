@@ -75,6 +75,46 @@ export function familySentence(families: FamilyPart[], openOnly = false): string
   return rarest ? `${most} ${named(rarest)} is the rarest.` : most;
 }
 
+/** A standout is on at least this many of the bottles in view, and at least this Share of them, so one odd bottle never counts. */
+const STANDOUT = { bottles: 2, share: 0.25 };
+const MOST_STANDOUTS = 3;
+
+/**
+ * What a Producer has most above the cellar, one thing per Subgroup so that it doesn't say smoke three times, and the Family it is
+ * furthest below on. Both wheels are drawn from the same live bottles, so they match term for term.
+ */
+export function producerSentence(producer: string, own: CellarWheel, cellar: CellarWheel, openOnly: boolean): string {
+  const open = openOnly ? "open " : "";
+  if (own.bottles === 1) return `Only one ${open}${producer} bottle is on the wheel, which is too few to compare.`;
+
+  const compare = (part: WheelPart, other: WheelPart) => ({
+    ...part,
+    gap: part.share - other.share,
+    text: `${part.name} (${pct(part.share)} vs ${pct(other.share)})`,
+  });
+  type Compared = ReturnType<typeof compare>;
+  // Sorting keeps ties in order, so a Subgroup listed before its Descriptors wins one.
+  const biggest = (parts: Compared[]) => [...parts].sort((a, b) => b.gap - a.gap);
+  const standsOut = ({ count, share, gap }: Compared) => gap > 0 && count >= STANDOUT.bottles && share >= STANDOUT.share;
+
+  const standouts = own.families.flatMap((family, f) =>
+    family.subgroups.flatMap((subgroup, s) => {
+      const other = cellar.families[f].subgroups[s];
+      const parts = [compare(subgroup, other), ...subgroup.descriptors.map((descriptor, d) => compare(descriptor, other.descriptors[d]))];
+      return biggest(parts.filter(standsOut)).slice(0, 1);
+    }),
+  );
+  const more = biggest(standouts).slice(0, MOST_STANDOUTS).map(({ text }) => text);
+  const furthest = biggest(own.families.map((family, f) => compare(family, cellar.families[f]))).at(-1);
+  const less = furthest && furthest.gap < 0 ? `less ${furthest.text}` : "";
+
+  const than = openOnly ? "the cellar's open bottles" : "the cellar";
+  const across = `Across ${own.bottles} ${open}bottles, `;
+  if (more.length === 0) return `${across}nothing about ${producer} stands out from ${than}${less && `, but it has ${less}`}.`;
+  const listed = more.length === 1 ? more[0] : `${more.slice(0, -1).join(", ")} and ${more.at(-1)}`;
+  return `${across}${producer} has more ${listed} than ${than}${less && `, and ${less}`}.`;
+}
+
 /** A term's count and Share, such as "87 of 92 bottles (95%). Cellar: 58%". `total` is how many bottles were counted. */
 export function shareText({ count, share, cellarText }: WheelPart & { cellarText?: string }, total: number): string {
   return `${count} of ${total} ${total === 1 ? "bottle" : "bottles"} (${pct(share)})${cellarText ? `. ${cellarText}` : ""}`;

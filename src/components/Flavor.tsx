@@ -3,7 +3,7 @@ import type { Catalog } from "../types";
 import { CellarWheel } from "./CellarWheel";
 import { ChipSelect } from "./ChipSelect";
 import { ExpressionList } from "./ExpressionList";
-import { cellarWheel, familySentence, pickableProducers } from "../lib/cellarWheel";
+import { cellarWheel, familySentence, pickableProducers, producerSentence } from "../lib/cellarWheel";
 import { usePhone } from "../lib/usePhone";
 import { setAgainstCellar, wedges } from "../lib/wheelDrawing";
 
@@ -90,9 +90,7 @@ export function Flavor({ catalog }: Props) {
       ) : (
         <>
           <p className="lede">
-            {producer
-              ? `${cellar.bottles} ${noun}${cellar.bottles === 1 ? " is" : "s are"} on the wheel.`
-              : familySentence(cellar.families, openOnly)}
+            {against ? producerSentence(producer, cellar, against, openOnly) : familySentence(cellar.families, openOnly)}
           </p>
           <div className="flavor-parts">
             <CellarWheel drawn={drawn} phone={phone} bottles={cellar.bottles} chosen={marked} onChoose={setChosenId} />
