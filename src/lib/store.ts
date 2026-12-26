@@ -148,13 +148,13 @@ export async function unlockOwner(pin: string): Promise<boolean> {
   }
 }
 
+/** Leaves this device's copy alone: the caller knows whether a change was made here while it loaded. */
 export async function fetchRemoteCatalog(): Promise<Catalog | null> {
   try {
     const res = await fetch("/api/catalog");
     if (!res.ok) return null;
     const catalog = readCatalog(await res.json());
     if (!catalog.bottles?.length) return null;
-    saveCatalog(catalog);
     return catalog;
   } catch {
     return null;

@@ -49,6 +49,8 @@ export default function App() {
   /** For an answer that comes later: the shared cellar may arrive while a dialog is open. */
   const latestCatalog = useRef(catalog);
   latestCatalog.current = catalog;
+  /** Every change made here so far: true once the shared cellar has them all, false if it refused one. */
+  const changesSaved = useRef(Promise.resolve(true));
   const libraryVisit = useUndoableFilters();
   const [favorLastThird, setFavorLastThird] = useState(false);
   const [libraryPick, setLibraryPick] = useState<Bottle | null>(null);
@@ -102,12 +104,22 @@ export default function App() {
     setOwnerState(isOwner());
     const local = loadStoredCatalog();
     if (local?.bottles?.length) setCatalog(local);
-    void fetchRemoteCatalog().then((remote) => {
-      if (remote) setCatalog(remote);
-    });
+    void loadShared();
   }, []);
 
+  /** An answer from before a change made here would undo it, so it is dropped and asked for again once that change is saved. */
+  const loadShared = async (): Promise<void> => {
+    const changes = changesSaved.current;
+    if (!(await changes)) return;
+    const remote = await fetchRemoteCatalog();
+    if (!remote) return;
+    if (changesSaved.current !== changes) return loadShared();
+    setCatalog(remote);
+    saveCatalog(remote);
+  };
+
   const persist = async (next: Catalog, write: Promise<boolean>) => {
+    changesSaved.current = Promise.all([changesSaved.current, write]).then((saved) => saved.every(Boolean));
     setCatalog(next);
     saveCatalog(next);
     if (!(await write)) setNotice("Saved on this device only. The cellar server did not accept the change.");

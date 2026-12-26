@@ -12,6 +12,7 @@ import {
   loadStoredCatalog,
   replaceCatalog,
   saveBottle,
+  saveCatalog,
   saveDram,
   saveLibraryLayout,
   setOwner,
@@ -96,11 +97,11 @@ describe("library layout", () => {
 });
 
 describe("fetchRemoteCatalog", () => {
-  it("returns the server catalog and caches it on this device", async () => {
+  it("returns the server catalog and leaves this device's copy to the caller", async () => {
     const remote = catalog([bottle("a")]);
     respondWith(200, remote);
     expect(await fetchRemoteCatalog()).toEqual(remote);
-    expect(loadStoredCatalog()).toEqual(remote);
+    expect(loadStoredCatalog()).toBeNull();
   });
 
   it("returns null and keeps the cache when the server has no bottles", async () => {
@@ -286,6 +287,7 @@ describe("a bottle's last-changed time", () => {
   it("is kept when the catalog comes from the server or this device", async () => {
     respondWith(200, dated);
     expect(await fetchRemoteCatalog()).toEqual(dated);
+    saveCatalog(dated);
     expect(loadStoredCatalog()).toEqual(dated);
   });
 

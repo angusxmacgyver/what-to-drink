@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -848,5 +848,131 @@ describe("owner form offers the stored Flavor Wheel", () => {
     await user.click(within(chipset("Subgroup")).getByRole("button", { name: "Ashy" }));
 
     expect(within(chipset("Descriptor")).getByRole("button", { name: "ash" })).toBeTruthy();
+  });
+});
+
+describe("a first load that answers late (#158)", () => {
+  /** Requests the shared cellar has not answered yet, oldest first. */
+  let loads: ((response: Response) => void)[];
+  let writes: ((response: Response) => void)[];
+
+  beforeEach(() => {
+    mockDeviceStorage();
+    seedVisitCatalog();
+    sessionStorage.setItem("what-to-drink-owner-pin", "made-up");
+    loads = [];
+    writes = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_path: string, init?: RequestInit) => new Promise<Response>((resolve) => (init?.method ? writes : loads).push(resolve))),
+    );
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const respond = (waiting: ((response: Response) => void)[], body: unknown, status = 200) =>
+    act(async () => {
+      await vi.waitFor(() => expect(waiting).not.toHaveLength(0));
+      waiting.shift()!(new Response(JSON.stringify(body), { status }));
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+  const answer = (remote: unknown) => respond(loads, remote);
+
+  const ardbeg = () => libraryPanel().queryByRole("heading", { name: "Ardbeg" });
+  const openArdbeg = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(within(ardbeg()!.closest("section")!).getByRole("button", { expanded: false }));
+  const saved = () => JSON.parse(localStorage.getItem("what-to-drink-catalog")!);
+  const savedArdbeg = () => saved().bottles.find((b: { id: string }) => b.id === "house-smoke");
+
+  async function pour(user: ReturnType<typeof userEvent.setup>, killShot: boolean) {
+    await openArdbeg(user);
+    await user.click(libraryPanel().getByRole("button", { name: "Pour This Dram" }));
+    const dialog = within(screen.getByRole("dialog"));
+    if (killShot) await user.click(dialog.getByRole("checkbox", { name: "Kill shot" }));
+    await user.click(dialog.getByRole("button", { name: "Pour This Dram" }));
+  }
+
+  it("keeps a kill shot's bottle in the Graveyard and out of the Library", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await pour(user, true);
+    await answer(visitCatalog);
+
+    expect(ardbeg()).toBeNull();
+    expect(savedArdbeg()).toBeUndefined();
+    expect(saved().graveyard.map((b: { id: string }) => b.id)).toEqual(["house-smoke"]);
+    await user.click(topNav().getByRole("button", { name: "Graveyard" }));
+    expect(screen.getByText("Ardbeg")).toBeVisible();
+  });
+
+  it("keeps an ordinary dram", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await pour(user, false);
+    await answer(visitCatalog);
+
+    expect(libraryPanel().getByText("1 dram")).toBeVisible();
+    expect(savedArdbeg().drams).toHaveLength(1);
+  });
+
+  it("keeps an Edit", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openArdbeg(user);
+    await user.click(libraryPanel().getByRole("button", { name: "Edit" }));
+    const place = screen.getByLabelText("Location");
+    await user.clear(place);
+    await user.type(place, "Cabinet");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Overwrite" }));
+    await answer(visitCatalog);
+
+    await openArdbeg(user);
+    expect(libraryPanel().getByText(/Cabinet/)).toBeVisible();
+    expect(savedArdbeg().location).toBe("Cabinet");
+  });
+
+  it("loads again once the change is saved, so a change from another device still shows", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await pour(user, true);
+    await answer(visitCatalog);
+    expect(loads).toHaveLength(0);
+
+    await respond(writes, {});
+    expect(loads).toHaveLength(1);
+    const shared = { ...visitCatalog, bottles: [visitBottle({ id: "elsewhere", distillery: "Lagavulin", bottling: "16" })] };
+    await answer(shared);
+    expect(libraryPanel().getByRole("heading", { name: "Lagavulin" })).toBeVisible();
+    expect(saved().bottles).toEqual(shared.bottles);
+  });
+
+  it("keeps a change the shared cellar refused, and does not load over it", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await pour(user, true);
+    await respond(writes, {}, 500);
+    await answer(visitCatalog);
+
+    expect(loads).toHaveLength(0);
+    expect(ardbeg()).toBeNull();
+    expect(screen.getByText(/^Saved on this device only/)).toBeVisible();
+  });
+
+  it("still replaces this device's copy when nothing changed while it loaded", async () => {
+    render(<App />);
+    const remote = { ...visitCatalog, bottles: [visitBottle({ id: "elsewhere", distillery: "Lagavulin", bottling: "16" })] };
+    await answer(remote);
+
+    expect(ardbeg()).toBeNull();
+    expect(libraryCountsText()).toBe("1 expressions · 1 bottles");
+    expect(saved().bottles).toEqual(remote.bottles);
   });
 });
