@@ -10,8 +10,8 @@
 
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
 - **Search and the filter drawer:** #142 is next (search every bottle attribute), then #32, which #142 blocks. Both are `ready-for-agent`. #53, #54, #85, #139 (the Library bar's search) and #143 (hold your place when the search or filters are cleared) are shipped. The drawer prototype is on `proto/filter-drawer`.
-- **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98, the Hero bottle's line and its caret, is built on `feat/98-hero-bottle`.
-- **Drams (#9):** #37 is next, once #98 merges. Then #38, #39, #41, and #42. #153 (date finished uses the local day, not UTC) needs nothing first, and it blocks #39.
+- **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98, the Hero bottle's line and its caret, merged in #154 on 25 Dec 2026.
+- **Drams (#9):** #37 is next. Then #38, #39, #41, and #42. #153 (date finished uses the local day, not UTC) is built on `feat/153-local-date-finished`, and it blocks #39 until it merges.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
 - **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
@@ -312,7 +312,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #35 round-trips the catalog with its dram history, keeping bottle ids. Closed, shipped 11 Nov 2026. Download bottles.json and a full replace from it carry drams, last third, kill shot, and Recently poured, which D1 keeps in `meta`.
   - #36 (two warnings before a replace clears dram history), #43 (Last third filter), and #44 (Favor last third and I feel fancy) needed only #35. All three shipped, on 11 and 12 Nov 2026.
   - #50 (graveyard bottles keep their drams) shipped on 13 Nov 2026.
-  - #37 (Pour This Dram) waits on #98. #35, #36, and #28 are closed. #38 (Recently poured), #39 (kill shot), #41 (sealed bottles), and #42 (the owner's dram list) follow #37. #39 also waits on #153. #40 (last third) and #51 (Revive) follow #39.
+  - #37 (Pour This Dram) is next. #35, #36, #28, and #98 are closed. #38 (Recently poured), #39 (kill shot), #41 (sealed bottles), and #42 (the owner's dram list) follow #37. #39 also waits on #153, built on `feat/153-local-date-finished`. #40 (last third) and #51 (Revive) follow #39.
   - #39 records the kill shot, as a Kill shot checkbox on the Pour This Dram confirmation, but shows nothing for it. #45 (`needs-triage`) is the kill-shot badge and the Graveyard treatment, which need grilling with the owner.
   - #46 is the Last Poured sash, blocked by #38, #39, and #34.
 - **#34 Finish the Last Poured sash.** `needs-triage`, and it needs owner time. The owner chose the Sash look (a copper left-edge strip with a "LAST POURED" tab), but the spacing waits on a font decision: keep Google Fonts, or serve the fonts from the app. The prototype is on the throwaway branch `prototype/last-poured-sash`, which is never merged. #46 (the sash ticket) waits on #34. The rest of #9 doesn't.
