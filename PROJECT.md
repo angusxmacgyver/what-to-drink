@@ -11,7 +11,7 @@
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
 - **Search and the filter drawer:** #142 is next (search every bottle attribute), then #32, which #142 blocks. Both are `ready-for-agent`. #53, #54, #85, #139 (the Library bar's search) and #143 (hold your place when the search or filters are cleared) are shipped. The drawer prototype is on `proto/filter-drawer`.
 - **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98, the Hero bottle's line and its caret, merged in #154 on 25 Dec 2026.
-- **Drams (#9):** #37 (Pour This Dram) is being built on `feat/37-pour-this-dram`. Then #38, #39, #41, and #42. #153 (date finished uses the local day, not UTC) merged in #155 on 25 Dec 2026.
+- **Drams (#9):** #37 (Pour This Dram) merged in #156 on 25 Dec 2026. #39 (kill shot) is being built on `feat/39-kill-shot`. Then #38, #40, #41, #42, and #51. #153 (date finished uses the local day, not UTC) merged in #155 on 25 Dec 2026.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
 - **Next: #106 (`needs-triage`).** A follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
@@ -137,7 +137,7 @@ Live bottles, grouped by `bottleKey`, in distillery then expression order. The p
 
 The list row is distillery, expression, age, ABV, theme, and stock count. Five Ardbeg Cask Strength 10s render as one row `×5`. A card shows the distillery on one line and the expression on at most two, then an ellipsis. It also shows region and country (once, when they are the same), flavor-family swatches, age, ABV, and `×N` when stock is more than one. No Society or distillery code on the card. The full name stays in the hover text, the accessible name, and the detail.
 
-Selecting a row or a card opens one detail under that row. Later cards move down. Selecting it again, or Escape, closes it. The detail shows one field block for the expression (the 12 canonical fields, plus SMWS extras when present): the Hero bottle's, even when the others differ. That is the Open bottle, or the most recently changed of several Open, or the most recently changed Closed when none is Open; one with no known time ranks last, and ties go to cellar order. Each physical bottle has its own line, with its status and location and, for an Open bottle, its dram count. Once unlocked, the owner also gets Edit and Kill on every line, Pour This Dram on an Open bottle's, and Mark open on a Closed one's. Pour This Dram asks first, then records one dram. The Hero bottle's line always shows, and the others wait behind a caret that is closed by default and that a Pick among them opens.
+Selecting a row or a card opens one detail under that row. Later cards move down. Selecting it again, or Escape, closes it. The detail shows one field block for the expression (the 12 canonical fields, plus SMWS extras when present): the Hero bottle's, even when the others differ. That is the Open bottle, or the most recently changed of several Open, or the most recently changed Closed when none is Open; one with no known time ranks last, and ties go to cellar order. Each physical bottle has its own line, with its status and location and, for an Open bottle, its dram count. Once unlocked, the owner also gets Edit and Kill on every line, Pour This Dram on an Open bottle's, and Mark open on a Closed one's. Pour This Dram asks first, then records one dram. Its confirmation has a Kill shot checkbox, off by default, which makes that dram the kill shot and moves the bottle to the Graveyard. The Hero bottle's line always shows, and the others wait behind a caret that is closed by default and that a Pick among them opens.
 
 ### The Pick
 
@@ -147,7 +147,7 @@ A random choice from the Library, not a second list. It lives in the filter draw
 - The button states the pool size, and reads "No pours available" and is disabled when the pool is empty
 - Random among **physical bottles** (`id`), so stock of 5 is five tickets. A closed pick leads to an opened bottle of the same expression. Picking again chooses a different bottle when there is one
 - Reveal: the drawer closes, the Library scrolls to the bottle, pulses it, and expands it in place, marked "Your dram · Bottle is at: …" (blank is "not tagged yet"). In the Detail, "Your dram" is also on that bottle's own line. Reduced motion skips the scroll animation and the pulse
-- A Pick never records a dram, and it stays after a dram is poured from its bottle
+- A Pick never records a dram, and it stays after an ordinary dram from its bottle; a kill shot clears it, because the bottle leaves the Library
 - The Pick lasts for the visit, across other screens and layout switches. A filter change that hides it clears it, and so does a reload
 - I feel fancy sends the same pool through the wheel, which hands its bottle back to the Library as the Pick
 
@@ -181,8 +181,8 @@ Subgroups appear only under the picked Families, and Descriptors only under the 
 The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `status` (`Killed` rows are the Graveyard), the full bottle as JSON in `data`, and `updated_at`. A `meta` table holds `importedAt`, the Recently poured lines (`recentlyPoured`, one JSON array), and the Flavor Wheel (`wheel`, one JSON array of Families, each with its color name and its Subgroups of Descriptors). The Worker answers `/api/*` ahead of the static assets (`run_worker_first` in `wrangler.toml`):
 
 - `GET /api/catalog` — the whole catalog, in the same envelope as `bottles.json`
-- `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one
-- `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; refused unless the bottle is Open. It saves only if the bottle and Recently poured are unchanged since it read them, and otherwise tries again
+- `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one, and a bottle in the Graveyard is refused, so an older copy can't change how it was finished
+- `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; `finishedOn`, the local day, makes it the kill shot and moves the bottle to the Graveyard in the same write; refused unless the bottle is Open. It saves only if the bottle and Recently poured are unchanged since it read them, and otherwise tries again
 - `POST /api/bottles` — add bottles (merge-import), as `{ bottles, wheel? }`; a `wheel` replaces the Flavor Wheel in the same batch, and without one the stored wheel stays
 - `PUT /api/catalog` — replace everything (replace-import)
 - `POST /api/owner` — check the PIN and write nothing
@@ -314,8 +314,8 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #35 round-trips the catalog with its dram history, keeping bottle ids. Closed, shipped 11 Nov 2026. Download bottles.json and a full replace from it carry drams, last third, kill shot, and Recently poured, which D1 keeps in `meta`.
   - #36 (two warnings before a replace clears dram history), #43 (Last third filter), and #44 (Favor last third and I feel fancy) needed only #35. All three shipped, on 11 and 12 Nov 2026.
   - #50 (graveyard bottles keep their drams) shipped on 13 Nov 2026.
-  - #37 (Pour This Dram) is being built on `feat/37-pour-this-dram`. #35, #36, #28, #98, and #153 are closed. #38 (Recently poured), #39 (kill shot), #41 (sealed bottles), and #42 (the owner's dram list) follow #37. #40 (last third) and #51 (Revive) follow #39.
-  - #39 records the kill shot, as a Kill shot checkbox on the Pour This Dram confirmation, but shows nothing for it. #45 (`needs-triage`) is the kill-shot badge and the Graveyard treatment, which need grilling with the owner.
+  - #37 (Pour This Dram) shipped on 25 Dec 2026. #38 (Recently poured), #39 (kill shot), #41 (sealed bottles), and #42 (the owner's dram list) follow it. #40 (last third) and #51 (Revive) follow #39. #51 needs its own request, because an ordinary save can't reopen a Graveyard bottle.
+  - #39 is being built on `feat/39-kill-shot`. It records the kill shot, as a Kill shot checkbox on the Pour This Dram confirmation, but shows nothing for it. #45 (`needs-triage`) is the kill-shot badge and the Graveyard treatment, which need grilling with the owner.
   - #46 is the Last Poured sash, blocked by #38, #39, and #34.
 - **#34 Finish the Last Poured sash.** `needs-triage`, and it needs owner time. The owner chose the Sash look (a copper left-edge strip with a "LAST POURED" tab), but the spacing waits on a font decision: keep Google Fonts, or serve the fonts from the app. The prototype is on the throwaway branch `prototype/last-poured-sash`, which is never merged. #46 (the sash ticket) waits on #34. The rest of #9 doesn't.
 

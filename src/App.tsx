@@ -12,9 +12,10 @@ import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { BackToTop } from "./components/BackToTop";
-import { commitDram } from "./lib/cellar";
+import { takeDram } from "./lib/cellar";
 import { applyMerge } from "./lib/merge";
 import { consumeFancyReturn } from "./lib/fancy";
+import { localDay } from "./lib/localDay";
 import { uniqueTags } from "./lib/library";
 import {
   addBottles,
@@ -60,7 +61,8 @@ export default function App() {
     message: string;
     confirmLabel: string;
     destroys: boolean;
-    resolve: (ok: boolean) => void;
+    offersKillShot?: boolean;
+    resolve: (ok: boolean, killShot: boolean) => void;
   } | null>(null);
 
   /** Asks first. The answer button is red unless the caller says nothing is removed or overwritten. */
@@ -69,8 +71,8 @@ export default function App() {
       setPending({ message, confirmLabel, destroys, resolve });
     });
 
-  const settle = (ok: boolean) => {
-    pending?.resolve(ok);
+  const settle = (ok: boolean, killShot = false) => {
+    pending?.resolve(ok, killShot);
     setPending(null);
   };
 
@@ -232,11 +234,19 @@ export default function App() {
             const bottle = catalog.bottles.find((b) => b.id === id);
             if (!bottle) return;
             const where = bottle.location || "not tagged yet";
-            void ask(`Pour a dram from ${bottleName(bottle)}? Bottle is at: ${where}.`, "Pour This Dram", false).then((ok) => {
-              if (!ok) return;
-              const at = new Date().toISOString();
-              const next = commitDram(latestCatalog.current, id, at);
-              if (next) void persist(next, saveDram(id, at));
+            setPending({
+              message: `Pour a dram from ${bottleName(bottle)}? Bottle is at: ${where}.`,
+              confirmLabel: "Pour This Dram",
+              destroys: false,
+              offersKillShot: true,
+              resolve: (ok, killShot) => {
+                if (!ok) return;
+                const now = new Date();
+                const at = now.toISOString();
+                const finishedOn = killShot ? localDay(now) : undefined;
+                const next = takeDram(latestCatalog.current, id, at, finishedOn);
+                if (next) void persist(next, saveDram(id, at, finishedOn));
+              },
             });
           }}
         />
@@ -316,6 +326,12 @@ export default function App() {
               caskTags={caskTags}
               onSave={(bottle) => {
                 const save = () => {
+                  const finished = latestCatalog.current.graveyard.find((b) => b.id === bottle.id);
+                  if (finished) {
+                    setEditing(null);
+                    setNotice(`${bottleName(finished)} is in the Graveyard, so the edit was not saved.`);
+                    return;
+                  }
                   void persist(upsertBottle(catalog, bottle), saveBottle(bottle));
                   setEditing(null);
                   setView("library");
@@ -339,7 +355,8 @@ export default function App() {
           message={pending.message}
           confirmLabel={pending.confirmLabel}
           destroys={pending.destroys}
-          onConfirm={() => settle(true)}
+          offersKillShot={pending.offersKillShot}
+          onConfirm={(killShot) => settle(true, killShot)}
           onCancel={() => settle(false)}
         />
       ) : null}

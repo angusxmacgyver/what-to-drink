@@ -341,12 +341,30 @@ describe("upsertBottle", () => {
   });
 });
 
+describe("upsertBottle on a finished bottle", () => {
+  it("leaves it in the Graveyard and out of the Library", () => {
+    const cellar = { ...catalog([bottle("other")]), graveyard: [{ ...bottle("a"), status: "Killed" as const, killShot: true }] };
+    expect(upsertBottle(cellar, bottle("a"))).toBe(cellar);
+  });
+});
+
 describe("killBottle", () => {
   it("keeps the bottle's drams on its graveyard entry", () => {
     const poured = { ...bottle("poured"), drams: ["2026-11-01T20:00:00.000Z", "2026-11-02T21:30:00.000Z"] };
     const next = killBottle(catalog([poured, bottle("other")]), "poured");
     expect(next.bottles.map((b) => b.id)).toEqual(["other"]);
     expect(next.graveyard).toEqual([expect.objectContaining({ id: "poured", status: "Killed", drams: poured.drams })]);
+  });
+
+  it("keeps the bottle's other details, leaves kill shot off, and adds no Recently poured line", () => {
+    const at = "2026-11-01T20:00:00.000Z";
+    const poured = { ...bottle("poured"), drams: [at], lastThird: true, location: "Shelf 2", notes: "A gift" };
+    const lines = [{ bottleId: "poured", at, killShot: false }];
+    const next = killBottle({ ...catalog([poured]), recentlyPoured: lines }, "poured");
+    expect(next.recentlyPoured).toEqual(lines);
+    expect(next.graveyard).toEqual([
+      { ...poured, status: "Killed", killShot: false, dateEmptied: expect.any(String), updatedAt: expect.any(String) },
+    ]);
   });
 
   describe("on a device in Los Angeles", () => {
@@ -393,6 +411,13 @@ describe("writes", () => {
     const at = "2026-12-26T02:00:00.000Z";
     expect(await saveDram("smws/1.246", at)).toBe(true);
     expect(lastRequest()).toEqual({ path: "/api/bottles/smws%2F1.246/drams", method: "POST", body: { at } });
+  });
+
+  it("saveDram also sends the day finished for a kill shot", async () => {
+    respondWith(204);
+    const at = "2026-12-26T02:00:00.000Z";
+    expect(await saveDram("a", at, "2026-12-25")).toBe(true);
+    expect(lastRequest()).toEqual({ path: "/api/bottles/a/drams", method: "POST", body: { at, finishedOn: "2026-12-25" } });
   });
 
   it("addBottles POSTs the list, without a wheel so the cellar keeps its own", async () => {

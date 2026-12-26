@@ -126,3 +126,7 @@
 .confirm-dialog p {
   margin: 0;
 }
+
+.confirm-dialog .inline {
+  margin: var(--space-8) 0 0;
+}

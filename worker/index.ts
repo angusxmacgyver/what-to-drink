@@ -1,12 +1,12 @@
 import { isRecentPour, isWheelFamily, type Bottle, type WheelFamily } from "../src/types";
-import { commitDram } from "../src/lib/cellar";
+import { takeDram } from "../src/lib/cellar";
 import { catalogJson, chunk, stamp, toRow, type BottleRow } from "../src/lib/rows";
 
 type Statement = {
   bind(...values: unknown[]): Statement;
   all<T>(): Promise<{ results: T[] }>;
   first<T>(): Promise<T | null>;
-  run(): Promise<unknown>;
+  run(): Promise<{ meta: { changes: number } }>;
 };
 
 export type Db = {
@@ -17,13 +17,14 @@ export type Db = {
 type Env = { DB: Db; OWNER_PIN?: string };
 
 // A save carries the whole bottle, but only Pour This Dram or a full replace changes its drams. The stored
-// list stays, so a device with an older copy can't erase one.
+// list stays, so a device with an older copy can't erase one. A bottle in the Graveyard is left as it was finished.
 const UPSERT = `INSERT INTO bottles (id, bottle_key, status, data, updated_at) VALUES (?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET bottle_key = excluded.bottle_key, status = excluded.status,
   data = CASE WHEN json_type(bottles.data, '$.drams') = 'array'
     THEN json_set(excluded.data, '$.drams', json(json_extract(bottles.data, '$.drams')))
     ELSE excluded.data END,
-  updated_at = excluded.updated_at`;
+  updated_at = excluded.updated_at
+  WHERE bottles.status <> 'Killed'`;
 
 // One bound JSON array per statement: D1 allows 100 bound parameters per statement and
 // 50 queries per request on the free plan. 500 bottles is about 0.6 MB, under the 2 MB value cap.
@@ -118,37 +119,43 @@ async function saveBottle(db: Db, request: Request, id: string): Promise<Respons
   const body = await readBody(request);
   if (!isBottle(body) || body.id !== id) return fail(400, "expected a bottle whose id matches the path");
   const row = toRow(body, new Date().toISOString());
-  await db.prepare(UPSERT).bind(row.id, row.bottle_key, row.status, row.data, row.updated_at).run();
+  const saved = await db.prepare(UPSERT).bind(row.id, row.bottle_key, row.status, row.data, row.updated_at).run();
+  if (saved.meta.changes === 0) return fail(409, "the bottle is in the Graveyard");
   return respond(null, 204);
 }
 
 const isUtcTime = (value: unknown): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
+const isDay = (value: unknown): value is string => typeof value === "string" && isUtcTime(`${value}T00:00:00.000Z`);
 
 // Both save only if neither the bottle nor Recently poured has changed since they were read, so a
 // Kill, an edit or another dram in between is never overwritten.
 const LINES = "(SELECT value FROM meta WHERE key = 'recentlyPoured')";
-const SAVE_DRAM = `UPDATE bottles SET data = ?, updated_at = ? WHERE id = ? AND data = ? AND ${LINES} IS ?`;
+const SAVE_DRAM = `UPDATE bottles SET status = ?, data = ?, updated_at = ? WHERE id = ? AND data = ? AND ${LINES} IS ?`;
 const SAVE_LINES = `INSERT INTO meta (key, value) SELECT 'recentlyPoured', ?
   WHERE ${LINES} IS ? AND EXISTS (SELECT 1 FROM bottles WHERE id = ? AND data = ?)
   ON CONFLICT (key) DO UPDATE SET value = excluded.value`;
 const DRAM_TRIES = 5;
 
 // Reads the stored bottle, so a device with an older copy adds its dram to the ones already here.
+// A day finished makes the dram the kill shot, saved in the same write.
 async function recordDram(db: Db, request: Request, id: string): Promise<Response> {
-  const body = (await readBody(request)) as { at?: unknown } | undefined;
+  const body = (await readBody(request)) as { at?: unknown; finishedOn?: unknown } | undefined;
   if (!isUtcTime(body?.at)) return fail(400, "expected the UTC time the dram was poured");
+  const { at, finishedOn } = body;
+  if (finishedOn !== undefined && !isDay(finishedOn)) return fail(400, "expected the day the kill shot finished the bottle");
   for (let tries = 0; tries < DRAM_TRIES; tries += 1) {
     const stored = await db.prepare("SELECT data FROM bottles WHERE id = ?").bind(id).first<{ data: string }>();
     if (!stored) return fail(404, "no such bottle");
     const lines = (await db.prepare(`SELECT ${LINES} AS value`).first<{ value: string | null }>())?.value ?? null;
     // A bottle stored before bottles had drams has none.
     const bottle: Bottle = { drams: [], ...JSON.parse(stored.data) };
-    const next = commitDram({ bottles: [bottle], recentlyPoured: JSON.parse(lines ?? "[]") }, id, body.at);
+    const cellar = { bottles: [bottle], graveyard: [], recentlyPoured: JSON.parse(lines ?? "[]") };
+    const next = takeDram(cellar, id, at, finishedOn);
     if (!next) return fail(409, "only an Open bottle can be poured");
-    const row = toRow(next.bottles[0], new Date().toISOString());
+    const row = toRow([...next.bottles, ...next.graveyard][0], new Date().toISOString());
     const [saved] = await db.batch([
-      db.prepare(SAVE_DRAM).bind(row.data, row.updated_at, id, stored.data, lines),
+      db.prepare(SAVE_DRAM).bind(row.status, row.data, row.updated_at, id, stored.data, lines),
       db.prepare(SAVE_LINES).bind(JSON.stringify(next.recentlyPoured), lines, id, row.data),
     ]);
     if (saved.meta.changes > 0) return respond(null, 204);
