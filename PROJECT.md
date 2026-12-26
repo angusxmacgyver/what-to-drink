@@ -8,17 +8,17 @@
 
 **Next session (as of 25 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
-- **Next: #158 (`needs-triage`).** A bug: a first load that answers late can hide a change made on this device, such as a kill shot, until a reload. The shared cellar keeps the change. It comes before the other dram tickets.
+- **Next: #38 (`ready-for-agent`).** Recently poured in Analytics, the first of the remaining dram tickets. #158, a first load that answered late and hid a change made on this device, is built on `feat/158-late-first-load`.
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
 - **Search and the filter drawer:** #142 is next (search every bottle attribute), then #32, which #142 blocks. Both are `ready-for-agent`. #53, #54, #85, #139 (the Library bar's search) and #143 (hold your place when the search or filters are cleared) are shipped. The drawer prototype is on `proto/filter-drawer`.
 - **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98, the Hero bottle's line and its caret, merged in #154 on 25 Dec 2026.
-- **Drams (#9):** #37 (Pour This Dram) merged in #156 on 25 Dec 2026. #39 (kill shot) merged in #157 the same day. After #158 come #38, #40, #41, #42, and #51. #153 (date finished uses the local day, not UTC) merged in #155 on 25 Dec 2026.
+- **Drams (#9):** #37 (Pour This Dram) merged in #156 on 25 Dec 2026. #39 (kill shot) merged in #157 the same day. Next come #38, #40, #41, #42, and #51. #153 (date finished uses the local day, not UTC) merged in #155 on 25 Dec 2026.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
 - **A–Z scrubber (#106, `needs-triage`):** a follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
 - **Flavor:** grilled with the owner on 25 Dec 2026. #146, the Flavor screen with the Cellar wheel for the whole cellar, merged in #150 on 25 Dec 2026, and the Palate word cloud is gone from Analytics. #147, one Producer's Cellar wheel and Vs cellar, is built on `feat/147-producer-wheel`. Next is the flavor compare, which needs grilling and has no issue yet. See **Flavor** under **In GitHub**, and ADR 0004.
-- **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, #106, and #158.
+- **Needs the owner (`needs-triage`):** #33, #45, #47, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
 
@@ -190,7 +190,7 @@ The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `sta
 
 Those five owner routes require the header `X-Owner-Pin` to match the `OWNER_PIN` secret. A missing secret rejects them. `GET /api/catalog` stays open.
 
-Written for the Workers free plan: bulk writes insert 500 bottles per statement via `json_each` (D1 allows 50 queries per request), and reads join the stored JSON instead of parsing it (10 ms CPU per request). On load the app shows its `localStorage` copy (or the bundled `bottles.json`), then swaps in the D1 catalog and caches it. A write the server rejects stays on that device and shows a notice.
+Written for the Workers free plan: bulk writes insert 500 bottles per statement via `json_each` (D1 allows 50 queries per request), and reads join the stored JSON instead of parsing it (10 ms CPU per request). On load the app shows its `localStorage` copy (or the bundled `bottles.json`), then swaps in the D1 catalog and caches it, unless a change was made on this device while it loaded: then it drops that answer and loads again once the change is saved (#158). A write the server rejects stays on that device and shows a notice.
 
 `npm run dev` (Vite alone) has no API, so the app falls back to the bundled catalog and owner writes fail. To work against the API, run `npm run build && npx wrangler dev` (local D1 under `.wrangler/`) or add `--remote` to use the production database.
 
@@ -315,7 +315,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #35 round-trips the catalog with its dram history, keeping bottle ids. Closed, shipped 11 Nov 2026. Download bottles.json and a full replace from it carry drams, last third, kill shot, and Recently poured, which D1 keeps in `meta`.
   - #36 (two warnings before a replace clears dram history), #43 (Last third filter), and #44 (Favor last third and I feel fancy) needed only #35. All three shipped, on 11 and 12 Nov 2026.
   - #50 (graveyard bottles keep their drams) shipped on 13 Nov 2026.
-  - #37 (Pour This Dram) shipped on 25 Dec 2026. #39 (kill shot) shipped the same day. #38 (Recently poured), #40 (last third), #41 (sealed bottles), #42 (the owner's dram list), and #51 (Revive) come after #158. #51 needs its own request, because an ordinary save can't reopen a Graveyard bottle.
+  - #37 (Pour This Dram) shipped on 25 Dec 2026. #39 (kill shot) shipped the same day. #38 (Recently poured), #40 (last third), #41 (sealed bottles), #42 (the owner's dram list), and #51 (Revive) are next. #51 needs its own request, because an ordinary save can't reopen a Graveyard bottle.
   - #39 records the kill shot, as a Kill shot checkbox on the Pour This Dram confirmation, but shows nothing for it. #45 (`needs-triage`) is the kill-shot badge and the Graveyard treatment, which need grilling with the owner.
   - #46 is the Last Poured sash, blocked by #38, #39, and #34.
 - **#34 Finish the Last Poured sash.** `needs-triage`, and it needs owner time. The owner chose the Sash look (a copper left-edge strip with a "LAST POURED" tab), but the spacing waits on a font decision: keep Google Fonts, or serve the fonts from the app. The prototype is on the throwaway branch `prototype/last-poured-sash`, which is never merged. #46 (the sash ticket) waits on #34. The rest of #9 doesn't.
