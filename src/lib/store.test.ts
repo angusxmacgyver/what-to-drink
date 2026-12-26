@@ -406,6 +406,13 @@ describe("writes", () => {
     expect(lastRequest()).toEqual({ path: "/api/bottles/smws%2F1.246/drams", method: "POST", body: { at } });
   });
 
+  it("saveDram also sends the day finished for a kill shot", async () => {
+    respondWith(204);
+    const at = "2026-12-26T02:00:00.000Z";
+    expect(await saveDram("a", at, "2026-12-25")).toBe(true);
+    expect(lastRequest()).toEqual({ path: "/api/bottles/a/drams", method: "POST", body: { at, finishedOn: "2026-12-25" } });
+  });
+
   it("addBottles POSTs the list, without a wheel so the cellar keeps its own", async () => {
     respondWith(204);
     const list = [bottle("a"), bottle("b")];

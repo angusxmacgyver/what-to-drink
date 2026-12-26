@@ -180,8 +180,12 @@ async function send(method: string, path: string, body: unknown): Promise<boolea
 
 export const saveBottle = (bottle: Bottle) => send("PUT", `/api/bottles/${encodeURIComponent(bottle.id)}`, bottle);
 
-/** Sends only the time. The server adds the dram to its own copy of the bottle. */
-export const saveDram = (id: string, at: string) => send("POST", `/api/bottles/${encodeURIComponent(id)}/drams`, { at });
+/**
+ * Sends only the time, and for a kill shot the local day it finished the bottle, which the server can't know.
+ * The server adds the dram to its own copy of the bottle.
+ */
+export const saveDram = (id: string, at: string, finishedOn?: string) =>
+  send("POST", `/api/bottles/${encodeURIComponent(id)}/drams`, { at, finishedOn });
 
 /** Without a wheel, the shared cellar keeps its Flavor Wheel. */
 export const addBottles = (bottles: Bottle[], wheel: WheelFamily[] | null = null) =>
