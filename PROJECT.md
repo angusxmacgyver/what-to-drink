@@ -180,12 +180,13 @@ Subgroups appear only under the picked Families, and Descriptors only under the 
 The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `status` (`Killed` rows are the Graveyard), the full bottle as JSON in `data`, and `updated_at`. A `meta` table holds `importedAt`, the Recently poured lines (`recentlyPoured`, one JSON array), and the Flavor Wheel (`wheel`, one JSON array of Families, each with its color name and its Subgroups of Descriptors). The Worker answers `/api/*` ahead of the static assets (`run_worker_first` in `wrangler.toml`):
 
 - `GET /api/catalog` — the whole catalog, in the same envelope as `bottles.json`
-- `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill)
+- `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one
+- `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; refused unless the bottle is Open
 - `POST /api/bottles` — add bottles (merge-import), as `{ bottles, wheel? }`; a `wheel` replaces the Flavor Wheel in the same batch, and without one the stored wheel stays
 - `PUT /api/catalog` — replace everything (replace-import)
 - `POST /api/owner` — check the PIN and write nothing
 
-Those four owner routes require the header `X-Owner-Pin` to match the `OWNER_PIN` secret. A missing secret rejects them. `GET /api/catalog` stays open.
+Those five owner routes require the header `X-Owner-Pin` to match the `OWNER_PIN` secret. A missing secret rejects them. `GET /api/catalog` stays open.
 
 Written for the Workers free plan: bulk writes insert 500 bottles per statement via `json_each` (D1 allows 50 queries per request), and reads join the stored JSON instead of parsing it (10 ms CPU per request). On load the app shows its `localStorage` copy (or the bundled `bottles.json`), then swaps in the D1 catalog and caches it. A write the server rejects stays on that device and shows a notice.
 

@@ -220,8 +220,60 @@ describe("PUT /api/bottles/:id", () => {
     expect(catalog.graveyard).toEqual([stamped(killed)]);
   });
 
+  it("keeps the stored drams when a device with an older copy edits or kills the bottle", async () => {
+    const at = "2026-12-01T08:00:00.000Z";
+    const older = bottle();
+    await call("PUT", `/api/bottles/${older.id}`, older);
+    await call("POST", `/api/bottles/${older.id}/drams`, { at });
+    const edited = { ...older, location: "Shelf 2" };
+    await call("PUT", `/api/bottles/${older.id}`, edited);
+    expect((await getCatalog()).bottles).toEqual([stamped({ ...edited, drams: [at] })]);
+    const killed = { ...older, status: "Killed" as const };
+    await call("PUT", `/api/bottles/${older.id}`, killed);
+    expect((await getCatalog()).graveyard).toEqual([stamped({ ...killed, drams: [at] })]);
+  });
+
   it("rejects a body whose id does not match the path", async () => {
     expect((await call("PUT", "/api/bottles/other", bottle())).status).toBe(400);
+  });
+});
+
+describe("POST /api/bottles/:id/drams", () => {
+  const AT = "2026-12-01T08:59:58.000Z";
+  const pour = (id: string, body: unknown = { at: AT }) => call("POST", `/api/bottles/${encodeURIComponent(id)}/drams`, body);
+
+  it("adds the dram to the stored bottle and its line to Recently poured, for every device", async () => {
+    const earlier = "2026-11-20T01:00:00.000Z";
+    const line = { bottleId: "smws/1.1", at: earlier, killShot: false };
+    const poured = bottle({ id: "smws/1.1", drams: [earlier] });
+    const other = bottle();
+    await call("PUT", "/api/catalog", { schemaVersion: 1, importedAt: "x", bottles: [poured, other], graveyard: [], recentlyPoured: [line] });
+    expect((await pour(poured.id)).status).toBe(204);
+    const catalog = await getCatalog();
+    expect(catalog.bottles).toEqual([stamped({ ...poured, drams: [earlier, AT] }), stamped(other)]);
+    expect(catalog.recentlyPoured).toEqual([{ bottleId: poured.id, at: AT, killShot: false }, line]);
+  });
+
+  it("records a first dram on a bottle stored before bottles had drams", async () => {
+    const { drams: _none, ...older } = bottle();
+    await call("PUT", `/api/bottles/${older.id}`, older);
+    expect((await pour(older.id)).status).toBe(204);
+    expect((await getCatalog()).bottles[0].drams).toEqual([AT]);
+  });
+
+  it("refuses a bottle that isn't Open, one it doesn't have, a bad time, and a missing PIN, and records nothing", async () => {
+    const open = bottle();
+    const closed = bottle({ status: "Closed" });
+    await call("POST", "/api/bottles", [open, closed]);
+    expect((await pour(closed.id)).status).toBe(409);
+    expect((await pour("missing")).status).toBe(404);
+    for (const body of ["{", {}, { at: 5 }, { at: "yesterday" }, { at: "2026-12-01" }]) {
+      expect((await pour(open.id, body)).status).toBe(400);
+    }
+    expect((await call("POST", `/api/bottles/${open.id}/drams`, { at: AT }, null)).status).toBe(401);
+    const catalog = await getCatalog();
+    expect(catalog.bottles).toEqual([stamped(open), stamped(closed)]);
+    expect(catalog.recentlyPoured).toEqual([]);
   });
 });
 

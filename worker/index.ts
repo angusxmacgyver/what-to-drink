@@ -1,4 +1,5 @@
 import { isRecentPour, isWheelFamily, type Bottle, type WheelFamily } from "../src/types";
+import { commitDram } from "../src/lib/cellar";
 import { catalogJson, chunk, stamp, toRow, type BottleRow } from "../src/lib/rows";
 
 type Statement = {
@@ -15,9 +16,14 @@ export type Db = {
 
 type Env = { DB: Db; OWNER_PIN?: string };
 
+// A save carries the whole bottle, but only a pour or a full replace changes its drams. The stored
+// list stays, so a device with an older copy can't erase one.
 const UPSERT = `INSERT INTO bottles (id, bottle_key, status, data, updated_at) VALUES (?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET bottle_key = excluded.bottle_key, status = excluded.status,
-  data = excluded.data, updated_at = excluded.updated_at`;
+  data = CASE WHEN json_type(bottles.data, '$.drams') = 'array'
+    THEN json_set(excluded.data, '$.drams', json(json_extract(bottles.data, '$.drams')))
+    ELSE excluded.data END,
+  updated_at = excluded.updated_at`;
 
 // One bound JSON array per statement: D1 allows 100 bound parameters per statement and
 // 50 queries per request on the free plan. 500 bottles is about 0.6 MB, under the 2 MB value cap.
@@ -116,6 +122,28 @@ async function saveBottle(db: Db, request: Request, id: string): Promise<Respons
   return respond(null, 204);
 }
 
+const isUtcTime = (value: unknown): value is string =>
+  typeof value === "string" && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
+
+// Reads the stored bottle, so a device with an older copy adds its dram to the ones already here.
+async function pourDram(db: Db, request: Request, id: string): Promise<Response> {
+  const body = (await readBody(request)) as { at?: unknown } | undefined;
+  if (!isUtcTime(body?.at)) return fail(400, "expected the UTC time the dram was poured");
+  const stored = await db.prepare("SELECT data FROM bottles WHERE id = ?").bind(id).first<{ data: string }>();
+  if (!stored) return fail(404, "no such bottle");
+  const lines = await db.prepare("SELECT value FROM meta WHERE key = 'recentlyPoured'").first<{ value: string }>();
+  // A bottle stored before bottles had drams has none.
+  const bottle: Bottle = { drams: [], ...JSON.parse(stored.data) };
+  const next = commitDram({ bottles: [bottle], recentlyPoured: JSON.parse(lines?.value ?? "[]") }, id, body.at);
+  if (!next) return fail(409, "only an Open bottle can be poured");
+  const row = toRow(next.bottles[0], new Date().toISOString());
+  await db.batch([
+    db.prepare("UPDATE bottles SET data = ?, updated_at = ? WHERE id = ?").bind(row.data, row.updated_at, id),
+    db.prepare(SET_META).bind("recentlyPoured", JSON.stringify(next.recentlyPoured)),
+  ]);
+  return respond(null, 204);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
@@ -123,16 +151,19 @@ export default {
     if (pathname === "/api/catalog" && method === "GET") return getCatalog(env.DB);
 
     const match = pathname.match(/^\/api\/bottles\/([^/]+)$/);
+    const pour = pathname.match(/^\/api\/bottles\/([^/]+)\/drams$/);
     const ownerRoute =
       (pathname === "/api/owner" && method === "POST") ||
       (pathname === "/api/catalog" && method === "PUT") ||
       (pathname === "/api/bottles" && method === "POST") ||
-      Boolean(match && method === "PUT");
+      Boolean(match && method === "PUT") ||
+      Boolean(pour && method === "POST");
     if (!ownerRoute) return fail(404, "not found");
     if (!ownerAuthed(request, env)) return fail(401, "owner PIN required");
     if (pathname === "/api/owner") return respond(null, 204);
     if (pathname === "/api/catalog") return replaceCatalog(env.DB, request);
     if (pathname === "/api/bottles") return addBottles(env.DB, request);
+    if (pour) return pourDram(env.DB, request, decodeURIComponent(pour[1]));
     if (match) return saveBottle(env.DB, request, decodeURIComponent(match[1]));
     return fail(404, "not found");
   },
