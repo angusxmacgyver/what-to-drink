@@ -181,7 +181,7 @@ Subgroups appear only under the picked Families, and Descriptors only under the 
 The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `status` (`Killed` rows are the Graveyard), the full bottle as JSON in `data`, and `updated_at`. A `meta` table holds `importedAt`, the Recently poured lines (`recentlyPoured`, one JSON array), and the Flavor Wheel (`wheel`, one JSON array of Families, each with its color name and its Subgroups of Descriptors). The Worker answers `/api/*` ahead of the static assets (`run_worker_first` in `wrangler.toml`):
 
 - `GET /api/catalog` — the whole catalog, in the same envelope as `bottles.json`
-- `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one
+- `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one, and a bottle in the Graveyard is refused, so an older copy can't change how it was finished
 - `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; refused unless the bottle is Open. It saves only if the bottle and Recently poured are unchanged since it read them, and otherwise tries again
 - `POST /api/bottles` — add bottles (merge-import), as `{ bottles, wheel? }`; a `wheel` replaces the Flavor Wheel in the same batch, and without one the stored wheel stays
 - `PUT /api/catalog` — replace everything (replace-import)

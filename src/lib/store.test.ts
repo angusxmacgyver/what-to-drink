@@ -341,6 +341,13 @@ describe("upsertBottle", () => {
   });
 });
 
+describe("upsertBottle on a finished bottle", () => {
+  it("leaves it in the Graveyard and out of the Library", () => {
+    const cellar = { ...catalog([bottle("other")]), graveyard: [{ ...bottle("a"), status: "Killed" as const, killShot: true }] };
+    expect(upsertBottle(cellar, bottle("a"))).toBe(cellar);
+  });
+});
+
 describe("killBottle", () => {
   it("keeps the bottle's drams on its graveyard entry", () => {
     const poured = { ...bottle("poured"), drams: ["2026-11-01T20:00:00.000Z", "2026-11-02T21:30:00.000Z"] };

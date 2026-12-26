@@ -215,6 +215,25 @@ describe("Pour This Dram (#37)", () => {
       expect(saved().recentlyPoured).toEqual([{ bottleId: "apt-smoke", at: AT, killShot: false }]);
     });
 
+    it("is not undone by saving an Edit started before it, which says why nothing was saved", async () => {
+      await user.click(dialog().getByRole("button", { name: "Cancel" }));
+      await user.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+      await user.click(button("The Library"));
+      await user.click(document.querySelector<HTMLElement>(".row-main")!);
+      await user.click(button("Pour This Dram"));
+      await user.click(killShot());
+      await user.click(confirm());
+      const finished = saved();
+      await user.click(button("Owner tools"));
+      await user.click(button("Bottle Management"));
+      vi.mocked(fetch).mockClear();
+      await user.click(button("Save"));
+      await user.click(dialog().getByRole("button", { name: "Overwrite" }));
+      expect(await screen.findByText("Apartment Smoke Flat is in the Graveyard, so the edit was not saved.")).toBeTruthy();
+      expect(saved()).toEqual(finished);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
     it("is only on Pour This Dram, not on a manual Kill", async () => {
       await user.click(dialog().getByRole("button", { name: "Cancel" }));
       await user.click(screen.getAllByRole("button", { name: /^Kill/ })[0]);

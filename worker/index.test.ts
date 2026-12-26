@@ -13,7 +13,7 @@ function fakeD1(sqlite: DatabaseSync): Db {
     bind: (...values) => statement(sql, values as SQLInputValue[]),
     all: async <T,>() => ({ results: sqlite.prepare(sql).all(...params) as T[] }),
     first: async <T,>() => (sqlite.prepare(sql).get(...params) as T | undefined) ?? null,
-    run: async () => sqlite.prepare(sql).run(...params),
+    run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...params).changes) } }),
   });
   return {
     prepare: (sql) => statement(sql),
@@ -334,6 +334,21 @@ describe("POST /api/bottles/:id/drams", () => {
     const after = await getCatalog();
     expect(after.bottles).toEqual([stamped({ ...open, location: `Shelf ${shelf}` })]);
     expect([after.graveyard, after.recentlyPoured]).toEqual([[], []]);
+  });
+
+  it("refuses an Edit or a Kill from an older copy of a finished bottle, which stays as it was finished", async () => {
+    const [shot, killed] = [bottle(), bottle()];
+    await call("POST", "/api/bottles", [shot, killed]);
+    await finish(shot.id);
+    await call("PUT", `/api/bottles/${killed.id}`, { ...killed, status: "Killed", dateEmptied: DAY });
+    const before = await getCatalog();
+    expect(before.graveyard).toHaveLength(2);
+    for (const older of [shot, killed]) {
+      expect((await call("PUT", `/api/bottles/${older.id}`, { ...older, location: "Shelf 2" })).status).toBe(409);
+      const again = { ...older, status: "Killed", dateEmptied: "2026-12-01" };
+      expect((await call("PUT", `/api/bottles/${older.id}`, again)).status).toBe(409);
+    }
+    expect(await getCatalog()).toEqual(before);
   });
 
   it("refuses a kill shot whose day isn't a calendar day, and records nothing", async () => {

@@ -6,7 +6,7 @@ type Statement = {
   bind(...values: unknown[]): Statement;
   all<T>(): Promise<{ results: T[] }>;
   first<T>(): Promise<T | null>;
-  run(): Promise<unknown>;
+  run(): Promise<{ meta: { changes: number } }>;
 };
 
 export type Db = {
@@ -17,13 +17,14 @@ export type Db = {
 type Env = { DB: Db; OWNER_PIN?: string };
 
 // A save carries the whole bottle, but only Pour This Dram or a full replace changes its drams. The stored
-// list stays, so a device with an older copy can't erase one.
+// list stays, so a device with an older copy can't erase one. A bottle in the Graveyard is left as it was finished.
 const UPSERT = `INSERT INTO bottles (id, bottle_key, status, data, updated_at) VALUES (?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET bottle_key = excluded.bottle_key, status = excluded.status,
   data = CASE WHEN json_type(bottles.data, '$.drams') = 'array'
     THEN json_set(excluded.data, '$.drams', json(json_extract(bottles.data, '$.drams')))
     ELSE excluded.data END,
-  updated_at = excluded.updated_at`;
+  updated_at = excluded.updated_at
+  WHERE bottles.status <> 'Killed'`;
 
 // One bound JSON array per statement: D1 allows 100 bound parameters per statement and
 // 50 queries per request on the free plan. 500 bottles is about 0.6 MB, under the 2 MB value cap.
@@ -118,7 +119,8 @@ async function saveBottle(db: Db, request: Request, id: string): Promise<Respons
   const body = await readBody(request);
   if (!isBottle(body) || body.id !== id) return fail(400, "expected a bottle whose id matches the path");
   const row = toRow(body, new Date().toISOString());
-  await db.prepare(UPSERT).bind(row.id, row.bottle_key, row.status, row.data, row.updated_at).run();
+  const saved = await db.prepare(UPSERT).bind(row.id, row.bottle_key, row.status, row.data, row.updated_at).run();
+  if (saved.meta.changes === 0) return fail(409, "the bottle is in the Graveyard");
   return respond(null, 204);
 }
 

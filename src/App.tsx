@@ -327,6 +327,12 @@ export default function App() {
               caskTags={caskTags}
               onSave={(bottle) => {
                 const save = () => {
+                  const finished = latestCatalog.current.graveyard.find((b) => b.id === bottle.id);
+                  if (finished) {
+                    setEditing(null);
+                    setNotice(`${bottleName(finished)} is in the Graveyard, so the edit was not saved.`);
+                    return;
+                  }
                   void persist(upsertBottle(catalog, bottle), saveBottle(bottle));
                   setEditing(null);
                   setView("library");
