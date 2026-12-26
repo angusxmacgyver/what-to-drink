@@ -1,15 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   message: string;
   confirmLabel: string;
   /** Whether confirming removes or overwrites something the cellar holds. Those are red; the rest are green. */
   destroys: boolean;
-  onConfirm: () => void;
+  /** Offers a Kill shot checkbox, off when the dialog opens. Checked, confirming also removes the bottle, so it is red. */
+  offersKillShot?: boolean;
+  onConfirm: (killShot: boolean) => void;
   onCancel: () => void;
 };
 
-export function ConfirmDialog({ message, confirmLabel, destroys, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ message, confirmLabel, destroys, offersKillShot = false, onConfirm, onCancel }: Props) {
+  const [killShot, setKillShot] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const onCancelRef = useRef(onCancel);
   onCancelRef.current = onCancel;
@@ -33,8 +36,14 @@ export function ConfirmDialog({ message, confirmLabel, destroys, onConfirm, onCa
         onClick={(event) => event.stopPropagation()}
       >
         <p id="confirm-message">{message}</p>
+        {offersKillShot ? (
+          <label className="inline">
+            <input type="checkbox" checked={killShot} onChange={(event) => setKillShot(event.target.checked)} />
+            Kill shot
+          </label>
+        ) : null}
         <div className="owner-actions">
-          <button type="button" className={destroys ? "danger" : "roll"} onClick={onConfirm}>
+          <button type="button" className={destroys || killShot ? "danger" : "roll"} onClick={() => onConfirm(killShot)}>
             {confirmLabel}
           </button>
           <button type="button" className="bordered" ref={cancelRef} onClick={onCancel}>

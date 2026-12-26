@@ -166,6 +166,61 @@ describe("Pour This Dram (#37)", () => {
     const saved = JSON.parse(localStorage.getItem("what-to-drink-catalog")!);
     expect(saved.recentlyPoured).toHaveLength(2);
   });
+
+  describe("its Kill shot checkbox (#39)", () => {
+    const killShot = () => dialog().getByRole("checkbox", { name: "Kill shot" });
+    const confirm = () => dialog().getByRole("button", { name: "Pour This Dram" });
+    const saved = () => JSON.parse(localStorage.getItem("what-to-drink-catalog")!);
+
+    it("is off each time, leaves the focus on Cancel, and turns the button red while it is on", async () => {
+      expect(killShot()).not.toBeChecked();
+      expect(dialog().getByRole("button", { name: "Cancel" })).toHaveFocus();
+      await user.click(killShot());
+      expect(looks(confirm())).toEqual(RED);
+      await user.click(killShot());
+      expect(looks(confirm())).toEqual(GREEN);
+      await user.click(killShot());
+      await user.click(dialog().getByRole("button", { name: "Cancel" }));
+      expect(sent()).toEqual([]);
+      expect(count("0 drams")).toBeTruthy();
+      await user.click(button("Pour This Dram"));
+      expect(killShot()).not.toBeChecked();
+    });
+
+    it("finishes the bottle with one dram, on this device's local day, and asks nothing more", async () => {
+      vi.stubEnv("TZ", "America/Los_Angeles");
+      await user.click(killShot());
+      await user.click(confirm());
+      vi.unstubAllEnvs();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByText(/Apartment Smoke/)).toBeNull();
+      const { bottles, graveyard, recentlyPoured } = saved();
+      expect(bottles).toHaveLength(visitCatalog.bottles.length - 1);
+      expect(graveyard).toEqual([
+        expect.objectContaining({ id: "apt-smoke", status: "Killed", drams: [AT], killShot: true, dateEmptied: "2026-12-25" }),
+      ]);
+      expect(recentlyPoured).toEqual([{ bottleId: "apt-smoke", at: AT, killShot: true }]);
+      expect(sent()).toEqual([["/api/bottles/apt-smoke/drams", JSON.stringify({ at: AT, finishedOn: "2026-12-25" })]]);
+      await user.click(button("Graveyard"));
+      expect(screen.getByText(/Apartment Smoke/)).toBeTruthy();
+      await user.click(document.querySelector<HTMLElement>(".row-main")!);
+      expect(screen.queryByRole("button", { name: "Pour This Dram" })).toBeNull();
+    });
+
+    it("left off, records an ordinary dram and the bottle stays Open", async () => {
+      await user.click(confirm());
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(saved().graveyard).toEqual([]);
+      expect(saved().bottles.find((b: { id: string }) => b.id === "apt-smoke")).toMatchObject({ status: "Open", killShot: false });
+      expect(saved().recentlyPoured).toEqual([{ bottleId: "apt-smoke", at: AT, killShot: false }]);
+    });
+
+    it("is only on Pour This Dram, not on a manual Kill", async () => {
+      await user.click(dialog().getByRole("button", { name: "Cancel" }));
+      await user.click(screen.getAllByRole("button", { name: /^Kill/ })[0]);
+      expect(dialog().queryByRole("checkbox")).toBeNull();
+    });
+  });
 });
 
 describe("a dram confirmed after the shared cellar arrives (#37)", () => {

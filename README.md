@@ -59,6 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **25 Dec 2026:** The Pour This Dram confirmation has a Kill shot checkbox: checked, that dram is recorded as the kill shot, and its bottle moves to the Graveyard with its drams and that day as its date finished. ([#39](https://github.com/angusxmacgyver/what-to-drink/issues/39))
 - **25 Dec 2026:** The owner can record a dram with Pour This Dram on any Open bottle in the Detail, after a confirmation. Everyone sees each Open bottle's own dram count, and "Your dram" marks the Pick's own line. ([#37](https://github.com/angusxmacgyver/what-to-drink/issues/37))
 - **25 Dec 2026:** Date finished is the calendar day on the device that recorded the Kill, so an evening Kill in the US no longer lands in the Graveyard dated the next day. ([#153](https://github.com/angusxmacgyver/what-to-drink/issues/153))
 - **25 Dec 2026:** An expression's Detail shows its Hero bottle, the open or most recently changed one, and keeps its other bottles behind a caret that counts them and that a Pick among them opens. ([#98](https://github.com/angusxmacgyver/what-to-drink/issues/98))

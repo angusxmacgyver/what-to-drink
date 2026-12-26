@@ -582,6 +582,19 @@ describe("Pick from the Library drawer", () => {
       expect(pickedRow()).toHaveTextContent("Your dram · Bottle is at: Bar");
     });
 
+    it("clears the Pick after a kill shot from its bottle, and leaves the expression's other bottle unmarked", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await pickFromDrawer(user);
+      const line = lines().find((item) => within(item).queryByText("Your dram"))!;
+      await user.click(within(line).getByRole("button", { name: "Pour This Dram" }));
+      const dialog = within(screen.getByRole("dialog"));
+      await user.click(dialog.getByRole("checkbox", { name: "Kill shot" }));
+      await user.click(dialog.getByRole("button", { name: "Pour This Dram" }));
+      expect(saved().bottles).toHaveLength(1);
+      expect(screen.queryByText(/Your dram/)).toBeNull();
+    });
+
     it("marks the bottle the fancy wheel landed on, which offers Pour This Dram, and the wheel records no dram", async () => {
       stageFancyVisit({ filters: { ...emptyFilters(), search: "Pair" }, favorLastThird: false });
       sessionStorage.setItem("what-to-drink-fancy-result", JSON.stringify({ version: 1, bottleId: "behind" }));
