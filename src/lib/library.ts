@@ -54,9 +54,18 @@ function abvLabel(bottles: Bottle[]): string {
   return "mixed";
 }
 
-/** Fields for an expression come from the first Open bottle, or the first bottle if none are Open. */
-export function detailBottle(bottles: Bottle[]): Bottle {
-  return bottles.find((bottle) => bottle.status === "Open") ?? bottles[0];
+const statusRank = (bottle: Bottle) => (bottle.status === "Open" ? 2 : bottle.status === "Closed" ? 1 : 0);
+
+/**
+ * The one bottle that stands for its expression: Open before Closed, then the most recently changed.
+ * One with no known time ranks below any with a time, and a tie goes to cellar order.
+ */
+export function heroBottle(bottles: Bottle[]): Bottle {
+  return bottles.reduce((hero, bottle) => {
+    const byStatus = statusRank(bottle) - statusRank(hero);
+    const later = (bottle.updatedAt ?? "") > (hero.updatedAt ?? "");
+    return byStatus > 0 || (byStatus === 0 && later) ? bottle : hero;
+  });
 }
 
 /** Region and country, shown once when they are the same. */

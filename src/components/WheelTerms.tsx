@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Bottle, WheelFamily } from "../types";
 import { wheelColorClass } from "../lib/colors";
-import { detailBottle } from "../lib/library";
+import { heroBottle } from "../lib/library";
 import { usePhone } from "../lib/usePhone";
 import { byFamily, subgroupClusters } from "../lib/wheel";
 import { WheelPicture } from "./WheelPicture";
@@ -41,7 +41,7 @@ export function FlavorSection({ wheel, bottles, facts, onClick }: Terms & { fact
   const terms = <WheelClusters wheel={wheel} bottles={bottles} onClick={onClick} />;
   const picture = wheel.length ? (
     <div className="detail-wheel">
-      <WheelPicture wheel={wheel} bottle={detailBottle(bottles)} size="large" />
+      <WheelPicture wheel={wheel} bottle={heroBottle(bottles)} size="large" />
     </div>
   ) : null;
   if (phone) {

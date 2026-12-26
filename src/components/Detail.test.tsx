@@ -279,6 +279,7 @@ describe("the owner's actions in the Detail", () => {
       <Library bottles={[full, backup]} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner onEdit={onEdit} onKill={onKill} onOpen={onOpen} />,
     );
     await userEvent.click(screen.getByRole("button", { name: /Ten/ }));
+    await userEvent.click(screen.getByRole("button", { name: /more bottle/ }));
     const [open, closed] = screen.getAllByRole("listitem").map((line) => within(line));
     expect(open.getByText("Open · House shelf")).toBeInTheDocument();
     expect(open.queryByRole("button", { name: "Mark open" })).toBeNull();
