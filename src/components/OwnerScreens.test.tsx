@@ -130,6 +130,34 @@ describe("the confirm dialog's button", () => {
   });
 });
 
+describe("Add bottle during an Edit (#165)", () => {
+  const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
+  const saved = () => JSON.parse(localStorage.getItem("what-to-drink-catalog")!).bottles;
+
+  it("opens a blank form, and saves a new bottle beside the one being edited", async () => {
+    const user = openApp({ unlocked: true });
+    await editFirstBottle(user);
+    expect(field("Bottling").value).toBe("Flat");
+    await user.click(button("Add bottle"));
+    expect([field("Distillery / Producer").value, field("Bottling").value, field("Location").value]).toEqual(["", "", ""]);
+
+    await user.type(field("Distillery / Producer"), "Made Up");
+    await user.type(field("Bottling"), "One");
+    await user.click(button("Save"));
+    expect(saved().slice(0, -1)).toEqual(visitCatalog.bottles);
+    expect(saved().at(-1)).toMatchObject({ distillery: "Made Up", bottling: "One" });
+  });
+
+  it("shows the next bottle's details when another Edit is opened", async () => {
+    const user = openApp({ unlocked: true });
+    await editFirstBottle(user);
+    await user.click(button("The Library"));
+    await user.click(document.querySelectorAll<HTMLElement>(".row-main")[1]);
+    await user.click(button("Edit"));
+    expect(field("Distillery / Producer").value).toBe("Ardbeg");
+  });
+});
+
 describe("Pour This Dram (#37)", () => {
   const AT = "2026-12-26T02:00:00.000Z";
   const count = (text: string) => screen.getByText(text, { selector: ".dram-count" });
