@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RECENTLY_POURED_LIMIT, type Bottle, type BottleStatus, type Catalog } from "../types";
-import { commitDram, markKillShot } from "./cellar";
+import { commitDram, markKillShot, takeDram } from "./cellar";
 
 const FIRST = "2026-12-26T01:00:00.000Z";
 const SECOND = "2026-12-26T02:00:00.000Z";
@@ -130,5 +130,21 @@ describe("markKillShot", () => {
     expect(cellar.recentlyPoured).toHaveLength(RECENTLY_POURED_LIMIT);
     expect(cellar.recentlyPoured.some((line) => line.bottleId === "a")).toBe(false);
     expect(cellar.graveyard[0]).toMatchObject({ drams: [FIRST], killShot: true });
+  });
+});
+
+describe("takeDram", () => {
+  const cellar = catalog([bottle("a"), bottle("sealed", { status: "Closed" })]);
+
+  it("records an ordinary dram without a day finished, and a kill shot with one", () => {
+    expect(takeDram(cellar, "a", FIRST)).toEqual(commitDram(cellar, "a", FIRST));
+    expect(takeDram(cellar, "a", FIRST, "2026-12-25")).toEqual(
+      markKillShot(commitDram(cellar, "a", FIRST)!, "a", FIRST, "2026-12-25"),
+    );
+  });
+
+  it("refuses a bottle that can't be poured, either way", () => {
+    expect(takeDram(cellar, "sealed", FIRST)).toBeNull();
+    expect(takeDram(cellar, "sealed", FIRST, "2026-12-25")).toBeNull();
   });
 });

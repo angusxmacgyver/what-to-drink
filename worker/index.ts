@@ -1,5 +1,5 @@
 import { isRecentPour, isWheelFamily, type Bottle, type WheelFamily } from "../src/types";
-import { commitDram, markKillShot } from "../src/lib/cellar";
+import { takeDram } from "../src/lib/cellar";
 import { catalogJson, chunk, stamp, toRow, type BottleRow } from "../src/lib/rows";
 
 type Statement = {
@@ -150,8 +150,8 @@ async function recordDram(db: Db, request: Request, id: string): Promise<Respons
     const lines = (await db.prepare(`SELECT ${LINES} AS value`).first<{ value: string | null }>())?.value ?? null;
     // A bottle stored before bottles had drams has none.
     const bottle: Bottle = { drams: [], ...JSON.parse(stored.data) };
-    const poured = commitDram({ bottles: [bottle], graveyard: [], recentlyPoured: JSON.parse(lines ?? "[]") }, id, at);
-    const next = poured && finishedOn !== undefined ? markKillShot(poured, id, at, finishedOn) : poured;
+    const cellar = { bottles: [bottle], graveyard: [], recentlyPoured: JSON.parse(lines ?? "[]") };
+    const next = takeDram(cellar, id, at, finishedOn);
     if (!next) return fail(409, "only an Open bottle can be poured");
     const row = toRow([...next.bottles, ...next.graveyard][0], new Date().toISOString());
     const [saved] = await db.batch([

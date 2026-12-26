@@ -3,6 +3,7 @@ import { stamp } from "./rows";
 
 /** The part of the catalog a dram changes, so the Worker can pass one bottle instead of the whole cellar. */
 type Pourable = Pick<Catalog, "bottles" | "recentlyPoured">;
+type Finishable = Pourable & Pick<Catalog, "graveyard">;
 
 /** Records one dram, taken at this UTC time. Null refuses it: only an Open bottle in the Library can be poured. */
 export function commitDram<T extends Pourable>(catalog: T, id: string, at: string): T | null {
@@ -18,11 +19,11 @@ export function commitDram<T extends Pourable>(catalog: T, id: string, at: strin
  * Makes the dram recorded at this UTC time the kill shot: its bottle goes to the Graveyard, finished on this local day.
  * Null refuses it: the bottle must be Open in the Library, with that dram's line in Recently poured.
  */
-export function markKillShot<T extends Pourable & Pick<Catalog, "graveyard">>(
+export function markKillShot<T extends Finishable>(
   catalog: T,
   id: string,
   at: string,
-  day: string,
+  finishedOn: string,
 ): T | null {
   const bottle = catalog.bottles.find((b) => b.id === id && b.status === "Open");
   const marked = catalog.recentlyPoured.findIndex((line) => line.bottleId === id && line.at === at);
@@ -30,7 +31,13 @@ export function markKillShot<T extends Pourable & Pick<Catalog, "graveyard">>(
   return {
     ...catalog,
     bottles: catalog.bottles.filter((b) => b.id !== id),
-    graveyard: [...catalog.graveyard, stamp({ ...bottle, status: "Killed", killShot: true, dateEmptied: day }, at)],
+    graveyard: [...catalog.graveyard, stamp({ ...bottle, status: "Killed", killShot: true, dateEmptied: finishedOn }, at)],
     recentlyPoured: catalog.recentlyPoured.map((line, i) => (i === marked ? { ...line, killShot: true } : line)),
   };
+}
+
+/** Records a confirmed dram, for the app and the Worker alike. A day finished makes it the kill shot. Null refuses it. */
+export function takeDram<T extends Finishable>(catalog: T, id: string, at: string, finishedOn?: string): T | null {
+  const poured = commitDram(catalog, id, at);
+  return poured && finishedOn !== undefined ? markKillShot(poured, id, at, finishedOn) : poured;
 }

@@ -137,7 +137,7 @@ Live bottles, grouped by `bottleKey`, in distillery then expression order. The p
 
 The list row is distillery, expression, age, ABV, theme, and stock count. Five Ardbeg Cask Strength 10s render as one row `×5`. A card shows the distillery on one line and the expression on at most two, then an ellipsis. It also shows region and country (once, when they are the same), flavor-family swatches, age, ABV, and `×N` when stock is more than one. No Society or distillery code on the card. The full name stays in the hover text, the accessible name, and the detail.
 
-Selecting a row or a card opens one detail under that row. Later cards move down. Selecting it again, or Escape, closes it. The detail shows one field block for the expression (the 12 canonical fields, plus SMWS extras when present): the Hero bottle's, even when the others differ. That is the Open bottle, or the most recently changed of several Open, or the most recently changed Closed when none is Open; one with no known time ranks last, and ties go to cellar order. Each physical bottle has its own line, with its status and location and, for an Open bottle, its dram count. Once unlocked, the owner also gets Edit and Kill on every line, Pour This Dram on an Open bottle's, and Mark open on a Closed one's. Pour This Dram asks first, then records one dram. The Hero bottle's line always shows, and the others wait behind a caret that is closed by default and that a Pick among them opens.
+Selecting a row or a card opens one detail under that row. Later cards move down. Selecting it again, or Escape, closes it. The detail shows one field block for the expression (the 12 canonical fields, plus SMWS extras when present): the Hero bottle's, even when the others differ. That is the Open bottle, or the most recently changed of several Open, or the most recently changed Closed when none is Open; one with no known time ranks last, and ties go to cellar order. Each physical bottle has its own line, with its status and location and, for an Open bottle, its dram count. Once unlocked, the owner also gets Edit and Kill on every line, Pour This Dram on an Open bottle's, and Mark open on a Closed one's. Pour This Dram asks first, then records one dram. Its confirmation has a Kill shot checkbox, off by default, which makes that dram the kill shot and moves the bottle to the Graveyard. The Hero bottle's line always shows, and the others wait behind a caret that is closed by default and that a Pick among them opens.
 
 ### The Pick
 
@@ -147,7 +147,7 @@ A random choice from the Library, not a second list. It lives in the filter draw
 - The button states the pool size, and reads "No pours available" and is disabled when the pool is empty
 - Random among **physical bottles** (`id`), so stock of 5 is five tickets. A closed pick leads to an opened bottle of the same expression. Picking again chooses a different bottle when there is one
 - Reveal: the drawer closes, the Library scrolls to the bottle, pulses it, and expands it in place, marked "Your dram · Bottle is at: …" (blank is "not tagged yet"). In the Detail, "Your dram" is also on that bottle's own line. Reduced motion skips the scroll animation and the pulse
-- A Pick never records a dram, and it stays after a dram is poured from its bottle
+- A Pick never records a dram, and it stays after an ordinary dram from its bottle; a kill shot clears it, because the bottle leaves the Library
 - The Pick lasts for the visit, across other screens and layout switches. A filter change that hides it clears it, and so does a reload
 - I feel fancy sends the same pool through the wheel, which hands its bottle back to the Library as the Pick
 
@@ -182,7 +182,7 @@ The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `sta
 
 - `GET /api/catalog` — the whole catalog, in the same envelope as `bottles.json`
 - `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one, and a bottle in the Graveyard is refused, so an older copy can't change how it was finished
-- `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; refused unless the bottle is Open. It saves only if the bottle and Recently poured are unchanged since it read them, and otherwise tries again
+- `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; `finishedOn`, the local day, makes it the kill shot and moves the bottle to the Graveyard in the same write; refused unless the bottle is Open. It saves only if the bottle and Recently poured are unchanged since it read them, and otherwise tries again
 - `POST /api/bottles` — add bottles (merge-import), as `{ bottles, wheel? }`; a `wheel` replaces the Flavor Wheel in the same batch, and without one the stored wheel stays
 - `PUT /api/catalog` — replace everything (replace-import)
 - `POST /api/owner` — check the PIN and write nothing

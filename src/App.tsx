@@ -12,7 +12,7 @@ import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { BackToTop } from "./components/BackToTop";
-import { commitDram, markKillShot } from "./lib/cellar";
+import { takeDram } from "./lib/cellar";
 import { applyMerge } from "./lib/merge";
 import { consumeFancyReturn } from "./lib/fancy";
 import { localDay } from "./lib/localDay";
@@ -244,8 +244,7 @@ export default function App() {
                 const now = new Date();
                 const at = now.toISOString();
                 const finishedOn = killShot ? localDay(now) : undefined;
-                const poured = commitDram(latestCatalog.current, id, at);
-                const next = poured && finishedOn ? markKillShot(poured, id, at, finishedOn) : poured;
+                const next = takeDram(latestCatalog.current, id, at, finishedOn);
                 if (next) void persist(next, saveDram(id, at, finishedOn));
               },
             });
