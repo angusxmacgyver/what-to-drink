@@ -182,8 +182,8 @@ Subgroups appear only under the picked Families, and Descriptors only under the 
 The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `status` (`Killed` rows are the Graveyard), the full bottle as JSON in `data`, and `updated_at`. A `meta` table holds `importedAt`, the Recently poured lines (`recentlyPoured`, one JSON array), and the Flavor Wheel (`wheel`, one JSON array of Families, each with its color name and its Subgroups of Descriptors). The Worker answers `/api/*` ahead of the static assets (`run_worker_first` in `wrangler.toml`):
 
 - `GET /api/catalog` — the whole catalog, in the same envelope as `bottles.json`
-- `PATCH /api/bottles/:id` — change only the details sent on a stored bottle, in one write; everything else stays as stored, a Kill needs its day finished, and a bottle in the Graveyard is refused (ADR 0005). The app does not use it yet (#163)
-- `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one, and a bottle in the Graveyard is refused, so an older copy can't change how it was finished
+- `PATCH /api/bottles/:id` — change one stored bottle (edit, mark Open, kill), as only the details the owner changed, in one write; everything else stays as stored, a Kill needs its day finished, and a bottle in the Graveyard is refused (ADR 0005)
+- `PUT /api/bottles/:id` — add one bottle, or one the server never received; a bottle already stored keeps its stored drams, so a device with an older copy can't erase one, and a bottle in the Graveyard is refused, so an older copy can't change how it was finished
 - `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; `finishedOn`, the local day, makes it the kill shot and moves the bottle to the Graveyard in the same write; refused unless the bottle is Open. It saves only if the bottle and Recently poured are unchanged since it read them, and otherwise tries again
 - `POST /api/bottles` — add bottles (merge-import), as `{ bottles, wheel? }`; a `wheel` replaces the Flavor Wheel in the same batch, and without one the stored wheel stays
 - `PUT /api/catalog` — replace everything (replace-import)
@@ -191,7 +191,7 @@ The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `sta
 
 Those six owner routes require the header `X-Owner-Pin` to match the `OWNER_PIN` secret. A missing secret rejects them. `GET /api/catalog` stays open.
 
-Written for the Workers free plan: bulk writes insert 500 bottles per statement via `json_each` (D1 allows 50 queries per request), and reads join the stored JSON instead of parsing it (10 ms CPU per request). On load the app shows its `localStorage` copy (or the bundled `bottles.json`), then swaps in the D1 catalog and caches it, unless a change was made on this device while it loaded: then it drops that answer and loads again once the change is saved (#158). A write the server rejects stays on that device and shows a notice.
+Written for the Workers free plan: bulk writes insert 500 bottles per statement via `json_each` (D1 allows 50 queries per request), and reads join the stored JSON instead of parsing it (10 ms CPU per request). On load the app shows its `localStorage` copy (or the bundled `bottles.json`), then swaps in the D1 catalog and caches it, unless a change was made on this device while it loaded: then it drops that answer (#158). After a save it loads again, once this page has nothing left unsaved. A write the server doesn't accept stays on that device with a notice: a bottle's changes go with that bottle's next save, and any that never do are gone at the next load. An Edit, a Kill or Mark open on a bottle finished on another device is dropped instead, and the notice says so.
 
 `npm run dev` (Vite alone) has no API, so the app falls back to the bundled catalog and owner writes fail. To work against the API, run `npm run build && npx wrangler dev` (local D1 under `.wrangler/`) or add `--remote` to use the production database.
 
@@ -272,7 +272,7 @@ Migrate the catalog into Cloudflare D1, served by a Worker script (`main` in `wr
 
 **Owner-mode UI.** Done. "Owner login" is renamed **Bottle Management** and comes off the persistent top nav. In its place: a lock glyph next to the dark-mode toggle in the header. A closed padlock is the guest default; clicking it opens a popover for the PIN. A correct PIN switches the glyph to an open padlock for the rest of the session. That open padlock offers Bottle Management and Lock. This is the general mechanism for any future owner-only action, not just this milestone's — see Pour tracking under Future features.
 
-**Confirmation.** Done. Kill, Pour This Dram, committing a merge-import, replacing the whole cellar, and saving an Edit each open a confirm dialog. An Edit saves only what the owner changed, onto the newest cellar the page has received (ADR 0005). Cancel and Escape leave the cellar unchanged. Adding a bottle and marking one open stay a single click.
+**Confirmation.** Done. Kill, Pour This Dram, committing a merge-import, replacing the whole cellar, and saving an Edit each open a confirm dialog. An Edit saves only what the owner changed, onto the shared cellar's own copy of the bottle (ADR 0005). Cancel and Escape leave the cellar unchanged. Adding a bottle and marking one open stay a single click.
 
 **Editor scope.** Just the owner, from multiple places (laptop, phone, Excel workbook, in-app) — not multiple people, no per-user accounts. Excel and in-app editing are both first-class, indefinitely; neither replaces the other.
 

@@ -28,18 +28,22 @@ import {
   readCatalog,
   replaceCatalog,
   saveBottle,
+  saveChanges,
   saveCatalog,
   saveDram,
   saveTheme,
   setOwner,
   unlockOwner,
   upsertBottle,
+  type Saved,
   type Theme,
 } from "./lib/store";
 
 type View = "library" | "graveyard" | "analytics" | "flavor" | "owner";
 
 const seed = readCatalog(seeded);
+
+const DEVICE_ONLY = "Saved on this device only. The cellar server did not accept the change.";
 
 const bottleName = (bottle: Bottle) => [bottle.distillery, bottle.bottling].filter(Boolean).join(" ") || "this bottle";
 
@@ -49,8 +53,10 @@ export default function App() {
   /** For an answer that comes later: the shared cellar may arrive while a dialog is open. */
   const latestCatalog = useRef(catalog);
   latestCatalog.current = catalog;
-  /** Every change made here so far: true once the shared cellar has them all, false if it refused one. */
-  const changesSaved = useRef(Promise.resolve(true));
+  /** What the shared cellar doesn't have yet, so a load can't go over it: each bottle's changed details, and how many other changes. */
+  const unsaved = useRef({ bottles: new Map<string, Partial<Bottle>>(), others: 0 });
+  /** Goes up with each change made here, so a load knows when one was made while it was on its way. */
+  const changeCount = useRef(0);
   const libraryVisit = useUndoableFilters();
   const [favorLastThird, setFavorLastThird] = useState(false);
   const [libraryPick, setLibraryPick] = useState<Bottle | null>(null);
@@ -107,22 +113,56 @@ export default function App() {
     void loadShared();
   }, []);
 
-  /** An answer from before a change made here would undo it, so it is dropped and asked for again once that change is saved. */
-  const loadShared = async (): Promise<void> => {
-    const changes = changesSaved.current;
-    if (!(await changes)) return;
+  /** An answer from before a change made here would undo it, so it is dropped. `persist` and `persistBottle` load again once nothing is unsaved. */
+  const loadShared = async () => {
+    if (unsaved.current.bottles.size > 0 || unsaved.current.others > 0) return;
+    const before = changeCount.current;
     const remote = await fetchRemoteCatalog();
-    if (!remote) return;
-    if (changesSaved.current !== changes) return loadShared();
+    if (!remote || changeCount.current !== before) return;
     setCatalog(remote);
     saveCatalog(remote);
   };
 
-  const persist = async (next: Catalog, write: Promise<boolean>) => {
-    changesSaved.current = Promise.all([changesSaved.current, write]).then((saved) => saved.every(Boolean));
+  const show = (next: Catalog) => {
+    changeCount.current += 1;
     setCatalog(next);
     saveCatalog(next);
-    if (!(await write)) setNotice("Saved on this device only. The cellar server did not accept the change.");
+  };
+
+  const persist = async (next: Catalog, write: Promise<boolean>) => {
+    const pending = unsaved.current;
+    pending.others += 1;
+    show(next);
+    if (!(await write)) {
+      setNotice(DEVICE_ONLY);
+      return;
+    }
+    pending.others -= 1;
+    void loadShared();
+  };
+
+  /** Saves one bottle's changes, with its earlier ones not known to be saved. `bottle` is the bottle with them made. */
+  const persistBottle = async (
+    next: Catalog,
+    bottle: Bottle,
+    changes: Partial<Bottle>,
+    send: (bottle: Bottle, changes: Partial<Bottle>) => Promise<Saved> = saveChanges,
+  ) => {
+    const { bottles } = unsaved.current;
+    const sending = { ...bottles.get(bottle.id), ...changes };
+    bottles.set(bottle.id, sending);
+    show(next);
+    const saved = await send(bottle, sending);
+    if (!saved) {
+      setNotice(DEVICE_ONLY);
+      return;
+    }
+    // A later save of this bottle carries these changes too, so its answer settles them.
+    if (bottles.get(bottle.id) === sending) {
+      if (saved === "finished") setNotice(`${bottleName(bottle)} is in the Graveyard, so nothing was saved.`);
+      bottles.delete(bottle.id);
+    }
+    void loadShared();
   };
 
   /** A bottle finished here or on another device stays as it was finished, so a save on it is dropped. */
@@ -240,14 +280,15 @@ export default function App() {
               if (!ok || refusedAsFinished(id, "Kill")) return;
               const next = killBottle(latestCatalog.current, id);
               const killed = next.graveyard.find((b) => b.id === id);
-              if (killed) void persist(next, saveBottle(killed));
+              if (killed) void persistBottle(next, killed, { status: "Killed", dateEmptied: killed.dateEmptied });
             });
           }}
           onOpen={(id) => {
             const bottle = catalog.bottles.find((b) => b.id === id);
             if (!bottle) return;
-            const opened = { ...bottle, status: "Open" as const };
-            void persist(upsertBottle(catalog, opened), saveBottle(opened));
+            const changes = { status: "Open" as const };
+            const opened = { ...bottle, ...changes };
+            void persistBottle(upsertBottle(catalog, opened), opened, changes);
           }}
           onPour={(id) => {
             const bottle = catalog.bottles.find((b) => b.id === id);
@@ -305,6 +346,8 @@ export default function App() {
                 const previous = latestCatalog.current;
                 saveCatalog(previous);
                 localStorage.setItem("what-to-drink-catalog-backup", JSON.stringify(previous));
+                // Nothing made before the replace is left to save.
+                unsaved.current = { bottles: new Map(), others: 0 };
                 void persist(next, replaceCatalog(next));
                 downloadCatalog(next);
                 setNotice(`Replaced cellar from ${filename}. Backup kept in the browser; JSON downloaded.`);
@@ -350,8 +393,13 @@ export default function App() {
                   if (refusedAsFinished(bottle.id, "edit")) return;
                   const cellar = latestCatalog.current;
                   const now = cellar.bottles.find((b) => b.id === bottle.id);
-                  const saved = now && editing !== "new" ? { ...now, ...editedFields(editing, bottle) } : bottle;
-                  void persist(upsertBottle(cellar, saved), saveBottle(saved));
+                  if (now && editing !== "new") {
+                    const changes = editedFields(editing, bottle);
+                    const edited = { ...now, ...changes };
+                    void persistBottle(upsertBottle(cellar, edited), edited, changes);
+                  } else {
+                    void persistBottle(upsertBottle(cellar, bottle), bottle, {}, saveBottle);
+                  }
                   setView("library");
                   setNotice("Saved to The Library.");
                 };

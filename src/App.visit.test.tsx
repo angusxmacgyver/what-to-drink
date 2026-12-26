@@ -989,9 +989,25 @@ describe("a first load that answers late (#158)", () => {
 
     async function startEdit(user: ReturnType<typeof userEvent.setup>, location: string) {
       await openArdbeg(user);
-      await user.click(libraryPanel().getByRole("button", { name: "Edit" }));
+      await user.click(within(ardbeg()!.closest("section")!).getByRole("button", { name: "Edit" }));
       await user.clear(screen.getByLabelText("Location"));
       await user.type(screen.getByLabelText("Location"), location);
+    }
+
+    async function saveEdit(user: ReturnType<typeof userEvent.setup>, location: string) {
+      await startEdit(user, location);
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await press(user, "Save changes");
+    }
+    async function kill(user: ReturnType<typeof userEvent.setup>) {
+      await openArdbeg(user);
+      await user.click(libraryPanel().getByRole("button", { name: /^Kill/ }));
+      await press(user, "Kill");
+    }
+    async function markOpen(user: ReturnType<typeof userEvent.setup>) {
+      const row = libraryPanel().getByRole("heading", { name: "Closed Backup" }).closest("section")!;
+      await user.click(within(row).getByRole("button", { expanded: false }));
+      await user.click(libraryPanel().getByRole("button", { name: "Mark open" }));
     }
 
     it("kills the bottle as another device left it, and keeps the rest of the newer cellar", async () => {
@@ -1004,7 +1020,7 @@ describe("a first load that answers late (#158)", () => {
 
       expect(saved().graveyard).toMatchObject([{ id: "house-smoke", notes: "Peaty", status: "Killed" }]);
       expect(saved().bottles.map((b: { id: string }) => b.id)).toContain("elsewhere");
-      expect(sent()).toMatchObject([{ notes: "Peaty", status: "Killed" }]);
+      expect(sent()).toEqual([{ status: "Killed", dateEmptied: saved().graveyard[0].dateEmptied }]);
     });
 
     it("saves only what the owner changed, and the owner's value where both changed it", async () => {
@@ -1018,7 +1034,7 @@ describe("a first load that answers late (#158)", () => {
 
       expect(savedArdbeg()).toMatchObject({ notes: "Peaty", location: "Bar" });
       expect(saved().bottles.map((b: { id: string }) => b.id)).toContain("elsewhere");
-      expect(sent()).toMatchObject([{ notes: "Peaty", location: "Bar" }]);
+      expect(sent()).toEqual([{ location: "Bar", atApartment: false }]);
     });
 
     it("leaves a bottle finished on another device as it was, and says so", async () => {
@@ -1032,6 +1048,83 @@ describe("a first load that answers late (#158)", () => {
       expect(screen.getByText("Ardbeg 10 is in the Graveyard, so the Kill was not saved.")).toBeVisible();
       expect(saved().graveyard).toEqual(finished.graveyard);
       expect(sent()).toEqual([]);
+    });
+
+    it("loads again after a save that nothing overlapped (#163)", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await answer(visitCatalog);
+      await markOpen(user);
+      expect(sent()).toEqual([{ status: "Open" }]);
+      expect(loads).toHaveLength(0);
+      await respond(writes, {});
+      await answer(newer({ location: "Cabinet 2" }));
+
+      expect(savedArdbeg().location).toBe("Cabinet 2");
+      expect(loads).toHaveLength(0);
+    });
+
+    it("sends changes that failed to save with the bottle's next save, and loads only once nothing is unsaved (#163)", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await answer(visitCatalog);
+      await saveEdit(user, "Bar");
+      await saveEdit(user, "Shelf");
+      await respond(writes, {});
+      await respond(writes, {}, 500);
+      await markOpen(user);
+      await respond(writes, {});
+      expect(loads).toHaveLength(0);
+
+      await saveEdit(user, "Shelf");
+      expect(sent().at(-1)).toEqual({ location: "Shelf", atApartment: false });
+      await respond(writes, {});
+      expect(loads).toHaveLength(1);
+    });
+
+    it("forgets a Kill that failed to save once the cellar is replaced (#163)", async () => {
+      vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:catalog", revokeObjectURL: () => {} }));
+      const user = userEvent.setup();
+      render(<App />);
+      await answer(visitCatalog);
+      await kill(user);
+      await respond(writes, {}, 500);
+      await user.click(screen.getByRole("button", { name: "Owner tools" }));
+      await user.click(screen.getByRole("button", { name: "Bottle Management" }));
+      const file = new File([JSON.stringify(visitCatalog)], "bottles.json", { type: "application/json" });
+      await user.upload(screen.getByRole("heading", { name: "Replace the cellar" }).closest("section")!.querySelector("input")!, file);
+      await screen.findByRole("dialog");
+      await press(user, "Replace");
+      await respond(writes, {});
+      await answer(visitCatalog);
+
+      await saveEdit(user, "Bar");
+      expect(sent().at(-1)).toEqual({ location: "Bar", atApartment: false });
+    });
+
+    it("does not say an Edit was lost when a Kill made after it saved both (#163)", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await answer(visitCatalog);
+      await saveEdit(user, "Bar");
+      await kill(user);
+      writes.reverse();
+      await respond(writes, {});
+      await respond(writes, {}, 409);
+      expect(screen.queryByText(/nothing was saved/)).toBeNull();
+    });
+
+    it("says nothing was saved when the shared cellar has the bottle in the Graveyard, and shows it there (#163)", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await answer(visitCatalog);
+      await kill(user);
+      await respond(writes, {}, 409);
+      expect(screen.getByText("Ardbeg 10 is in the Graveyard, so nothing was saved.")).toBeVisible();
+      await answer(finished);
+
+      expect(saved().graveyard).toEqual(finished.graveyard);
+      expect(ardbeg()).toBeNull();
     });
 
     it.each([
