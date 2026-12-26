@@ -16,7 +16,7 @@ export type Db = {
 
 type Env = { DB: Db; OWNER_PIN?: string };
 
-// A save carries the whole bottle, but only Pour This Dram or a full replace changes its drams. The stored
+// PUT carries the whole bottle, but only Pour This Dram or a full replace changes its drams. The stored
 // list stays, so a device with an older copy can't erase one. A bottle in the Graveyard is left as it was finished.
 const UPSERT = `INSERT INTO bottles (id, bottle_key, status, data, updated_at) VALUES (?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET bottle_key = excluded.bottle_key, status = excluded.status,
@@ -124,6 +124,32 @@ async function saveBottle(db: Db, request: Request, id: string): Promise<Respons
   return respond(null, 204);
 }
 
+/** What PATCH can change on a stored bottle. A new field in the owner form must be added here. */
+const EDITABLE: ReadonlySet<string> = new Set<keyof Bottle>([
+  "bottleKey", "distillery", "bottling", "age", "abv", "status", "notes", "tastingNotes", "location", "atApartment", "region",
+  "country", "theme", "wheelFamilies", "wheelSubgroups", "wheelDescriptors", "primaryCask", "secondaryCask", "dateEmptied",
+]);
+const isStatusChange = ({ status, dateEmptied }: Partial<Bottle>) =>
+  status === "Killed" ? isDay(dateEmptied) : status === undefined || status === "Open" || status === "Closed";
+const isChanges = (value: unknown): value is Partial<Bottle> =>
+  typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).every((field) => EDITABLE.has(field)) &&
+  isStatusChange(value);
+
+// Sets the changed fields inside the stored bottle in one statement, so a save made at the same moment is never lost (ADR 0005).
+async function changeBottle(db: Db, request: Request, id: string): Promise<Response> {
+  const changes = await readBody(request);
+  if (!isChanges(changes)) return fail(400, "expected only details the owner can change");
+  const now = new Date().toISOString();
+  const fields = Object.entries({ ...changes, updatedAt: now });
+  const sql = `UPDATE bottles SET data = json_set(data${", ?, json(?)".repeat(fields.length)}),
+    status = coalesce(?, status), bottle_key = coalesce(?, bottle_key), updated_at = ? WHERE id = ? AND status <> 'Killed'`;
+  const values = fields.flatMap(([field, value]) => [`$.${field}`, JSON.stringify(value)]);
+  const saved = await db.prepare(sql).bind(...values, changes.status ?? null, changes.bottleKey ?? null, now, id).run();
+  if (saved.meta.changes > 0) return respond(null, 204);
+  const stored = await db.prepare("SELECT id FROM bottles WHERE id = ?").bind(id).first();
+  return stored ? fail(409, "the bottle is in the Graveyard") : fail(404, "no such bottle");
+}
+
 const isUtcTime = (value: unknown): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
 const isDay = (value: unknown): value is string => typeof value === "string" && isUtcTime(`${value}T00:00:00.000Z`);
@@ -175,7 +201,7 @@ export default {
       (pathname === "/api/owner" && method === "POST") ||
       (pathname === "/api/catalog" && method === "PUT") ||
       (pathname === "/api/bottles" && method === "POST") ||
-      Boolean(match && method === "PUT") ||
+      Boolean(match && (method === "PUT" || method === "PATCH")) ||
       Boolean(dramsMatch && method === "POST");
     if (!ownerRoute) return fail(404, "not found");
     if (!ownerAuthed(request, env)) return fail(401, "owner PIN required");
@@ -183,6 +209,7 @@ export default {
     if (pathname === "/api/catalog") return replaceCatalog(env.DB, request);
     if (pathname === "/api/bottles") return addBottles(env.DB, request);
     if (dramsMatch) return recordDram(env.DB, request, decodeURIComponent(dramsMatch[1]));
+    if (match && method === "PATCH") return changeBottle(env.DB, request, decodeURIComponent(match[1]));
     if (match) return saveBottle(env.DB, request, decodeURIComponent(match[1]));
     return fail(404, "not found");
   },
