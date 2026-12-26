@@ -271,7 +271,7 @@ Migrate the catalog into Cloudflare D1, served by a Worker script (`main` in `wr
 
 **Owner-mode UI.** Done. "Owner login" is renamed **Bottle Management** and comes off the persistent top nav. In its place: a lock glyph next to the dark-mode toggle in the header. A closed padlock is the guest default; clicking it opens a popover for the PIN. A correct PIN switches the glyph to an open padlock for the rest of the session. That open padlock offers Bottle Management and Lock. This is the general mechanism for any future owner-only action, not just this milestone's — see Pour tracking under Future features.
 
-**Confirmation.** Done. Kill, Pour This Dram, committing a merge-import, replacing the whole cellar, and overwriting a bottle's details each open a confirm dialog. Cancel and Escape leave the cellar unchanged. Adding a bottle and marking one open stay a single click.
+**Confirmation.** Done. Kill, Pour This Dram, committing a merge-import, replacing the whole cellar, and saving an Edit each open a confirm dialog. An Edit saves only what the owner changed, onto the newest cellar the page has received (ADR 0005). Cancel and Escape leave the cellar unchanged. Adding a bottle and marking one open stay a single click.
 
 **Editor scope.** Just the owner, from multiple places (laptop, phone, Excel workbook, in-app) — not multiple people, no per-user accounts. Excel and in-app editing are both first-class, indefinitely; neither replaces the other.
 

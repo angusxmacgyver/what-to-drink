@@ -931,7 +931,7 @@ describe("a first load that answers late (#158)", () => {
     await user.clear(place);
     await user.type(place, "Cabinet");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await user.click(screen.getByRole("button", { name: "Overwrite" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await answer(visitCatalog);
 
     await openArdbeg(user);
@@ -974,5 +974,88 @@ describe("a first load that answers late (#158)", () => {
     expect(ardbeg()).toBeNull();
     expect(libraryCountsText()).toBe("1 expressions · 1 bottles");
     expect(saved().bottles).toEqual(remote.bottles);
+  });
+
+  describe("while a dialog or the owner form is open (#161)", () => {
+    const press = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+      user.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
+    /** The cellar another device left: this one's, with Ardbeg changed and a bottle this device has not seen. */
+    const newer = (ardbeg: object) => ({
+      ...visitCatalog,
+      bottles: [...visitCatalog.bottles.map((b) => (b.id === "house-smoke" ? { ...b, ...ardbeg } : b)), visitBottle({ id: "elsewhere" })],
+    });
+    const finished = { ...visitCatalog, bottles: visitCatalog.bottles.slice(1), graveyard: [visitBottle({ id: "house-smoke", distillery: "Ardbeg", bottling: "10", status: "Killed", dateEmptied: "2026-12-01", killShot: true })] };
+    const sent = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method).map(([, init]) => JSON.parse(init!.body as string));
+
+    async function startEdit(user: ReturnType<typeof userEvent.setup>, location: string) {
+      await openArdbeg(user);
+      await user.click(libraryPanel().getByRole("button", { name: "Edit" }));
+      await user.clear(screen.getByLabelText("Location"));
+      await user.type(screen.getByLabelText("Location"), location);
+    }
+
+    it("kills the bottle as another device left it, and keeps the rest of the newer cellar", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await openArdbeg(user);
+      await user.click(libraryPanel().getByRole("button", { name: /^Kill/ }));
+      await answer(newer({ notes: "Peaty" }));
+      await press(user, "Kill");
+
+      expect(saved().graveyard).toMatchObject([{ id: "house-smoke", notes: "Peaty", status: "Killed" }]);
+      expect(saved().bottles.map((b: { id: string }) => b.id)).toContain("elsewhere");
+      expect(sent()).toMatchObject([{ notes: "Peaty", status: "Killed" }]);
+    });
+
+    it("saves only what the owner changed, and the owner's value where both changed it", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await startEdit(user, "Bar");
+      await answer(newer({ notes: "Peaty", location: "Cabinet 2" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(screen.getByRole("dialog")).toHaveTextContent("Save your changes to Ardbeg 10?");
+      await press(user, "Save changes");
+
+      expect(savedArdbeg()).toMatchObject({ notes: "Peaty", location: "Bar" });
+      expect(saved().bottles.map((b: { id: string }) => b.id)).toContain("elsewhere");
+      expect(sent()).toMatchObject([{ notes: "Peaty", location: "Bar" }]);
+    });
+
+    it("leaves a bottle finished on another device as it was, and says so", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await openArdbeg(user);
+      await user.click(libraryPanel().getByRole("button", { name: /^Kill/ }));
+      await answer(finished);
+      await press(user, "Kill");
+
+      expect(screen.getByText("Ardbeg 10 is in the Graveyard, so the Kill was not saved.")).toBeVisible();
+      expect(saved().graveyard).toEqual(finished.graveyard);
+      expect(sent()).toEqual([]);
+    });
+
+    it.each([
+      ["Replace the cellar", "Replace", "what-to-drink-catalog-backup"],
+      ["Add bottles from a workbook", "Add", "what-to-drink-catalog"],
+    ])("%s: %s uses the cellar that arrived", async (section, label, key) => {
+      vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:catalog", revokeObjectURL: () => {} }));
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(screen.getByRole("button", { name: "Owner tools" }));
+      await user.click(screen.getByRole("button", { name: "Bottle Management" }));
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet([{ Distillery: "Made Up", Bottling: "One" }]), "Open Bottles");
+      const file =
+        label === "Add"
+          ? new File([XLSX.write(book, { type: "array", bookType: "xlsx" })], "cellar.xlsx")
+          : new File([JSON.stringify(visitCatalog)], "bottles.json", { type: "application/json" });
+      await user.upload(screen.getByRole("heading", { name: section }).closest("section")!.querySelector("input")!, file);
+      if (label === "Add") await user.click(await screen.findByRole("button", { name: "Add 1 bottle" }));
+      await screen.findByRole("dialog");
+      await answer(newer({}));
+      await press(user, label);
+
+      expect(JSON.parse(localStorage.getItem(key)!).bottles.map((b: { id: string }) => b.id)).toContain("elsewhere");
+    });
   });
 });

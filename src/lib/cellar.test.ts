@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RECENTLY_POURED_LIMIT, type Bottle, type BottleStatus, type Catalog } from "../types";
-import { commitDram, markKillShot, takeDram } from "./cellar";
+import { applyEdit, commitDram, markKillShot, takeDram } from "./cellar";
+import { visitBottle } from "../test/visitCatalog";
 
 const FIRST = "2026-12-26T01:00:00.000Z";
 const SECOND = "2026-12-26T02:00:00.000Z";
@@ -146,5 +147,36 @@ describe("takeDram", () => {
   it("refuses a bottle that can't be poured, either way", () => {
     expect(takeDram(cellar, "sealed", FIRST)).toBeNull();
     expect(takeDram(cellar, "sealed", FIRST, "2026-12-25")).toBeNull();
+  });
+});
+
+describe("applyEdit", () => {
+  const opened = visitBottle({ id: "a", location: "Cabinet", region: "Islay", wheelFamilies: ["Smoke"], wheelSubgroups: ["Ashy"], primaryCask: ["Rum"] });
+
+  it("changes only what the owner changed, on the bottle as it is now", () => {
+    const now = { ...opened, status: "Closed" as const, notes: "Peaty", drams: ["2026-12-01T00:00:00.000Z"], updatedAt: "2026-12-01T00:00:00.000Z" };
+    expect(applyEdit(now, opened, { ...opened, age: 16, primaryCask: ["PX"] })).toEqual({ ...now, age: 16, primaryCask: ["PX"] });
+  });
+
+  it.each([
+    ["Location with the Apartment checkbox", { location: "Shelf 2" }, { atApartment: true, location: "Bar" }, { atApartment: false, location: "Shelf 2" }],
+    [
+      "Family with Subgroup and Descriptor",
+      { wheelSubgroups: [] },
+      { wheelFamilies: ["Fruity"], wheelDescriptors: ["orange"] },
+      { wheelFamilies: ["Smoke"], wheelSubgroups: [], wheelDescriptors: [] },
+    ],
+    ["Region with its country", { region: "Speyside" }, { region: "Hokkaido", country: "Japan" }, { region: "Speyside", country: "Scotland" }],
+  ])("saves %s as one", (_name, edit, elsewhere, saved) => {
+    expect(applyEdit({ ...opened, ...elsewhere }, opened, { ...opened, ...edit })).toEqual({ ...opened, ...saved });
+  });
+
+  it("does not count a country the form filled in as a change to the region", () => {
+    const blank = { ...opened, country: "" };
+    const now = { ...blank, region: "Hokkaido", country: "Japan" };
+    expect(applyEdit(now, blank, { ...blank, country: "Scotland", notes: "Peaty" })).toEqual({ ...now, notes: "Peaty" });
+    expect(applyEdit(blank, blank, { ...blank, country: "Scotland" }).country).toBe("Scotland");
+    const unknown = { ...opened, region: "Hokkaido", country: "" };
+    expect(applyEdit(unknown, opened, { ...opened, notes: "Peaty" })).toEqual({ ...unknown, notes: "Peaty" });
   });
 });
