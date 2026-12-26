@@ -819,6 +819,11 @@ describe("Pour This Dram (#37)", () => {
     ]);
   });
 
+  it("sets the dram count at 14px, as DESIGN.md does every count", async () => {
+    const [line] = await openLines(false);
+    expect(applied(within(line).getByText(/drams$/), "font-size", 1280)).toBe("var(--type-14)");
+  });
+
   it("offers Pour This Dram on each Open bottle's line only, once the owner lock is open", async () => {
     const onPour = vi.fn();
     const lines = await openLines(true, onPour);

@@ -163,10 +163,11 @@ export function DistilleryHeader({
   );
 }
 
-function BottleLine({ bottle, ...actions }: Actions & { bottle: Bottle }) {
+function BottleLine({ bottle, picked, ...actions }: Actions & { bottle: Bottle; picked: boolean }) {
   return (
     <li>
       <span>{`${bottle.status} · ${bottle.location || "not tagged yet"}`}</span>
+      {picked ? <span className="your-dram">Your dram</span> : null}
       {bottle.status === "Open" ? <span className="dram-count">{itemCount(bottle.drams.length, "dram")}</span> : null}
       <BottleActions bottle={bottle} {...actions} />
     </li>
@@ -195,7 +196,7 @@ function BottlesSection({ bottles, pickedId, ...actions }: Actions & { bottles: 
     <section className="bottles-section">
       <h3 className="section-label">Bottles</h3>
       <ul className="bottle-splits">
-        <BottleLine key={hero.id} bottle={hero} {...actions} />
+        <BottleLine key={hero.id} bottle={hero} picked={hero.id === pickedId} {...actions} />
       </ul>
       {others.length ? (
         <button type="button" className="textish caret" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -208,7 +209,7 @@ function BottlesSection({ bottles, pickedId, ...actions }: Actions & { bottles: 
       {others.length && open ? (
         <ul className="bottle-splits">
           {others.map((bottle) => (
-            <BottleLine key={bottle.id} bottle={bottle} {...actions} />
+            <BottleLine key={bottle.id} bottle={bottle} picked={bottle.id === pickedId} {...actions} />
           ))}
         </ul>
       ) : null}

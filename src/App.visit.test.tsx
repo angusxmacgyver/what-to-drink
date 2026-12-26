@@ -545,6 +545,55 @@ describe("Pick from the Library drawer", () => {
     });
   });
 
+  describe("the Pick's own bottle line (#37)", () => {
+    /** Two Open bottles. The Pick, "behind", is not the Hero bottle, so it waits behind the caret. */
+    const pair = [
+      visitBottle({ id: "behind", bottleKey: "pair::12", distillery: "Pair", bottling: "12", location: "Bar", updatedAt: "2026-12-01T00:00:00.000Z" }),
+      visitBottle({ id: "hero", bottleKey: "pair::12", distillery: "Pair", bottling: "12", location: "Cabinet", updatedAt: "2026-12-02T00:00:00.000Z" }),
+    ];
+    beforeEach(() => {
+      localStorage.setItem("what-to-drink-catalog", JSON.stringify({ ...visitCatalog, bottles: pair }));
+      sessionStorage.setItem("what-to-drink-owner-pin", "made-up");
+    });
+    const lines = () => within(pickedRow() as HTMLElement).getAllByRole("listitem");
+    const marked = () => lines().filter((line) => within(line).queryByText("Your dram")).map((line) => line.firstElementChild!.textContent);
+    const saved = () => JSON.parse(localStorage.getItem("what-to-drink-catalog")!);
+    const writes = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method);
+
+    it("marks only the bottle the Pick chose, and a Pick records no dram", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await pickFromDrawer(user);
+      expect(lines()).toHaveLength(2);
+      expect(marked()).toEqual(["Open · Bar"]);
+      expect(saved().bottles).toEqual(pair);
+      expect(writes()).toEqual([]);
+    });
+
+    it("keeps the Pick and its mark after an ordinary dram from its bottle", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      await pickFromDrawer(user);
+      const line = lines().find((item) => within(item).queryByText("Your dram"))!;
+      await user.click(within(line).getByRole("button", { name: "Pour This Dram" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pour This Dram" }));
+      expect(saved().bottles.map((b: { drams: string[] }) => b.drams.length)).toEqual([1, 0]);
+      expect(marked()).toEqual(["Open · Bar"]);
+      expect(pickedRow()).toHaveTextContent("Your dram · Bottle is at: Bar");
+    });
+
+    it("marks the bottle the fancy wheel landed on, which offers Pour This Dram, and the wheel records no dram", async () => {
+      stageFancyVisit({ filters: { ...emptyFilters(), search: "Pair" }, favorLastThird: false });
+      sessionStorage.setItem("what-to-drink-fancy-result", JSON.stringify({ version: 1, bottleId: "behind" }));
+      render(<App />);
+      await screen.findByText("Your dram: Pair 12. Bottle is at: Bar.");
+      expect(marked()).toEqual(["Open · Bar"]);
+      expect(lines().map((line) => within(line).queryAllByRole("button", { name: "Pour This Dram" }).length)).toEqual([1, 1]);
+      expect(saved().bottles).toEqual(pair);
+      expect(writes()).toEqual([]);
+    });
+  });
+
   describe("the fancy wheel round trip", () => {
     it("with I feel fancy, Pick stages its own pool and the visit, then opens the wheel", async () => {
       const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});

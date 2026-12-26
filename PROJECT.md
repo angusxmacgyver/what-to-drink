@@ -146,7 +146,8 @@ A random choice from the Library, not a second list. It lives in the filter draw
 - Pool: the bottles the Library is showing, at the Apartment when Place is Apartment, otherwise at the House
 - The button states the pool size, and reads "No pours available" and is disabled when the pool is empty
 - Random among **physical bottles** (`id`), so stock of 5 is five tickets. A closed pick leads to an opened bottle of the same expression. Picking again chooses a different bottle when there is one
-- Reveal: the drawer closes, the Library scrolls to the bottle, pulses it, and expands it in place, marked "Your dram · Bottle is at: …" (blank is "not tagged yet"). Reduced motion skips the scroll animation and the pulse
+- Reveal: the drawer closes, the Library scrolls to the bottle, pulses it, and expands it in place, marked "Your dram · Bottle is at: …" (blank is "not tagged yet"). In the Detail, "Your dram" is also on that bottle's own line. Reduced motion skips the scroll animation and the pulse
+- A Pick never records a dram, and it stays after a dram is poured from its bottle
 - The Pick lasts for the visit, across other screens and layout switches. A filter change that hides it clears it, and so does a reload
 - I feel fancy sends the same pool through the wheel, which hands its bottle back to the Library as the Pick
 
