@@ -240,6 +240,49 @@ describe("PUT /api/bottles/:id", () => {
   });
 });
 
+describe("PATCH /api/bottles/:id", () => {
+  const AT = "2026-12-01T08:00:00.000Z";
+  const patch = (id: string, changes: unknown, pin?: null) => call("PATCH", `/api/bottles/${encodeURIComponent(id)}`, changes, pin);
+  let stored: Bottle;
+  beforeEach(async () => {
+    stored = bottle({ id: "smws/1.1", status: "Closed", notes: "Peaty", drams: [AT], smws: null });
+    await call("POST", "/api/bottles", [stored]);
+  });
+
+  it.each([
+    ["an Edit", { location: "Bar", atApartment: true, age: null, primaryCask: ["Rum"] }],
+    ["Mark open", { status: "Open" as const }],
+  ])("%s from an older copy changes only its own fields", async (_name, changes) => {
+    expect((await patch(stored.id, changes)).status).toBe(204);
+    expect((await getCatalog()).bottles).toEqual([stamped({ ...stored, ...changes })]);
+  });
+
+  it("Kill moves the bottle to the Graveyard as it is stored, and nothing changes it after that", async () => {
+    const kill = { status: "Killed" as const, dateEmptied: "2026-11-30" };
+    expect((await patch(stored.id, kill)).status).toBe(204);
+    const finished = await getCatalog();
+    expect([finished.bottles, finished.graveyard]).toEqual([[], [stamped({ ...stored, ...kill })]]);
+    for (const late of [{ ...kill, dateEmptied: "2026-12-01" }, { notes: "" }, { status: "Open" }]) {
+      expect((await patch(stored.id, late)).status).toBe(409);
+    }
+    expect(await getCatalog()).toEqual(finished);
+  });
+
+  it("keeps both of two saves made at once, and the last one where they changed the same field", async () => {
+    await Promise.all([patch(stored.id, { notes: "Smoky", age: 12 }), patch(stored.id, { notes: "Sweet", location: "Bar" })]);
+    expect((await getCatalog()).bottles).toEqual([stamped({ ...stored, notes: "Sweet", age: 12, location: "Bar" })]);
+  });
+
+  it("refuses a field the owner can't edit, a bottle it doesn't have, and a missing PIN", async () => {
+    for (const body of ["{", [], null, { drams: [] }, { killShot: true }, { id: "x" }, { status: 5 }, { status: "Killed" }, { status: "Killed", dateEmptied: "today" }]) {
+      expect((await patch(stored.id, body)).status).toBe(400);
+    }
+    expect((await patch("missing", { notes: "" })).status).toBe(404);
+    expect((await patch(stored.id, { notes: "" }, null)).status).toBe(401);
+    expect((await getCatalog()).bottles).toEqual([stamped(stored)]);
+  });
+});
+
 describe("POST /api/bottles/:id/drams", () => {
   const AT = "2026-12-01T08:59:58.000Z";
   const pour = (id: string, body: unknown = { at: AT }) => call("POST", `/api/bottles/${encodeURIComponent(id)}/drams`, body);
