@@ -20,13 +20,15 @@ function fakeD1(sqlite: DatabaseSync): Db {
     batch: async (statements) => {
       sqlite.exec("BEGIN");
       try {
-        for (const s of statements as ReturnType<typeof statement>[]) sqlite.prepare(s.sql).run(...s.params);
+        const results = (statements as ReturnType<typeof statement>[]).map((s) => ({
+          meta: { changes: Number(sqlite.prepare(s.sql).run(...s.params).changes) },
+        }));
         sqlite.exec("COMMIT");
+        return results;
       } catch (err) {
         sqlite.exec("ROLLBACK");
         throw err;
       }
-      return [];
     },
   };
 }
@@ -220,8 +222,105 @@ describe("PUT /api/bottles/:id", () => {
     expect(catalog.graveyard).toEqual([stamped(killed)]);
   });
 
+  it("keeps the stored drams when a device with an older copy edits or kills the bottle", async () => {
+    const at = "2026-12-01T08:00:00.000Z";
+    const older = bottle();
+    await call("PUT", `/api/bottles/${older.id}`, older);
+    await call("POST", `/api/bottles/${older.id}/drams`, { at });
+    const edited = { ...older, location: "Shelf 2" };
+    await call("PUT", `/api/bottles/${older.id}`, edited);
+    expect((await getCatalog()).bottles).toEqual([stamped({ ...edited, drams: [at] })]);
+    const killed = { ...older, status: "Killed" as const };
+    await call("PUT", `/api/bottles/${older.id}`, killed);
+    expect((await getCatalog()).graveyard).toEqual([stamped({ ...killed, drams: [at] })]);
+  });
+
   it("rejects a body whose id does not match the path", async () => {
     expect((await call("PUT", "/api/bottles/other", bottle())).status).toBe(400);
+  });
+});
+
+describe("POST /api/bottles/:id/drams", () => {
+  const AT = "2026-12-01T08:59:58.000Z";
+  const pour = (id: string, body: unknown = { at: AT }) => call("POST", `/api/bottles/${encodeURIComponent(id)}/drams`, body);
+
+  it("adds the dram to the stored bottle and its line to Recently poured, for every device", async () => {
+    const earlier = "2026-11-20T01:00:00.000Z";
+    const line = { bottleId: "smws/1.1", at: earlier, killShot: false };
+    const poured = bottle({ id: "smws/1.1", drams: [earlier] });
+    const other = bottle();
+    await call("PUT", "/api/catalog", { schemaVersion: 1, importedAt: "x", bottles: [poured, other], graveyard: [], recentlyPoured: [line] });
+    expect((await pour(poured.id)).status).toBe(204);
+    const catalog = await getCatalog();
+    expect(catalog.bottles).toEqual([stamped({ ...poured, drams: [earlier, AT] }), stamped(other)]);
+    expect(catalog.recentlyPoured).toEqual([{ bottleId: poured.id, at: AT, killShot: false }, line]);
+  });
+
+  /** Runs `meanwhile` after a dram's reads and before its save, as another device's request could. */
+  const overlap = (meanwhile: () => Promise<unknown>, times = 1) => {
+    const db = env.DB;
+    let left = times;
+    env = { ...env, DB: { ...db, batch: async (statements) => {
+      if (left-- > 0) await meanwhile();
+      return db.batch(statements);
+    } } };
+  };
+  const LATER = "2026-12-01T08:59:59.000Z";
+
+  it("keeps both drams and both lines when two are recorded at once, on one bottle or on two", async () => {
+    const [a, b] = [bottle(), bottle()];
+    await call("POST", "/api/bottles", [a, b]);
+    overlap(() => pour(a.id));
+    expect((await pour(a.id, { at: LATER })).status).toBe(204);
+    overlap(() => pour(b.id));
+    expect((await pour(a.id, { at: LATER })).status).toBe(204);
+    const catalog = await getCatalog();
+    expect(catalog.bottles.map((stored) => stored.drams)).toEqual([[AT, LATER, LATER], [AT]]);
+    expect(catalog.recentlyPoured.map((line) => [line.bottleId, line.at])).toEqual([[a.id, LATER], [b.id, AT], [a.id, LATER], [a.id, AT]]);
+  });
+
+  it("refuses the dram and leaves the Graveyard entry whole when the bottle is killed meanwhile", async () => {
+    const open = bottle();
+    await call("PUT", `/api/bottles/${open.id}`, open);
+    const killed = { ...open, status: "Killed" as const, dateEmptied: "2026-12-01" };
+    overlap(() => call("PUT", `/api/bottles/${open.id}`, killed));
+    expect((await pour(open.id)).status).toBe(409);
+    const catalog = await getCatalog();
+    expect(catalog.graveyard).toEqual([stamped(killed)]);
+    expect(catalog.recentlyPoured).toEqual([]);
+  });
+
+  it("gives up, recording nothing, when the bottle never stops changing", async () => {
+    const busy = bottle();
+    await call("PUT", `/api/bottles/${busy.id}`, busy);
+    let shelf = 0;
+    overlap(() => call("PUT", `/api/bottles/${busy.id}`, { ...busy, location: `Shelf ${++shelf}` }), Infinity);
+    expect((await pour(busy.id)).status).toBe(503);
+    const catalog = await getCatalog();
+    expect(catalog.bottles[0].drams).toEqual([]);
+    expect(catalog.recentlyPoured).toEqual([]);
+  });
+
+  it("records a first dram on a bottle stored before bottles had drams", async () => {
+    const { drams: _none, ...older } = bottle();
+    await call("PUT", `/api/bottles/${older.id}`, older);
+    expect((await pour(older.id)).status).toBe(204);
+    expect((await getCatalog()).bottles[0].drams).toEqual([AT]);
+  });
+
+  it("refuses a bottle that isn't Open, one it doesn't have, a bad time, and a missing PIN, and records nothing", async () => {
+    const open = bottle();
+    const closed = bottle({ status: "Closed" });
+    await call("POST", "/api/bottles", [open, closed]);
+    expect((await pour(closed.id)).status).toBe(409);
+    expect((await pour("missing")).status).toBe(404);
+    for (const body of ["{", {}, { at: 5 }, { at: "yesterday" }, { at: "2026-12-01" }]) {
+      expect((await pour(open.id, body)).status).toBe(400);
+    }
+    expect((await call("POST", `/api/bottles/${open.id}/drams`, { at: AT }, null)).status).toBe(401);
+    const catalog = await getCatalog();
+    expect(catalog.bottles).toEqual([stamped(open), stamped(closed)]);
+    expect(catalog.recentlyPoured).toEqual([]);
   });
 });
 

@@ -138,6 +138,19 @@
   border-radius: var(--corner);
 }
 
+/* The Pick's mark has a row to itself, above its bottle's status and location. */
+.bottle-splits .your-dram {
+  order: -1;
+  flex-basis: 100%;
+}
+
+/* Beside the status and location, with the owner's buttons at the far end. */
+.dram-count {
+  margin-right: auto;
+  font-size: var(--type-14);
+  font-variant-numeric: tabular-nums;
+}
+
 .bottle-splits .owner-actions {
   margin-top: 0;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bottle, Catalog } from "./types";
 import { useUndoableFilters } from "./lib/useUndoableFilters";
 import seeded from "../data/bottles.json";
@@ -12,6 +12,7 @@ import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { BackToTop } from "./components/BackToTop";
+import { commitDram } from "./lib/cellar";
 import { applyMerge } from "./lib/merge";
 import { consumeFancyReturn } from "./lib/fancy";
 import { uniqueTags } from "./lib/library";
@@ -27,6 +28,7 @@ import {
   replaceCatalog,
   saveBottle,
   saveCatalog,
+  saveDram,
   saveTheme,
   setOwner,
   unlockOwner,
@@ -38,9 +40,14 @@ type View = "library" | "graveyard" | "analytics" | "flavor" | "owner";
 
 const seed = readCatalog(seeded);
 
+const bottleName = (bottle: Bottle) => [bottle.distillery, bottle.bottling].filter(Boolean).join(" ") || "this bottle";
+
 export default function App() {
   const [view, setView] = useState<View>("library");
   const [catalog, setCatalog] = useState<Catalog>(seed);
+  /** For an answer that comes later: the shared cellar may arrive while a dialog is open. */
+  const latestCatalog = useRef(catalog);
+  latestCatalog.current = catalog;
   const libraryVisit = useUndoableFilters();
   const [favorLastThird, setFavorLastThird] = useState(false);
   const [libraryPick, setLibraryPick] = useState<Bottle | null>(null);
@@ -208,8 +215,7 @@ export default function App() {
           onKill={(id) => {
             const bottle = catalog.bottles.find((b) => b.id === id);
             if (!bottle) return;
-            const name = [bottle.distillery, bottle.bottling].filter(Boolean).join(" ") || "this bottle";
-            void ask(`Kill ${name}? It moves to the Graveyard.`, "Kill").then((ok) => {
+            void ask(`Kill ${bottleName(bottle)}? It moves to the Graveyard.`, "Kill").then((ok) => {
               if (!ok) return;
               const next = killBottle(catalog, id);
               const killed = next.graveyard.find((b) => b.id === id);
@@ -221,6 +227,17 @@ export default function App() {
             if (!bottle) return;
             const opened = { ...bottle, status: "Open" as const };
             void persist(upsertBottle(catalog, opened), saveBottle(opened));
+          }}
+          onPour={(id) => {
+            const bottle = catalog.bottles.find((b) => b.id === id);
+            if (!bottle) return;
+            const where = bottle.location || "not tagged yet";
+            void ask(`Pour a dram from ${bottleName(bottle)}? Bottle is at: ${where}.`, "Pour This Dram", false).then((ok) => {
+              if (!ok) return;
+              const at = new Date().toISOString();
+              const next = commitDram(latestCatalog.current, id, at);
+              if (next) void persist(next, saveDram(id, at));
+            });
           }}
         />
       ) : null}

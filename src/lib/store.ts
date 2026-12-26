@@ -180,6 +180,9 @@ async function send(method: string, path: string, body: unknown): Promise<boolea
 
 export const saveBottle = (bottle: Bottle) => send("PUT", `/api/bottles/${encodeURIComponent(bottle.id)}`, bottle);
 
+/** Sends only the time. The server adds the dram to its own copy of the bottle. */
+export const saveDram = (id: string, at: string) => send("POST", `/api/bottles/${encodeURIComponent(id)}/drams`, { at });
+
 /** Without a wheel, the shared cellar keeps its Flavor Wheel. */
 export const addBottles = (bottles: Bottle[], wheel: WheelFamily[] | null = null) =>
   send("POST", "/api/bottles", wheel ? { bottles, wheel } : { bottles });
@@ -200,9 +203,10 @@ export function killBottle(catalog: Catalog, id: string): Catalog {
   };
 }
 
+/** A bottle already in the catalog keeps its drams, as on the server: the saved copy may be from before the last one. */
 export function upsertBottle(catalog: Catalog, saved: Bottle): Catalog {
-  const bottle = stamp(saved, new Date().toISOString());
-  const exists = catalog.bottles.some((b) => b.id === bottle.id);
+  const exists = catalog.bottles.find((b) => b.id === saved.id);
+  const bottle = stamp({ ...saved, drams: exists?.drams ?? saved.drams }, new Date().toISOString());
   return {
     ...catalog,
     bottles: exists

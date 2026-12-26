@@ -12,6 +12,7 @@ import {
   loadStoredCatalog,
   replaceCatalog,
   saveBottle,
+  saveDram,
   saveLibraryLayout,
   setOwner,
   unlockOwner,
@@ -331,6 +332,15 @@ describe("a bottle's last-changed time", () => {
   });
 });
 
+describe("upsertBottle", () => {
+  it("keeps the drams recorded since an edit began, as the server does", () => {
+    const drams = ["2026-12-26T02:00:00.000Z"];
+    const edited = { ...bottle("a"), location: "Shelf 2" };
+    const [saved] = upsertBottle(catalog([{ ...bottle("a"), drams }]), edited).bottles;
+    expect(saved).toMatchObject({ location: "Shelf 2", drams });
+  });
+});
+
 describe("killBottle", () => {
   it("keeps the bottle's drams on its graveyard entry", () => {
     const poured = { ...bottle("poured"), drams: ["2026-11-01T20:00:00.000Z", "2026-11-02T21:30:00.000Z"] };
@@ -376,6 +386,13 @@ describe("writes", () => {
     const b = bottle("smws/1.246");
     expect(await saveBottle(b)).toBe(true);
     expect(lastRequest()).toEqual({ path: "/api/bottles/smws%2F1.246", method: "PUT", body: b });
+  });
+
+  it("saveDram POSTs the time to the bottle's drams, not the whole bottle", async () => {
+    respondWith(204);
+    const at = "2026-12-26T02:00:00.000Z";
+    expect(await saveDram("smws/1.246", at)).toBe(true);
+    expect(lastRequest()).toEqual({ path: "/api/bottles/smws%2F1.246/drams", method: "POST", body: { at } });
   });
 
   it("addBottles POSTs the list, without a wheel so the cellar keeps its own", async () => {
