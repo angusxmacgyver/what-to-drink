@@ -340,6 +340,7 @@ export default function App() {
           </div>
           {editing ? (
             <OwnerForm
+              key={editing === "new" ? "new" : editing.id}
               initial={editing === "new" ? undefined : editing}
               wheel={catalog.wheel}
               caskTags={caskTags}
