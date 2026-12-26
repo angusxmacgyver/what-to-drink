@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RECENTLY_POURED_LIMIT, type Bottle, type BottleStatus, type Catalog } from "../types";
-import { commitDram } from "./cellar";
+import { commitDram, markKillShot } from "./cellar";
 
 const FIRST = "2026-12-26T01:00:00.000Z";
 const SECOND = "2026-12-26T02:00:00.000Z";
@@ -78,5 +78,57 @@ describe("commitDram", () => {
     const next = commitDram(cellar, "b", SECOND)!;
     expect(next.recentlyPoured).toEqual([{ bottleId: "b", at: SECOND, killShot: false }, ...newer]);
     expect(next.bottles[0].drams).toEqual([oldest.at]);
+  });
+});
+
+describe("markKillShot", () => {
+  const DAY = "2026-12-25";
+  const pour = (cellar: Catalog, id: string, at: string) => commitDram(cellar, id, at)!;
+
+  it("finishes the bottle with the dram just recorded, adding no second one, and keeps its other details", () => {
+    const finished = bottle("a", { drams: [FIRST], lastThird: true, location: "Shelf 2", notes: "A gift" });
+    const other = bottle("other");
+    const buried = bottle("old", { status: "Killed", dateEmptied: "2026-11-02" });
+    const next = markKillShot(pour(catalog([finished, other], { graveyard: [buried] }), "a", SECOND), "a", SECOND, DAY)!;
+    expect(next.bottles).toEqual([other]);
+    expect(next.graveyard).toEqual([
+      buried,
+      { ...finished, status: "Killed", drams: [FIRST, SECOND], killShot: true, dateEmptied: DAY, updatedAt: SECOND },
+    ]);
+    expect(next.recentlyPoured).toEqual([{ bottleId: "a", at: SECOND, killShot: true }]);
+  });
+
+  it("marks only that dram's line, not the bottle's earlier one or another bottle's at the same moment", () => {
+    const poured = pour(pour(pour(catalog([bottle("a"), bottle("b")]), "a", FIRST), "a", SECOND), "b", SECOND);
+    const lines = markKillShot(poured, "a", SECOND, DAY)!.recentlyPoured;
+    expect(lines.map((line) => [line.bottleId, line.at, line.killShot])).toEqual([
+      ["b", SECOND, false],
+      ["a", SECOND, true],
+      ["a", FIRST, false],
+    ]);
+  });
+
+  it("marks one line when the bottle gave two drams at the same moment", () => {
+    const twice = pour(pour(catalog([bottle("a")]), "a", FIRST), "a", FIRST);
+    expect(markKillShot(twice, "a", FIRST, DAY)!.recentlyPoured.map((line) => line.killShot)).toEqual([true, false]);
+  });
+
+  it("refuses a bottle that isn't Open in the Library, and a dram that wasn't recorded", () => {
+    const line = { bottleId: "a", at: FIRST, killShot: false };
+    const closed = catalog([bottle("a", { status: "Closed", drams: [FIRST] })], { recentlyPoured: [line] });
+    expect(markKillShot(closed, "a", FIRST, DAY)).toBeNull();
+    const killed = markKillShot(pour(catalog([bottle("a")]), "a", FIRST), "a", FIRST, DAY)!;
+    expect(markKillShot(killed, "a", FIRST, DAY)).toBeNull();
+    expect(markKillShot(pour(catalog([bottle("a")]), "a", FIRST), "a", SECOND, DAY)).toBeNull();
+  });
+
+  it("keeps a killed bottle's line until newer drams push it past the limit, and the bottle keeps its dram", () => {
+    let cellar = markKillShot(pour(catalog([bottle("a"), bottle("b")]), "a", FIRST), "a", FIRST, DAY)!;
+    for (let i = 1; i < RECENTLY_POURED_LIMIT; i += 1) cellar = pour(cellar, "b", SECOND);
+    expect(cellar.recentlyPoured.at(-1)).toEqual({ bottleId: "a", at: FIRST, killShot: true });
+    cellar = pour(cellar, "b", SECOND);
+    expect(cellar.recentlyPoured).toHaveLength(RECENTLY_POURED_LIMIT);
+    expect(cellar.recentlyPoured.some((line) => line.bottleId === "a")).toBe(false);
+    expect(cellar.graveyard[0]).toMatchObject({ drams: [FIRST], killShot: true });
   });
 });

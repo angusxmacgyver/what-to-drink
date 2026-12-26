@@ -349,6 +349,17 @@ describe("killBottle", () => {
     expect(next.graveyard).toEqual([expect.objectContaining({ id: "poured", status: "Killed", drams: poured.drams })]);
   });
 
+  it("keeps the bottle's other details, leaves kill shot off, and adds no Recently poured line", () => {
+    const at = "2026-11-01T20:00:00.000Z";
+    const poured = { ...bottle("poured"), drams: [at], lastThird: true, location: "Shelf 2", notes: "A gift" };
+    const lines = [{ bottleId: "poured", at, killShot: false }];
+    const next = killBottle({ ...catalog([poured]), recentlyPoured: lines }, "poured");
+    expect(next.recentlyPoured).toEqual(lines);
+    expect(next.graveyard).toEqual([
+      { ...poured, status: "Killed", killShot: false, dateEmptied: expect.any(String), updatedAt: expect.any(String) },
+    ]);
+  });
+
   describe("on a device in Los Angeles", () => {
     beforeEach(() => {
       vi.stubEnv("TZ", "America/Los_Angeles");
