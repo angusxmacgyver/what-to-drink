@@ -332,6 +332,15 @@ describe("a bottle's last-changed time", () => {
   });
 });
 
+describe("upsertBottle", () => {
+  it("keeps the drams recorded since an edit began, as the server does", () => {
+    const drams = ["2026-12-26T02:00:00.000Z"];
+    const edited = { ...bottle("a"), location: "Shelf 2" };
+    const [saved] = upsertBottle(catalog([{ ...bottle("a"), drams }]), edited).bottles;
+    expect(saved).toMatchObject({ location: "Shelf 2", drams });
+  });
+});
+
 describe("killBottle", () => {
   it("keeps the bottle's drams on its graveyard entry", () => {
     const poured = { ...bottle("poured"), drams: ["2026-11-01T20:00:00.000Z", "2026-11-02T21:30:00.000Z"] };

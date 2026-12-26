@@ -203,9 +203,10 @@ export function killBottle(catalog: Catalog, id: string): Catalog {
   };
 }
 
+/** A bottle already in the catalog keeps its drams, as on the server: the saved copy may be from before the last one. */
 export function upsertBottle(catalog: Catalog, saved: Bottle): Catalog {
-  const bottle = stamp(saved, new Date().toISOString());
-  const exists = catalog.bottles.some((b) => b.id === bottle.id);
+  const exists = catalog.bottles.find((b) => b.id === saved.id);
+  const bottle = stamp({ ...saved, drams: exists?.drams ?? saved.drams }, new Date().toISOString());
   return {
     ...catalog,
     bottles: exists

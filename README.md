@@ -20,7 +20,7 @@ Live at https://what-to-drink.max-krueger.workers.dev/. A push to `main` deploys
 
 Flavor can also show one Producer, or only the open bottles. With a Producer picked, a sentence says what it has more and less of than the cellar, and Vs cellar colors only the parts it has more of.
 
-The owner unlocks with the lock beside the theme switch. Bottle Management can replace the cellar from a workbook or a downloaded bottles.json, add bottles from a workbook, add or edit one bottle, mark one open, or kill one into the Graveyard. Those writes go to the shared catalog, so another device sees them on the next load.
+The owner unlocks with the lock beside the theme switch. Pour This Dram, on an Open bottle's line in the Library, records a dram from it. Bottle Management can replace the cellar from a workbook or a downloaded bottles.json, add bottles from a workbook, add or edit one bottle, mark one open, or kill one into the Graveyard. Those writes go to the shared catalog, so another device sees them on the next load.
 
 Scotch Malt Whisky Society bottles are ordinary bottles after import. The SMWS sheet is only a capture format.
 
@@ -59,7 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
-- **25 Dec 2026:** The owner can record a dram with Pour This Dram on any Open bottle in the Detail, after a confirmation, and everyone sees each Open bottle's own dram count. ([#37](https://github.com/angusxmacgyver/what-to-drink/issues/37))
+- **25 Dec 2026:** The owner can record a dram with Pour This Dram on any Open bottle in the Detail, after a confirmation. Everyone sees each Open bottle's own dram count, and "Your dram" marks the Pick's own line. ([#37](https://github.com/angusxmacgyver/what-to-drink/issues/37))
 - **25 Dec 2026:** Date finished is the calendar day on the device that recorded the Kill, so an evening Kill in the US no longer lands in the Graveyard dated the next day. ([#153](https://github.com/angusxmacgyver/what-to-drink/issues/153))
 - **25 Dec 2026:** An expression's Detail shows its Hero bottle, the open or most recently changed one, and keeps its other bottles behind a caret that counts them and that a Pick among them opens. ([#98](https://github.com/angusxmacgyver/what-to-drink/issues/98))
 - **25 Dec 2026:** The Flavor screen can show one Producer or only open bottles, and Vs cellar colors the Cellar wheel by where that Producer's Share is above the cellar's, with a sentence that says the same in words. ([#147](https://github.com/angusxmacgyver/what-to-drink/issues/147))

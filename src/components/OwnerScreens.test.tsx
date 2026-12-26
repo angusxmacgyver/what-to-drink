@@ -168,6 +168,28 @@ describe("Pour This Dram (#37)", () => {
   });
 });
 
+describe("a dram confirmed after the shared cellar arrives (#37)", () => {
+  it("is added to the cellar that arrived, not the copy from before", async () => {
+    const user = openApp({ unlocked: true });
+    cleanup();
+    let arrive = (_: Response) => {};
+    vi.mocked(fetch).mockImplementation((path) =>
+      path === "/api/catalog" ? new Promise((resolve) => (arrive = resolve)) : Promise.resolve(new Response(null, { status: 204 })),
+    );
+    render(<App />);
+    await user.click(document.querySelector<HTMLElement>(".row-main")!);
+    await user.click(button("Pour This Dram"));
+    const shared = visitCatalog.bottles.map((b) => ({ ...b, location: "Moved", drams: ["2026-12-20T02:00:00.000Z"] }));
+    arrive(new Response(JSON.stringify({ ...visitCatalog, bottles: shared })));
+    await screen.findByText("Open · Moved");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pour This Dram" }));
+    const saved = JSON.parse(localStorage.getItem("what-to-drink-catalog")!).bottles as typeof shared;
+    expect(saved.map((b) => [b.id, b.location, b.drams.length])).toEqual(
+      shared.map((b) => [b.id, "Moved", b.id === "apt-smoke" ? 2 : 1]),
+    );
+  });
+});
+
 describe("the main action on an owner screen is solid green", () => {
   it("Unlock, in the PIN lock", async () => {
     const user = openApp({ unlocked: false });

@@ -51,7 +51,7 @@ describe("commitDram", () => {
     expect(next.recentlyPoured).toEqual([{ bottleId: "poured", at: FIRST, killShot: false }]);
   });
 
-  it("makes a second pour a second dram, even at the same moment, with the newest line first", () => {
+  it("records a second dram the second time, even at the same moment, with the newest line first", () => {
     const once = commitDram(catalog([bottle("a")]), "a", FIRST)!;
     const twice = commitDram(once, "a", FIRST)!;
     expect(twice.bottles[0].drams).toEqual([FIRST, FIRST]);

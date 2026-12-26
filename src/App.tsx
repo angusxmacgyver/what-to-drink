@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bottle, Catalog } from "./types";
 import { useUndoableFilters } from "./lib/useUndoableFilters";
 import seeded from "../data/bottles.json";
@@ -45,6 +45,9 @@ const bottleName = (bottle: Bottle) => [bottle.distillery, bottle.bottling].filt
 export default function App() {
   const [view, setView] = useState<View>("library");
   const [catalog, setCatalog] = useState<Catalog>(seed);
+  /** For an answer that comes later: the shared cellar may arrive while a dialog is open. */
+  const latestCatalog = useRef(catalog);
+  latestCatalog.current = catalog;
   const libraryVisit = useUndoableFilters();
   const [favorLastThird, setFavorLastThird] = useState(false);
   const [libraryPick, setLibraryPick] = useState<Bottle | null>(null);
@@ -232,7 +235,7 @@ export default function App() {
             void ask(`Pour a dram from ${bottleName(bottle)}? Bottle is at: ${where}.`, "Pour This Dram", false).then((ok) => {
               if (!ok) return;
               const at = new Date().toISOString();
-              const next = commitDram(catalog, id, at);
+              const next = commitDram(latestCatalog.current, id, at);
               if (next) void persist(next, saveDram(id, at));
             });
           }}
