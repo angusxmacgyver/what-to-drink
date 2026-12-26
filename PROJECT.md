@@ -182,7 +182,7 @@ The catalog lives in Cloudflare D1, one row per bottle: `id`, `bottle_key`, `sta
 
 - `GET /api/catalog` — the whole catalog, in the same envelope as `bottles.json`
 - `PUT /api/bottles/:id` — save one bottle (edit, add, mark Open, kill); a bottle already stored keeps its stored drams, so a device with an older copy can't erase one
-- `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; refused unless the bottle is Open
+- `POST /api/bottles/:id/drams` — record one dram, as `{ at }`, on the stored bottle and in Recently poured; refused unless the bottle is Open. It saves only if the bottle and Recently poured are unchanged since it read them, and otherwise tries again
 - `POST /api/bottles` — add bottles (merge-import), as `{ bottles, wheel? }`; a `wheel` replaces the Flavor Wheel in the same batch, and without one the stored wheel stays
 - `PUT /api/catalog` — replace everything (replace-import)
 - `POST /api/owner` — check the PIN and write nothing

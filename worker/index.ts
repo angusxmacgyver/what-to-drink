@@ -11,12 +11,12 @@ type Statement = {
 
 export type Db = {
   prepare(sql: string): Statement;
-  batch(statements: Statement[]): Promise<unknown>;
+  batch(statements: Statement[]): Promise<{ meta: { changes: number } }[]>;
 };
 
 type Env = { DB: Db; OWNER_PIN?: string };
 
-// A save carries the whole bottle, but only a pour or a full replace changes its drams. The stored
+// A save carries the whole bottle, but only Pour This Dram or a full replace changes its drams. The stored
 // list stays, so a device with an older copy can't erase one.
 const UPSERT = `INSERT INTO bottles (id, bottle_key, status, data, updated_at) VALUES (?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET bottle_key = excluded.bottle_key, status = excluded.status,
@@ -125,23 +125,35 @@ async function saveBottle(db: Db, request: Request, id: string): Promise<Respons
 const isUtcTime = (value: unknown): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
 
+// Both save only if neither the bottle nor Recently poured has changed since they were read, so a
+// Kill, an edit or another dram in between is never overwritten.
+const LINES = "(SELECT value FROM meta WHERE key = 'recentlyPoured')";
+const SAVE_DRAM = `UPDATE bottles SET data = ?, updated_at = ? WHERE id = ? AND data = ? AND ${LINES} IS ?`;
+const SAVE_LINES = `INSERT INTO meta (key, value) SELECT 'recentlyPoured', ?
+  WHERE ${LINES} IS ? AND EXISTS (SELECT 1 FROM bottles WHERE id = ? AND data = ?)
+  ON CONFLICT (key) DO UPDATE SET value = excluded.value`;
+const DRAM_TRIES = 5;
+
 // Reads the stored bottle, so a device with an older copy adds its dram to the ones already here.
-async function pourDram(db: Db, request: Request, id: string): Promise<Response> {
+async function recordDram(db: Db, request: Request, id: string): Promise<Response> {
   const body = (await readBody(request)) as { at?: unknown } | undefined;
   if (!isUtcTime(body?.at)) return fail(400, "expected the UTC time the dram was poured");
-  const stored = await db.prepare("SELECT data FROM bottles WHERE id = ?").bind(id).first<{ data: string }>();
-  if (!stored) return fail(404, "no such bottle");
-  const lines = await db.prepare("SELECT value FROM meta WHERE key = 'recentlyPoured'").first<{ value: string }>();
-  // A bottle stored before bottles had drams has none.
-  const bottle: Bottle = { drams: [], ...JSON.parse(stored.data) };
-  const next = commitDram({ bottles: [bottle], recentlyPoured: JSON.parse(lines?.value ?? "[]") }, id, body.at);
-  if (!next) return fail(409, "only an Open bottle can be poured");
-  const row = toRow(next.bottles[0], new Date().toISOString());
-  await db.batch([
-    db.prepare("UPDATE bottles SET data = ?, updated_at = ? WHERE id = ?").bind(row.data, row.updated_at, id),
-    db.prepare(SET_META).bind("recentlyPoured", JSON.stringify(next.recentlyPoured)),
-  ]);
-  return respond(null, 204);
+  for (let tries = 0; tries < DRAM_TRIES; tries += 1) {
+    const stored = await db.prepare("SELECT data FROM bottles WHERE id = ?").bind(id).first<{ data: string }>();
+    if (!stored) return fail(404, "no such bottle");
+    const lines = (await db.prepare(`SELECT ${LINES} AS value`).first<{ value: string | null }>())?.value ?? null;
+    // A bottle stored before bottles had drams has none.
+    const bottle: Bottle = { drams: [], ...JSON.parse(stored.data) };
+    const next = commitDram({ bottles: [bottle], recentlyPoured: JSON.parse(lines ?? "[]") }, id, body.at);
+    if (!next) return fail(409, "only an Open bottle can be poured");
+    const row = toRow(next.bottles[0], new Date().toISOString());
+    const [saved] = await db.batch([
+      db.prepare(SAVE_DRAM).bind(row.data, row.updated_at, id, stored.data, lines),
+      db.prepare(SAVE_LINES).bind(JSON.stringify(next.recentlyPoured), lines, id, row.data),
+    ]);
+    if (saved.meta.changes > 0) return respond(null, 204);
+  }
+  return fail(503, "the bottle kept changing, so the dram was not recorded");
 }
 
 export default {
@@ -151,19 +163,19 @@ export default {
     if (pathname === "/api/catalog" && method === "GET") return getCatalog(env.DB);
 
     const match = pathname.match(/^\/api\/bottles\/([^/]+)$/);
-    const pour = pathname.match(/^\/api\/bottles\/([^/]+)\/drams$/);
+    const dramsMatch = pathname.match(/^\/api\/bottles\/([^/]+)\/drams$/);
     const ownerRoute =
       (pathname === "/api/owner" && method === "POST") ||
       (pathname === "/api/catalog" && method === "PUT") ||
       (pathname === "/api/bottles" && method === "POST") ||
       Boolean(match && method === "PUT") ||
-      Boolean(pour && method === "POST");
+      Boolean(dramsMatch && method === "POST");
     if (!ownerRoute) return fail(404, "not found");
     if (!ownerAuthed(request, env)) return fail(401, "owner PIN required");
     if (pathname === "/api/owner") return respond(null, 204);
     if (pathname === "/api/catalog") return replaceCatalog(env.DB, request);
     if (pathname === "/api/bottles") return addBottles(env.DB, request);
-    if (pour) return pourDram(env.DB, request, decodeURIComponent(pour[1]));
+    if (dramsMatch) return recordDram(env.DB, request, decodeURIComponent(dramsMatch[1]));
     if (match) return saveBottle(env.DB, request, decodeURIComponent(match[1]));
     return fail(404, "not found");
   },

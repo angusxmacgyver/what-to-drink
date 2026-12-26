@@ -20,13 +20,15 @@ function fakeD1(sqlite: DatabaseSync): Db {
     batch: async (statements) => {
       sqlite.exec("BEGIN");
       try {
-        for (const s of statements as ReturnType<typeof statement>[]) sqlite.prepare(s.sql).run(...s.params);
+        const results = (statements as ReturnType<typeof statement>[]).map((s) => ({
+          meta: { changes: Number(sqlite.prepare(s.sql).run(...s.params).changes) },
+        }));
         sqlite.exec("COMMIT");
+        return results;
       } catch (err) {
         sqlite.exec("ROLLBACK");
         throw err;
       }
-      return [];
     },
   };
 }
@@ -252,6 +254,51 @@ describe("POST /api/bottles/:id/drams", () => {
     const catalog = await getCatalog();
     expect(catalog.bottles).toEqual([stamped({ ...poured, drams: [earlier, AT] }), stamped(other)]);
     expect(catalog.recentlyPoured).toEqual([{ bottleId: poured.id, at: AT, killShot: false }, line]);
+  });
+
+  /** Runs `meanwhile` after a dram's reads and before its save, as another device's request could. */
+  const overlap = (meanwhile: () => Promise<unknown>, times = 1) => {
+    const db = env.DB;
+    let left = times;
+    env = { ...env, DB: { ...db, batch: async (statements) => {
+      if (left-- > 0) await meanwhile();
+      return db.batch(statements);
+    } } };
+  };
+  const LATER = "2026-12-01T08:59:59.000Z";
+
+  it("keeps both drams and both lines when two are recorded at once, on one bottle or on two", async () => {
+    const [a, b] = [bottle(), bottle()];
+    await call("POST", "/api/bottles", [a, b]);
+    overlap(() => pour(a.id));
+    expect((await pour(a.id, { at: LATER })).status).toBe(204);
+    overlap(() => pour(b.id));
+    expect((await pour(a.id, { at: LATER })).status).toBe(204);
+    const catalog = await getCatalog();
+    expect(catalog.bottles.map((stored) => stored.drams)).toEqual([[AT, LATER, LATER], [AT]]);
+    expect(catalog.recentlyPoured.map((line) => [line.bottleId, line.at])).toEqual([[a.id, LATER], [b.id, AT], [a.id, LATER], [a.id, AT]]);
+  });
+
+  it("refuses the dram and leaves the Graveyard entry whole when the bottle is killed meanwhile", async () => {
+    const open = bottle();
+    await call("PUT", `/api/bottles/${open.id}`, open);
+    const killed = { ...open, status: "Killed" as const, dateEmptied: "2026-12-01" };
+    overlap(() => call("PUT", `/api/bottles/${open.id}`, killed));
+    expect((await pour(open.id)).status).toBe(409);
+    const catalog = await getCatalog();
+    expect(catalog.graveyard).toEqual([stamped(killed)]);
+    expect(catalog.recentlyPoured).toEqual([]);
+  });
+
+  it("gives up, recording nothing, when the bottle never stops changing", async () => {
+    const busy = bottle();
+    await call("PUT", `/api/bottles/${busy.id}`, busy);
+    let shelf = 0;
+    overlap(() => call("PUT", `/api/bottles/${busy.id}`, { ...busy, location: `Shelf ${++shelf}` }), Infinity);
+    expect((await pour(busy.id)).status).toBe(503);
+    const catalog = await getCatalog();
+    expect(catalog.bottles[0].drams).toEqual([]);
+    expect(catalog.recentlyPoured).toEqual([]);
   });
 
   it("records a first dram on a bottle stored before bottles had drams", async () => {
