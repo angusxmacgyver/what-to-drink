@@ -6,6 +6,7 @@ import {
   type Catalog,
   type WheelFamily,
 } from "../types";
+import { localDay } from "./localDay";
 import { stamp } from "./rows";
 
 const STORAGE_KEY = "what-to-drink-catalog";
@@ -188,13 +189,13 @@ export const replaceCatalog = (catalog: Catalog) => send("PUT", "/api/catalog", 
 export function killBottle(catalog: Catalog, id: string): Catalog {
   const bottle = catalog.bottles.find((b) => b.id === id);
   if (!bottle) return catalog;
-  const now = new Date().toISOString();
+  const now = new Date();
   return {
     ...catalog,
     bottles: catalog.bottles.filter((b) => b.id !== id),
     graveyard: [
       ...catalog.graveyard,
-      stamp({ ...bottle, status: "Killed", dateEmptied: now.slice(0, 10) }, now),
+      stamp({ ...bottle, status: "Killed", dateEmptied: localDay(now) }, now.toISOString()),
     ],
   };
 }

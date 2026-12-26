@@ -338,6 +338,36 @@ describe("killBottle", () => {
     expect(next.bottles.map((b) => b.id)).toEqual(["other"]);
     expect(next.graveyard).toEqual([expect.objectContaining({ id: "poured", status: "Killed", drams: poured.drams })]);
   });
+
+  describe("on a device in Los Angeles", () => {
+    beforeEach(() => {
+      vi.stubEnv("TZ", "America/Los_Angeles");
+      vi.useFakeTimers({ toFake: ["Date"] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
+    it.each([
+      ["winter", "2026-12-26T07:30:00.000Z", "2026-12-25", 8],
+      ["summer", "2026-07-05T06:30:00.000Z", "2026-07-04", 7],
+    ])("dates an 11:30 PM Kill in %s that same day, and stamps it in UTC", (_season, now, day, hoursBehindUtc) => {
+      vi.setSystemTime(new Date(now));
+      expect(new Date().getTimezoneOffset()).toBe(hoursBehindUtc * 60);
+      const [killed] = killBottle(catalog([bottle("a")]), "a").graveyard;
+      expect(killed).toMatchObject({ dateEmptied: day, updatedAt: now });
+    });
+
+    it("leaves the dates already in the Graveyard as they are", () => {
+      const buried = [
+        { ...bottle("old"), dateEmptied: "2026-11-02" },
+        { ...bottle("unknown"), dateEmptied: "Unknown" },
+      ];
+      const next = killBottle({ ...catalog([bottle("a")]), graveyard: buried }, "a");
+      expect(next.graveyard.slice(0, 2)).toEqual(buried);
+    });
+  });
 });
 
 describe("writes", () => {
