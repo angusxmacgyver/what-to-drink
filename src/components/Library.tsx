@@ -4,9 +4,9 @@ import type { Bottle, FilterState, WheelFamily } from "../types";
 import { smwsThemeClass } from "../lib/colors";
 import { FANCY_PICKER_URL, stageFancyPool, stageFancyVisit } from "../lib/fancy";
 import {
-  detailBottle,
   groupDistilleries,
   groupLibrary,
+  heroBottle,
   matchesFilters,
   originLabel,
   phoneFacts,
@@ -91,7 +91,7 @@ export function LibraryCard({
   cardId?: string;
   showDistillery?: boolean;
 }) {
-  const shown = detailBottle(row.bottles);
+  const shown = heroBottle(row.bottles);
   const origin = originLabel(shown.region, shown.country);
   const name = `${row.distillery} ${row.bottling}`;
   const place = where || "not tagged yet";
@@ -157,19 +157,54 @@ export function DistilleryHeader({
   );
 }
 
-// Always listed, even for one bottle: one line per bottle, with the owner's actions on each.
-function BottlesSection({ bottles, ...actions }: Actions & { bottles: Bottle[] }) {
+function BottleLine({ bottle, ...actions }: Actions & { bottle: Bottle }) {
+  return (
+    <li>
+      <span>{`${bottle.status} · ${bottle.location || "not tagged yet"}`}</span>
+      <BottleActions bottle={bottle} {...actions} />
+    </li>
+  );
+}
+
+/** "2 more bottles · 1 Open, 1 Closed", leaving out a status with none. */
+function othersLabel(others: Bottle[]) {
+  const counts = (["Open", "Closed", "empty"] as const)
+    .map((status) => ({ status, count: others.filter((bottle) => bottle.status === status).length }))
+    .filter(({ count }) => count > 0)
+    .map(({ status, count }) => `${count} ${status}`);
+  return `${others.length} more bottle${others.length === 1 ? "" : "s"} · ${counts.join(", ")}`;
+}
+
+// The Hero bottle's line is always shown. The expression's other bottles wait behind a caret, which a Pick among them opens.
+function BottlesSection({ bottles, pickedId, ...actions }: Actions & { bottles: Bottle[]; pickedId?: string }) {
+  const hero = heroBottle(bottles);
+  const others = bottles.filter((bottle) => bottle !== hero);
+  const pickBehind = others.some((bottle) => bottle.id === pickedId);
+  const [open, setOpen] = useState(pickBehind);
+  useEffect(() => {
+    if (pickBehind) setOpen(true);
+  }, [pickBehind, pickedId]);
   return (
     <section className="bottles-section">
       <h3 className="section-label">Bottles</h3>
       <ul className="bottle-splits">
-        {bottles.map((bottle) => (
-          <li key={bottle.id}>
-            <span>{`${bottle.status} · ${bottle.location || "not tagged yet"}`}</span>
-            <BottleActions bottle={bottle} {...actions} />
-          </li>
-        ))}
+        <BottleLine key={hero.id} bottle={hero} {...actions} />
       </ul>
+      {others.length ? (
+        <button type="button" className="textish caret" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+          <span>{othersLabel(others)}</span>
+        </button>
+      ) : null}
+      {others.length && open ? (
+        <ul className="bottle-splits">
+          {others.map((bottle) => (
+            <BottleLine key={bottle.id} bottle={bottle} {...actions} />
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }
@@ -181,10 +216,13 @@ export function ExpressionDetail({
   landed = false,
   showProfile = false,
   line,
+  pickedId,
   ...actions
 }: Actions & {
   bottles: Bottle[];
   wheel: WheelFamily[];
+  /** The Pick's bottle, which may be any bottle in the cellar. */
+  pickedId?: string;
   onFlavorsClick?: () => void;
   landed?: boolean;
   /** On a phone's Grid, the expression's line, which leads the Detail and stays pinned as it scrolls. */
@@ -192,7 +230,7 @@ export function ExpressionDetail({
   /** A grid card's Detail shows the Profile, since the card does not. */
   showProfile?: boolean;
 }) {
-  const shown = detailBottle(bottles);
+  const shown = heroBottle(bottles);
   return (
     <div className={landed ? "detail landed" : "detail"}>
       {line}
@@ -203,7 +241,7 @@ export function ExpressionDetail({
         showProfile={showProfile}
         onFlavorsClick={onFlavorsClick}
       >
-        <BottlesSection bottles={bottles} {...actions} />
+        <BottlesSection bottles={bottles} pickedId={pickedId} {...actions} />
       </BottleFields>
     </div>
   );
@@ -228,6 +266,7 @@ function PhoneRow({
   picked,
   pulsing,
   landed,
+  pickedId,
   onToggle,
   ...actions
 }: Actions & {
@@ -237,6 +276,7 @@ function PhoneRow({
   picked: boolean;
   pulsing: boolean;
   landed: boolean;
+  pickedId?: string;
   onToggle: () => void;
 }) {
   const name = `${row.distillery} ${row.bottling}`;
@@ -246,14 +286,14 @@ function PhoneRow({
       <button type="button" className={expanded ? "phone-line pinned" : "phone-line"} aria-expanded={expanded} aria-label={name} title={name} onClick={onToggle}>
         {wheel.length ? (
           <span className="phone-wheel">
-            <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
+            <WheelPicture wheel={wheel} bottle={heroBottle(row.bottles)} size="small" />
           </span>
         ) : null}
         <PhoneText row={row} />
         {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
       </button>
       {expanded ? (
-        <ExpressionDetail bottles={row.bottles} wheel={wheel} onFlavorsClick={onToggle} landed={landed} showProfile {...actions} />
+        <ExpressionDetail bottles={row.bottles} wheel={wheel} onFlavorsClick={onToggle} landed={landed} pickedId={pickedId} showProfile {...actions} />
       ) : null}
     </article>
   );
@@ -289,7 +329,7 @@ function PhoneTile({
       title={name}
       onClick={onToggle}
     >
-      <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
+      <WheelPicture wheel={wheel} bottle={heroBottle(row.bottles)} size="small" />
       <em className="phone-tile-name">{row.bottling}</em>
     </button>
   );
@@ -361,6 +401,7 @@ function DistillerySection({
                     bottles={row.bottles}
                     wheel={wheel}
                     landed={landed}
+                    pickedId={picked?.id}
                     showProfile
                     line={
                       // The tile has the plain name, so this one says which of the two it is.
@@ -399,6 +440,7 @@ function DistillerySection({
                     bottles={row.bottles}
                     wheel={wheel}
                     landed={landed}
+                    pickedId={picked?.id}
                     showProfile
                     {...actions}
                   />
@@ -416,6 +458,7 @@ function DistillerySection({
                 picked={isPicked}
                 pulsing={pulsing}
                 landed={landed}
+                pickedId={picked?.id}
                 onToggle={() => onToggle(row.bottleKey)}
                 {...actions}
               />
@@ -456,6 +499,7 @@ function DistillerySection({
                   wheel={wheel}
                   onFlavorsClick={() => onToggle(row.bottleKey)}
                   landed={landed}
+                  pickedId={picked?.id}
                   {...actions}
                 />
               ) : (
@@ -465,7 +509,7 @@ function DistillerySection({
               )}
               {showWheel ? (
                 <div className="row-wheel" onClick={() => onToggle(row.bottleKey)}>
-                  <WheelPicture wheel={wheel} bottle={detailBottle(row.bottles)} size="small" />
+                  <WheelPicture wheel={wheel} bottle={heroBottle(row.bottles)} size="small" />
                 </div>
               ) : null}
             </article>

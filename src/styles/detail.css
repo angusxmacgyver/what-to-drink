@@ -145,6 +145,18 @@
 /* The usual hover fill is the box's own. */
 .bottle-splits .danger:not(:disabled):hover { background: var(--raised); }
 
+/* The caret that opens an expression's other bottles. It turns in its own box, so nothing beside it moves. */
+.caret {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.caret svg { flex: none; }
+.caret[aria-expanded="true"] svg { transform: rotate(90deg); }
+
 .note-card p {
   margin: 0;
   font-family: var(--font-serif);

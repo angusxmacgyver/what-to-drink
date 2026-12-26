@@ -12,6 +12,10 @@ _Avoid_: Stock, unit
 A closed bottle of an expression, shown collapsed as closed and where it sits.
 _Avoid_: Spare, extra, stock
 
+**Hero bottle**:
+The one bottle that stands for its expression in the Library: the open bottle, or the most recently changed when several are open or none is. The Detail and the Wheel picture are drawn from it, and the expression's other bottles wait behind a caret.
+_Avoid_: Main bottle, first bottle, representative
+
 **Expression**:
 A particular whisky — the producer and the bottling — shared by every bottle of it.
 _Avoid_: Product, SKU, bottling

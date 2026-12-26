@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { emptyFilters, type Bottle } from "../types";
 import {
-  detailBottle,
   distilleryCounts,
   groupDistilleries,
   groupLibrary,
+  heroBottle,
   matchesFilters,
   matchesStatus,
   optionCounts,
@@ -420,17 +420,40 @@ describe("matchesFilters search", () => {
   });
 });
 
-describe("detailBottle", () => {
-  it("uses the first Open bottle when one exists", () => {
-    const closed = bottle({ id: "closed", status: "Closed" });
-    const open = bottle({ id: "open", status: "Open" });
-    const later = bottle({ id: "later", status: "Open" });
-    expect(detailBottle([closed, open, later]).id).toBe("open");
+describe("heroBottle", () => {
+  const EARLY = "2026-12-01T20:00:00.000Z";
+  const LATE = "2026-12-20T20:00:00.000Z";
+  const open = (id: string, updatedAt?: string) => bottle({ id, status: "Open", updatedAt });
+  const closed = (id: string, updatedAt?: string) => bottle({ id, status: "Closed", updatedAt });
+  const hero = (...bottles: Bottle[]) => heroBottle(bottles).id;
+
+  it("is the only bottle, whatever its status", () => {
+    expect(hero(open("one"))).toBe("one");
+    expect(hero(closed("one"))).toBe("one");
   });
 
-  it("uses the first bottle when none are Open", () => {
-    const first = bottle({ id: "first", status: "Closed" });
-    const second = bottle({ id: "second", status: "Closed" });
-    expect(detailBottle([first, second]).id).toBe("first");
+  it("is the lone Open bottle, even when a Closed one changed later", () => {
+    expect(hero(closed("backup", LATE), open("open", EARLY))).toBe("open");
+    expect(hero(closed("backup", LATE), open("open"))).toBe("open");
+  });
+
+  it("is the most recently changed of several Open bottles", () => {
+    expect(hero(open("early", EARLY), closed("backup"), open("late", LATE))).toBe("late");
+    expect(hero(open("late", LATE), open("early", EARLY))).toBe("late");
+  });
+
+  it("is the most recently changed Closed bottle when none is Open", () => {
+    expect(hero(closed("early", EARLY), closed("late", LATE))).toBe("late");
+  });
+
+  it("ranks a bottle with no known time below one that has a time", () => {
+    expect(hero(open("unknown"), open("known", EARLY))).toBe("known");
+    expect(hero(closed("unknown"), closed("known", EARLY))).toBe("known");
+  });
+
+  it("gives a tie to cellar order", () => {
+    expect(hero(open("first", LATE), open("second", LATE))).toBe("first");
+    expect(hero(open("first"), open("second"))).toBe("first");
+    expect(hero(closed("first"), closed("second"))).toBe("first");
   });
 });

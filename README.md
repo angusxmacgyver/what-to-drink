@@ -59,6 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **25 Dec 2026:** An expression's Detail shows its Hero bottle, the open or most recently changed one, and keeps its other bottles behind a caret that counts them and that a Pick among them opens. ([#98](https://github.com/angusxmacgyver/what-to-drink/issues/98))
 - **25 Dec 2026:** The Flavor screen can show one Producer or only open bottles, and Vs cellar colors the Cellar wheel by where that Producer's Share is above the cellar's, with a sentence that says the same in words. ([#147](https://github.com/angusxmacgyver/what-to-drink/issues/147))
 - **25 Dec 2026:** The new Flavor screen draws the Cellar wheel, which shades the Flavor Wheel by each part's Share of the cellar and lists the expressions behind a chosen one, and replaces the Palate word cloud in Analytics. ([#146](https://github.com/angusxmacgyver/what-to-drink/issues/146))
 - **24 Dec 2026:** Clearing the search or all filters holds your place in the Library: an open Detail in view stays where it is, or else the first expression below the Distillery banner does. ([#143](https://github.com/angusxmacgyver/what-to-drink/issues/143))

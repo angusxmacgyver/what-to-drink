@@ -4,9 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { applied } from "../test/cascade";
-import type { Bottle, FilterState, WheelFamily } from "../types";
+import type { Bottle, Catalog, FilterState, WheelFamily } from "../types";
 import { emptyFilters } from "../types";
-import { detailBottle, groupLibrary } from "../lib/library";
+import { groupLibrary, heroBottle } from "../lib/library";
+import { killBottle, upsertBottle } from "../lib/store";
 import { BottleFields } from "./BottleFields";
 import { Graveyard } from "./Graveyard";
 import { ExpressionDetail, Library, LibraryCard } from "./Library";
@@ -145,10 +146,10 @@ describe("Library layout", () => {
 describe("expression detail", () => {
   const actions = { onEdit: () => {}, onKill: () => {}, onOpen: () => {} };
 
-  it("shows the open bottle once and lists the others as status and location", () => {
-    const html = renderToStaticMarkup(
-      <ExpressionDetail bottles={[closedBottle, openBottle]} wheel={[]} owner={false} />,
-    );
+  it("shows the open bottle once and lists the others as status and location", async () => {
+    const { container } = render(<ExpressionDetail bottles={[closedBottle, openBottle]} wheel={[]} owner={false} />);
+    await userEvent.click(screen.getByRole("button", { name: /more bottle/ }));
+    const html = container.innerHTML;
     expect(html.match(/bottle-fields/g)).toHaveLength(1);
     expect(html).toContain("OPEN-NOTE");
     expect(html).toContain("OPEN-TASTE");
@@ -159,7 +160,6 @@ describe("expression detail", () => {
     expect(html).not.toContain("Mark open");
     expect(html).not.toContain(">Characteristics<");
   });
-
 
   it("groups grid characteristics by Subgroup, in the Family's color", () => {
     render(<ExpressionDetail bottles={[tasted]} wheel={wheel} owner={false} />);
@@ -185,11 +185,10 @@ describe("expression detail", () => {
     expect(html).not.toContain("Secondary cask");
   });
 
-  it("puts Mark open, Edit, and Kill on each physical bottle", () => {
-    const html = renderToStaticMarkup(
-      <ExpressionDetail bottles={[closedBottle, openBottle]} wheel={[]} owner {...actions} />,
-    );
-    const lines = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((match) => match[1]);
+  it("puts Mark open, Edit, and Kill on each physical bottle", async () => {
+    render(<ExpressionDetail bottles={[closedBottle, openBottle]} wheel={[]} owner {...actions} />);
+    await userEvent.click(screen.getByRole("button", { name: /more bottle/ }));
+    const lines = screen.getAllByRole("listitem").map((line) => line.innerHTML);
     const open = lines.find((line) => line.includes("Open · Bar"));
     const closed = lines.find((line) => line.includes("Closed · Crate"));
     expect(open).toContain("Edit");
@@ -435,7 +434,7 @@ describe("Wheel picture on a grid card", () => {
   it("draws the wheel from the bottle the card shows, the open one", () => {
     const closedWithTerms = { ...closedBottle, wheelFamilies: ["Fruity"] };
     const html = card([closedWithTerms, tasted]);
-    expect(detailBottle([closedWithTerms, tasted])).toBe(tasted);
+    expect(heroBottle([closedWithTerms, tasted])).toBe(tasted);
     expect(html).toContain(renderToStaticMarkup(<WheelPicture wheel={wheel} bottle={tasted} size="small" />));
     expect(html).not.toContain(renderToStaticMarkup(<WheelPicture wheel={wheel} bottle={closedWithTerms} size="small" />));
   });
@@ -641,6 +640,155 @@ describe("Bottles section (#96)", () => {
     expect(line).toContain("Edit");
     expect(line).toContain("Kill → Graveyard");
     expect(line).not.toContain("Mark open");
+  });
+});
+
+describe("Hero bottle and the caret (#98)", () => {
+  const EARLY = "2026-12-01T20:00:00.000Z";
+  const LATE = "2026-12-20T20:00:00.000Z";
+  const older = bottle({ id: "older", location: "Bar", notes: "OLDER-NOTE", wheelFamilies: ["Fruity"], updatedAt: EARLY });
+  const hero = bottle({
+    id: "hero",
+    location: "Cabinet",
+    notes: "HERO-NOTE",
+    tastingNotes: "HERO-TASTE",
+    region: "Highland",
+    theme: "Peated",
+    primaryCask: ["Rum"],
+    wheelFamilies: tasted.wheelFamilies,
+    wheelSubgroups: tasted.wheelSubgroups,
+    wheelDescriptors: tasted.wheelDescriptors,
+    updatedAt: LATE,
+  });
+  const backup = bottle({ id: "backup", status: "Closed", location: "", notes: "BACKUP-NOTE" });
+  const several = [older, backup, hero];
+
+  type Shown = { pick?: Bottle | null; owner?: boolean };
+  /** Holds the cellar the way the App does, and changes it with the same rules. */
+  function Cellar({ start, pick = null, owner = false }: Shown & { start: Bottle[] }) {
+    const [catalog, setCatalog] = useState<Catalog>({ schemaVersion: 1, importedAt: EARLY, bottles: start, graveyard: [], recentlyPoured: [], wheel });
+    return (
+      <Library
+        bottles={catalog.bottles} wheel={wheel} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={pick} onPick={() => {}} owner={owner}
+        onEdit={(b) => setCatalog(upsertBottle(catalog, { ...b, notes: `EDITED ${b.id}` }))}
+        onOpen={(id) => setCatalog(upsertBottle(catalog, { ...catalog.bottles.find((b) => b.id === id)!, status: "Open" }))}
+        onKill={(id) => setCatalog(killBottle(catalog, id))}
+      />
+    );
+  }
+  /** The Hero bottle's Wheel, written the way the page writes it. */
+  const heroWheel = (size: "small" | "large") => {
+    const page = document.createElement("div");
+    page.innerHTML = renderToStaticMarkup(<WheelPicture wheel={wheel} bottle={hero} size={size} />);
+    return page.querySelector("svg")!.textContent + [...page.querySelectorAll("path")].map((path) => path.getAttribute("d")).join();
+  };
+  const wheelIn = (selector: string) => {
+    const svg = document.querySelector(`${selector} .wheel-picture`)!;
+    return svg.textContent + [...svg.querySelectorAll("path")].map((path) => path.getAttribute("d")).join();
+  };
+  const detail = () => document.querySelector<HTMLElement>(".detail")!;
+  const lines = () => within(detail()).getAllByRole("listitem").map((line) => line.firstElementChild!.textContent);
+  const caret = () => within(detail()).getByRole("button", { name: /more bottle/ });
+  const openDetail = async (start: Bottle[], shown: Shown = {}) => {
+    render(<Cellar start={start} {...shown} />);
+    if (!shown.pick) await userEvent.click(screen.getByRole("button", { name: /Spectacular/ }));
+  };
+  /** The action on the line that reads `line`. */
+  const act = async (line: string, name: string) => {
+    const item = within(detail()).getAllByRole("listitem").find((li) => li.firstElementChild!.textContent === line)!;
+    await userEvent.click(within(item).getByRole("button", { name }));
+  };
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView ??= () => {};
+  });
+
+  it("takes the Detail's fields and its Wheel from the Hero bottle", async () => {
+    await openDetail(several);
+    for (const text of ["HERO-NOTE", "HERO-TASTE", "Highland", "Rum"]) expect(detail()).toHaveTextContent(text);
+    expect(detail()).not.toHaveTextContent("OLDER-NOTE");
+    expect(detail()).not.toHaveTextContent("BACKUP-NOTE");
+    expect(wheelIn(".detail")).toBe(heroWheel("large"));
+  });
+
+  it("draws the Hero bottle's Wheel on a collapsed row and on a card", async () => {
+    render(<Cellar start={several} />);
+    expect(wheelIn(".row")).toBe(heroWheel("small"));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(wheelIn(".library-card")).toBe(heroWheel("small"));
+  });
+
+  it("shows only the Hero bottle's line, over a closed caret that counts the others", async () => {
+    await openDetail(several);
+    expect(lines()).toEqual(["Open · Cabinet"]);
+    expect(caret()).toHaveAccessibleName("2 more bottles · 1 Open, 1 Closed");
+    expect(caret()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows no caret for an expression with one bottle", async () => {
+    await openDetail([hero]);
+    expect(lines()).toEqual(["Open · Cabinet"]);
+    expect(within(detail()).queryByRole("button", { name: /more bottle/ })).toBeNull();
+  });
+
+  it("leaves a status with none out of the caret's label", async () => {
+    await openDetail([hero, backup]);
+    expect(caret()).toHaveAccessibleName("1 more bottle · 1 Closed");
+  });
+
+  it("lists every other bottle in cellar order when opened, and hides them again when closed", async () => {
+    await openDetail([backup, older, hero]);
+    await userEvent.click(caret());
+    expect(caret()).toHaveAttribute("aria-expanded", "true");
+    expect(lines()).toEqual(["Open · Cabinet", "Closed · not tagged yet", "Open · Bar"]);
+    await userEvent.click(caret());
+    expect(caret()).toHaveAttribute("aria-expanded", "false");
+    expect(lines()).toEqual(["Open · Cabinet"]);
+  });
+
+  it("gives the owner actions on every line, and a guest none", async () => {
+    await openDetail(several, { owner: true });
+    await userEvent.click(caret());
+    const buttons = within(detail()).getAllByRole("listitem").map((li) => within(li).getAllByRole("button").map((b) => b.textContent));
+    expect(buttons).toEqual([["Edit", "Kill → Graveyard"], ["Edit", "Kill → Graveyard"], ["Mark open", "Edit", "Kill → Graveyard"]]);
+    cleanup();
+    await openDetail(several);
+    await userEvent.click(caret());
+    expect(detail().querySelector(".owner-actions")).toBeNull();
+  });
+
+  it("opens the caret for a Pick behind it, and leaves the Hero bottle as it was", () => {
+    render(<Cellar start={several} pick={older} />);
+    expect(caret()).toHaveAttribute("aria-expanded", "true");
+    expect(lines()).toEqual(["Open · Cabinet", "Open · Bar", "Closed · not tagged yet"]);
+    expect(detail()).toHaveTextContent("HERO-NOTE");
+  });
+
+  it("leaves the caret closed for a Pick on the Hero bottle", () => {
+    render(<Cellar start={several} pick={hero} />);
+    expect(caret()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens the caret for a new Pick when the Detail is already open", async () => {
+    const { rerender } = render(<Cellar start={several} pick={hero} />);
+    rerender(<Cellar start={several} pick={older} />);
+    expect(caret()).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(caret());
+    expect(caret()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("moves to the next Hero bottle as the owner edits, kills, and opens bottles", async () => {
+    await openDetail(several, { owner: true });
+    await userEvent.click(caret());
+    await act("Open · Bar", "Edit");
+    expect(lines()[0]).toBe("Open · Bar");
+    expect(detail()).toHaveTextContent("EDITED older");
+    await act("Open · Bar", "Kill → Graveyard");
+    expect(lines()).toEqual(["Open · Cabinet", "Closed · not tagged yet"]);
+    expect(detail()).toHaveTextContent("HERO-NOTE");
+    await act("Closed · not tagged yet", "Mark open");
+    expect(lines()[0]).toBe("Open · not tagged yet");
+    expect(detail()).toHaveTextContent("BACKUP-NOTE");
   });
 });
 
