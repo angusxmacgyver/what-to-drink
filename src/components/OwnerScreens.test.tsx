@@ -93,10 +93,10 @@ describe("the confirm dialog's button", () => {
     expect(looks(await confirm("Kill"))).toEqual(RED);
   });
 
-  it("is red to overwrite a bottle's details", async () => {
+  it("is red to save an Edit, which overwrites what the owner changed", async () => {
     await editFirstBottle(user);
     await user.click(button("Save"));
-    expect(looks(await confirm("Overwrite"))).toEqual(RED);
+    expect(looks(await confirm("Save changes"))).toEqual(RED);
   });
 
   it("is red to replace the cellar, at both warnings", async () => {
@@ -228,7 +228,7 @@ describe("Pour This Dram (#37)", () => {
       await user.click(button("Bottle Management"));
       vi.mocked(fetch).mockClear();
       await user.click(button("Save"));
-      await user.click(dialog().getByRole("button", { name: "Overwrite" }));
+      await user.click(dialog().getByRole("button", { name: "Save changes" }));
       expect(await screen.findByText("Apartment Smoke Flat is in the Graveyard, so the edit was not saved.")).toBeTruthy();
       expect(saved()).toEqual(finished);
       expect(fetch).not.toHaveBeenCalled();
@@ -356,7 +356,7 @@ describe("the owner screens' text and shape", () => {
     const dialog = await screen.findByRole("dialog");
     expect(corner(dialog)).toBe("var(--corner)");
     expect(faint(dialog)).toEqual([]);
-    await user.click(within(dialog).getByRole("button", { name: "Overwrite" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     const notice = await screen.findByText(/^Saved/);
     expect(corner(notice)).toBe("var(--corner)");
     expect(faint(notice)).toEqual([]);

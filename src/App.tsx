@@ -12,7 +12,7 @@ import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { BackToTop } from "./components/BackToTop";
-import { takeDram } from "./lib/cellar";
+import { applyEdit, takeDram } from "./lib/cellar";
 import { applyMerge } from "./lib/merge";
 import { consumeFancyReturn } from "./lib/fancy";
 import { localDay } from "./lib/localDay";
@@ -125,6 +125,13 @@ export default function App() {
     if (!(await write)) setNotice("Saved on this device only. The cellar server did not accept the change.");
   };
 
+  /** A bottle finished here or on another device stays as it was finished, so a save on it is dropped. */
+  const refusedAsFinished = (id: string, action: string) => {
+    const finished = latestCatalog.current.graveyard.find((b) => b.id === id);
+    if (finished) setNotice(`${bottleName(finished)} is in the Graveyard, so the ${action} was not saved.`);
+    return Boolean(finished);
+  };
+
   const lockOwner = () => {
     setOwner(false);
     setOwnerState(false);
@@ -230,8 +237,8 @@ export default function App() {
             const bottle = catalog.bottles.find((b) => b.id === id);
             if (!bottle) return;
             void ask(`Kill ${bottleName(bottle)}? It moves to the Graveyard.`, "Kill").then((ok) => {
-              if (!ok) return;
-              const next = killBottle(catalog, id);
+              if (!ok || refusedAsFinished(id, "Kill")) return;
+              const next = killBottle(latestCatalog.current, id);
               const killed = next.graveyard.find((b) => b.id === id);
               if (killed) void persist(next, saveBottle(killed));
             });
@@ -295,7 +302,7 @@ export default function App() {
                   );
               void confirmed.then((ok) => {
                 if (!ok) return;
-                const previous = catalog;
+                const previous = latestCatalog.current;
                 saveCatalog(previous);
                 localStorage.setItem("what-to-drink-catalog-backup", JSON.stringify(previous));
                 void persist(next, replaceCatalog(next));
@@ -317,7 +324,7 @@ export default function App() {
                 Boolean(wheel),
               ).then((ok) => {
                 if (!ok) return false;
-                void persist(applyMerge(catalog, bottles, wheel), addBottles(bottles, wheel));
+                void persist(applyMerge(latestCatalog.current, bottles, wheel), addBottles(bottles, wheel));
                 setNotice(`Added ${count} bottle${count === 1 ? "" : "s"} from the workbook.`);
                 return true;
               });
@@ -338,14 +345,12 @@ export default function App() {
               caskTags={caskTags}
               onSave={(bottle) => {
                 const save = () => {
-                  const finished = latestCatalog.current.graveyard.find((b) => b.id === bottle.id);
-                  if (finished) {
-                    setEditing(null);
-                    setNotice(`${bottleName(finished)} is in the Graveyard, so the edit was not saved.`);
-                    return;
-                  }
-                  void persist(upsertBottle(catalog, bottle), saveBottle(bottle));
                   setEditing(null);
+                  if (refusedAsFinished(bottle.id, "edit")) return;
+                  const cellar = latestCatalog.current;
+                  const now = cellar.bottles.find((b) => b.id === bottle.id);
+                  const saved = now && editing !== "new" ? applyEdit(now, editing, bottle) : bottle;
+                  void persist(upsertBottle(cellar, saved), saveBottle(saved));
                   setView("library");
                   setNotice("Saved to The Library.");
                 };
@@ -353,7 +358,7 @@ export default function App() {
                   save();
                   return;
                 }
-                void ask("Overwrite this bottle's details?", "Overwrite").then((ok) => {
+                void ask(`Save your changes to ${bottleName(editing)}?`, "Save changes").then((ok) => {
                   if (ok) save();
                 });
               }}
