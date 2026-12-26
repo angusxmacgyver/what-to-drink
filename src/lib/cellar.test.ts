@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RECENTLY_POURED_LIMIT, type Bottle, type BottleStatus, type Catalog } from "../types";
-import { applyEdit, commitDram, markKillShot, takeDram } from "./cellar";
+import { editedFields, commitDram, markKillShot, takeDram } from "./cellar";
 import { visitBottle } from "../test/visitCatalog";
 
 const FIRST = "2026-12-26T01:00:00.000Z";
@@ -150,7 +150,8 @@ describe("takeDram", () => {
   });
 });
 
-describe("applyEdit", () => {
+describe("editedFields", () => {
+  const applyEdit = (now: Bottle, before: Bottle, edited: Bottle) => ({ ...now, ...editedFields(before, edited) });
   const opened = visitBottle({ id: "a", location: "Cabinet", region: "Islay", wheelFamilies: ["Smoke"], wheelSubgroups: ["Ashy"], primaryCask: ["Rum"] });
 
   it("changes only what the owner changed, on the bottle as it is now", () => {
@@ -175,8 +176,5 @@ describe("applyEdit", () => {
     const blank = { ...opened, country: "" };
     const now = { ...blank, region: "Hokkaido", country: "Japan" };
     expect(applyEdit(now, blank, { ...blank, country: "Scotland", notes: "Peaty" })).toEqual({ ...now, notes: "Peaty" });
-    expect(applyEdit(blank, blank, { ...blank, country: "Scotland" }).country).toBe("Scotland");
-    const unknown = { ...opened, region: "Hokkaido", country: "" };
-    expect(applyEdit(unknown, opened, { ...opened, notes: "Peaty" })).toEqual({ ...unknown, notes: "Peaty" });
   });
 });

@@ -161,7 +161,8 @@ export async function fetchRemoteCatalog(): Promise<Catalog | null> {
   }
 }
 
-async function send(method: string, path: string, body: unknown): Promise<boolean> {
+/** The HTTP status, or 0 when there was no answer. */
+async function sendForStatus(method: string, path: string, body: unknown): Promise<number> {
   const pin = sessionStorage.getItem(PIN_KEY);
   try {
     const res = await fetch(path, {
@@ -172,10 +173,23 @@ async function send(method: string, path: string, body: unknown): Promise<boolea
       },
       body: JSON.stringify(body),
     });
-    return res.ok;
+    return res.status;
   } catch {
-    return false;
+    return 0;
   }
+}
+
+const accepted = (status: number) => status >= 200 && status < 300;
+const send = async (method: string, path: string, body: unknown) => accepted(await sendForStatus(method, path, body));
+
+/** False: not saved. "finished": the shared cellar already has the bottle in the Graveyard, so there is nothing to save. */
+export type Saved = boolean | "finished";
+
+/** Sends only what changed, which the server puts on its own copy. A bottle it never received is sent whole. */
+export async function saveChanges(bottle: Bottle, changes: Partial<Bottle>): Promise<Saved> {
+  const status = await sendForStatus("PATCH", `/api/bottles/${encodeURIComponent(bottle.id)}`, changes);
+  if (status === 404) return saveBottle(bottle);
+  return status === 409 ? "finished" : accepted(status);
 }
 
 export const saveBottle = (bottle: Bottle) => send("PUT", `/api/bottles/${encodeURIComponent(bottle.id)}`, bottle);

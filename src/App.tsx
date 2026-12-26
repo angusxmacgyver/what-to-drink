@@ -12,7 +12,7 @@ import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { BackToTop } from "./components/BackToTop";
-import { applyEdit, takeDram } from "./lib/cellar";
+import { editedFields, takeDram } from "./lib/cellar";
 import { applyMerge } from "./lib/merge";
 import { consumeFancyReturn } from "./lib/fancy";
 import { localDay } from "./lib/localDay";
@@ -350,7 +350,7 @@ export default function App() {
                   if (refusedAsFinished(bottle.id, "edit")) return;
                   const cellar = latestCatalog.current;
                   const now = cellar.bottles.find((b) => b.id === bottle.id);
-                  const saved = now && editing !== "new" ? applyEdit(now, editing, bottle) : bottle;
+                  const saved = now && editing !== "new" ? { ...now, ...editedFields(editing, bottle) } : bottle;
                   void persist(upsertBottle(cellar, saved), saveBottle(saved));
                   setView("library");
                   setNotice("Saved to The Library.");

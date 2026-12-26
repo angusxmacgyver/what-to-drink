@@ -1,5 +1,4 @@
 import { RECENTLY_POURED_LIMIT, type Bottle, type Catalog } from "../types";
-import { countryFromRegion } from "./normalize";
 import { stamp } from "./rows";
 
 /** The part of the catalog a dram changes, so the Worker can pass one bottle instead of the whole cellar. */
@@ -50,12 +49,11 @@ const TOGETHER: (keyof Bottle)[][] = [
   ["region", "country"],
 ];
 
-/** Puts what the owner changed, since the form opened on `opened`, onto the bottle as it is now (ADR 0005). */
-export function applyEdit(now: Bottle, opened: Bottle, edited: Bottle): Bottle {
+/** What the owner changed since the form opened on `opened`, for a save to send in place of the whole bottle (ADR 0005). */
+export function editedFields(opened: Bottle, edited: Bottle): Partial<Bottle> {
   const changed = (field: keyof Bottle) => JSON.stringify(edited[field]) !== JSON.stringify(opened[field]);
   // The form fills in a missing country by itself, so a country alone is not the owner's change.
   const fields = (Object.keys(edited) as (keyof Bottle)[]).filter((field) => field !== "country" && changed(field));
   const saved = fields.flatMap((field) => TOGETHER.find((set) => set.includes(field)) ?? [field]);
-  const next = { ...now, ...Object.fromEntries(saved.map((field) => [field, edited[field]])) };
-  return { ...next, country: next.country || countryFromRegion(next.region) };
+  return Object.fromEntries(saved.map((field) => [field, edited[field]]));
 }
