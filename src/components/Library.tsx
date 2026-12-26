@@ -43,14 +43,20 @@ type Props = {
   onEdit?: (bottle: Bottle) => void;
   onKill?: (id: string) => void;
   onOpen?: (id: string) => void;
+  onPour?: (id: string) => void;
 };
 
-type Actions = Pick<Props, "owner" | "onEdit" | "onKill" | "onOpen">;
+type Actions = Pick<Props, "owner" | "onEdit" | "onKill" | "onOpen" | "onPour">;
 
-function BottleActions({ bottle, owner, onEdit, onKill, onOpen }: Actions & { bottle: Bottle }) {
+function BottleActions({ bottle, owner, onEdit, onKill, onOpen, onPour }: Actions & { bottle: Bottle }) {
   if (!owner) return null;
   return (
     <div className="owner-actions">
+      {bottle.status === "Open" && onPour ? (
+        <button type="button" className="bordered" onClick={() => onPour(bottle.id)}>
+          Pour This Dram
+        </button>
+      ) : null}
       {bottle.status === "Closed" && onOpen ? (
         <button type="button" className="bordered" onClick={() => onOpen(bottle.id)}>
           Mark open
@@ -161,6 +167,7 @@ function BottleLine({ bottle, ...actions }: Actions & { bottle: Bottle }) {
   return (
     <li>
       <span>{`${bottle.status} · ${bottle.location || "not tagged yet"}`}</span>
+      {bottle.status === "Open" ? <span className="dram-count">{itemCount(bottle.drams.length, "dram")}</span> : null}
       <BottleActions bottle={bottle} {...actions} />
     </li>
   );
@@ -537,6 +544,7 @@ export function Library({
   onEdit,
   onKill,
   onOpen,
+  onPour,
 }: Props) {
   const [openKey, setOpenKey] = useState<string | null>(() => pick?.bottleKey ?? null);
   const [layout, setLayout] = useState<LibraryLayout>(() => loadLibraryLayout());
@@ -555,7 +563,7 @@ export function Library({
   const filtered = showing(filters);
   const rows = groupLibrary(filtered);
   const groups = groupDistilleries(rows);
-  const actions = { owner, onEdit, onKill, onOpen };
+  const actions = { owner, onEdit, onKill, onOpen, onPour };
   const filterCount = activeFilterCount(filters);
   const nothingMatches = filtered.length === 0 && filterCount > 0;
   const flagId = nothingMatches ? mostConstrainingChip(filters, (next) => showing(next).length, wheel) : null;

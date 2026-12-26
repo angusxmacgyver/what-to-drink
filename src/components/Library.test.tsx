@@ -792,6 +792,53 @@ describe("Hero bottle and the caret (#98)", () => {
   });
 });
 
+describe("Pour This Dram (#37)", () => {
+  const AT = "2026-12-26T02:00:00.000Z";
+  const poured = bottle({ id: "poured", location: "Bar", drams: [AT, AT, AT], updatedAt: AT });
+  const cellar = [
+    poured,
+    bottle({ id: "once", location: "Cabinet", drams: [AT] }),
+    bottle({ id: "never", location: "Shelf" }),
+    bottle({ id: "sealed", status: "Closed", location: "Crate" }),
+    bottle({ id: "drained", status: "empty", location: "Bin", drams: [AT] }),
+  ];
+  const openLines = async (owner: boolean, onPour = () => {}) => {
+    render(<ExpressionDetail bottles={cellar} wheel={[]} owner={owner} onPour={onPour} />);
+    await userEvent.click(screen.getByRole("button", { name: /more bottles/ }));
+    return screen.getAllByRole("listitem");
+  };
+
+  it("shows everyone each Open bottle's own dram count, and none on a bottle that isn't Open", async () => {
+    const lines = await openLines(false);
+    expect(lines.map((line) => [...line.children].map((part) => part.textContent!.replace("\u00a0", " ")))).toEqual([
+      ["Open · Bar", "3 drams"],
+      ["Open · Cabinet", "1 dram"],
+      ["Open · Shelf", "0 drams"],
+      ["Closed · Crate"],
+      ["empty · Bin"],
+    ]);
+  });
+
+  it("offers Pour This Dram on each Open bottle's line only, once the owner lock is open", async () => {
+    const onPour = vi.fn();
+    const lines = await openLines(true, onPour);
+    const pours = lines.map((line) => within(line).queryByRole("button", { name: "Pour This Dram" }));
+    expect(pours.map(Boolean)).toEqual([true, true, true, false, false]);
+    await userEvent.click(pours[1]!);
+    expect(onPour.mock.calls).toEqual([["once"]]);
+  });
+
+  it("leaves Pour This Dram out of the page while the owner lock is closed", async () => {
+    await openLines(false);
+    expect(screen.queryByText("Pour This Dram")).toBeNull();
+  });
+
+  it("shows no dram count on the expression's collapsed row", () => {
+    render(<Library bottles={cellar} wheel={[]} filters={emptyFilters()} onFilters={() => {}} onUndo={() => {}} canUndo={false} favorLastThird={false} onFavorLastThird={() => {}} pick={null} onPick={() => {}} owner />);
+    expect(document.querySelector(".row")).not.toHaveTextContent(/\bdrams?\b/);
+  });
+});
+
 describe("detail reorder (#96)", () => {
   const detailLine = (html: string) => html.match(/<p class="detail-line">([\s\S]*?)<\/p>/)?.[1] ?? "";
   const libraryWith = (bottleList: Bottle[], wheelList: WheelFamily[] = []) => (

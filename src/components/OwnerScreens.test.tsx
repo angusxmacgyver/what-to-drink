@@ -130,6 +130,44 @@ describe("the confirm dialog's button", () => {
   });
 });
 
+describe("Pour This Dram (#37)", () => {
+  const AT = "2026-12-26T02:00:00.000Z";
+  const count = (text: string) => screen.getByText(text, { selector: ".dram-count" });
+  const sent = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST").map(([path, init]) => [path, init!.body]);
+  let user: User;
+  beforeEach(async () => {
+    user = openApp({ unlocked: true });
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(AT) });
+    await user.click(document.querySelector<HTMLElement>(".row-main")!);
+    await user.click(button("Pour This Dram"));
+  });
+  afterEach(() => vi.useRealTimers());
+  const dialog = () => within(screen.getByRole("dialog"));
+
+  it("asks first, naming the bottle and where it is, with a green button", () => {
+    expect(screen.getByRole("dialog")).toHaveTextContent("Pour a dram from Apartment Smoke Flat? Bottle is at: Apartment.");
+    expect(looks(dialog().getByRole("button", { name: "Pour This Dram" }))).toEqual(GREEN);
+  });
+
+  it("records nothing when canceled", async () => {
+    await user.click(dialog().getByRole("button", { name: "Cancel" }));
+    expect(count("0 drams")).toBeTruthy();
+    expect(sent()).toEqual([]);
+  });
+
+  it("records one dram each time it is confirmed, here and on the server", async () => {
+    await user.click(dialog().getByRole("button", { name: "Pour This Dram" }));
+    expect(count("1 dram")).toBeTruthy();
+    await user.click(button("Pour This Dram"));
+    await user.click(dialog().getByRole("button", { name: "Pour This Dram" }));
+    expect(count("2 drams")).toBeTruthy();
+    const request = ["/api/bottles/apt-smoke/drams", JSON.stringify({ at: AT })];
+    expect(sent()).toEqual([request, request]);
+    const saved = JSON.parse(localStorage.getItem("what-to-drink-catalog")!);
+    expect(saved.recentlyPoured).toHaveLength(2);
+  });
+});
+
 describe("the main action on an owner screen is solid green", () => {
   it("Unlock, in the PIN lock", async () => {
     const user = openApp({ unlocked: false });

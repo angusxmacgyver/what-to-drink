@@ -164,7 +164,7 @@ This is new behavior, agreed in [Settle spacing, rows, cards and Detail](https:/
 ### Controls
 
 - **Navigation:** no borders. A 3px underline in the Identity color marks the current screen.
-- **Buttons:** four kinds: solid green, bordered, red-bordered for danger, and underlined text. 44px high, 4px corners. Red means the action removes or overwrites something. In a confirm dialog, Save, Unlock and "Add N bottles" are solid green; "Add bottles" is red only when the workbook also replaces the Flavor Wheel.
+- **Buttons:** four kinds: solid green, bordered, red-bordered for danger, and underlined text. 44px high, 4px corners. Red means the action removes or overwrites something. In a confirm dialog, Save, Unlock, Pour This Dram and "Add N bottles" are solid green; "Add bottles" is red only when the workbook also replaces the Flavor Wheel.
 - **Icon buttons:** 44px square and bordered.
 - **Filters:** a bordered button, 104px wide. When filters are applied, their count replaces the funnel, so the width holds.
 - **List/Grid switch:** bordered. The current view is filled with Selected.
