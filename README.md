@@ -59,6 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **26 Dec 2026:** An Edit, a Kill or Mark open sends only what changed, so a page left open for days no longer overwrites another device's changes, and after a save the page catches up with the shared cellar. ([#163](https://github.com/angusxmacgyver/what-to-drink/issues/163))
 - **26 Dec 2026:** Add bottle always opens a blank form, so pressing it during an Edit adds a new bottle instead of overwriting the one being edited. ([#165](https://github.com/angusxmacgyver/what-to-drink/issues/165))
 - **26 Dec 2026:** Saving an Edit changes only what the owner changed, and a Kill, an Edit or an import starts from the newest cellar on the page, so a change from another device that arrived meanwhile is kept. ([#161](https://github.com/angusxmacgyver/what-to-drink/issues/161))
 - **26 Dec 2026:** A dram, kill shot, Kill, Edit or other change made while the app is still loading stays on screen and in this browser, instead of disappearing until a reload when the shared cellar answers late. ([#158](https://github.com/angusxmacgyver/what-to-drink/issues/158))

@@ -192,6 +192,7 @@ export async function saveChanges(bottle: Bottle, changes: Partial<Bottle>): Pro
   return status === 409 ? "finished" : accepted(status);
 }
 
+/** Adds one bottle. */
 export const saveBottle = (bottle: Bottle) => send("PUT", `/api/bottles/${encodeURIComponent(bottle.id)}`, bottle);
 
 /**
