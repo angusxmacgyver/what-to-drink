@@ -6,12 +6,12 @@
 
 **Bottle counts (as of 2 Dec 2026):** the live catalog in D1 holds 660 live bottles and 10 in the Graveyard. 614 carry a primary cask and 211 a secondary cask, and the Flavor Wheel has 8 Families. Its `importedAt` is 30 Nov 2026 21:32 UTC, so the full replace from the workbook (#28) happened before any dram could be recorded. The tracked seed `data/bottles.json` (imported 17 Nov 2026) holds 651 live and 10 Graveyard bottles, and the gitignored `data/seed.sql` is older still, with 547 bottle rows. The seed is behind the live catalog, so re-seed before relying on it for a fresh environment.
 
-**Next session (as of 27 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
+**Next session (as of 28 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
 - **Built: #38,** Recently poured in Analytics, merged in #170 on 27 Dec 2026. The remaining dram tickets follow, under **Drams**. #158, a first load that answered late and hid a change made on this device, merged in #160 on 26 Dec 2026.
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
 - **Search and the filter drawer:** #142 is next (search every bottle attribute), then #32, which #142 blocks. Both are `ready-for-agent`. #53, #54, #85, #139 (the Library bar's search) and #143 (hold your place when the search or filters are cleared) are shipped. The drawer prototype is on `proto/filter-drawer`.
-- **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98, the Hero bottle's line and its caret, merged in #154 on 25 Dec 2026.
+- **Detail (#47):** closed on 28 Dec 2026. The reorder (#96) merged in #104 on 14 Dec 2026, and the Hero bottle's line and its caret (#98) merged in #154 on 25 Dec 2026. The dram parts are under **Drams**.
 - **Drams (#9):** #37 (Pour This Dram) merged in #156 on 25 Dec 2026. #39 (kill shot) merged in #157 the same day. #38 (Recently poured) merged in #170 on 27 Dec 2026. Next come #40, #41, #42, and #51. #153 (date finished uses the local day, not UTC) merged in #155 on 25 Dec 2026.
 - **Saves (#163):** a save sends only what changed. Merged in #168 on 28 Dec 2026.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
@@ -19,7 +19,7 @@
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
 - **Flavor:** grilled with the owner on 25 Dec 2026. #146, the Flavor screen with the Cellar wheel for the whole cellar, merged in #150 on 25 Dec 2026, and the Palate word cloud is gone from Analytics. #147, one Producer's Cellar wheel and Vs cellar, is built on `feat/147-producer-wheel`. Next is the flavor compare, which needs grilling and has no issue yet. See **Flavor** under **In GitHub**, and ADR 0004.
-- **Needs the owner (`needs-triage`):** #33, #47, #34 (which blocks #46), #65, and #106.
+- **Needs the owner (`needs-triage`):** #33, #34 (which blocks #46), #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
 
@@ -313,7 +313,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #105 (the Detail in a bottom sheet on phones) is closed as wontfix, 24 Dec 2026. The reskin's Pinned line keeps the open expression's name in view and holds your place, so the Detail stays in place on phones too, without an overlay.
   - #106 (`needs-triage`) adds an A–Z scrubber that shows while the Library scrolls. Its drag and tap targets need refining.
 - **#33 Graveyard styling.** `needs-triage`: grill it with the owner. Bring the Graveyard closer to the Library views, partly so it can carry the Last Poured sash after a kill shot.
-- **#47 Expanded views.** `needs-triage`: grill it with the owner. The opened bottle detail shows a lot, and how it presents needs rework. #9's tickets add dram counts, the last-third mark, collapsed backups, and the owner's dram list to it, so leave room for them. #32 is the filter drawer, not this.
+- **#47 Expanded views.** Closed on 28 Dec 2026. The Detail reads in order, with the header (#102), the Bottles list (#103), and the Hero bottle's line and caret (#98) shipped. The dram count, Pour This Dram, the last-third mark, and the dram list land on the bottle line under #37 (shipped), #40, #41, and #42.
 - **#9 Record drams against each bottle and round-trip that history.** The spec. Its Pick stories were re-grilled in #30 (closed 10 Nov 2026), and the owner approved the edited body. It now covers Pour This Dram on each bottle in an opened row, Recently poured as a section in Analytics, the Last Poured sash, the Last third filter, and the Favor last third and I feel fancy Pick modifiers (ADR 0003). The vocabulary is in `GLOSSARY.md`. Broken into sub-issue tickets on 11 Nov 2026, with native blocking links:
   - #35 round-trips the catalog with its dram history, keeping bottle ids. Closed, shipped 11 Nov 2026. Download bottles.json and a full replace from it carry drams, last third, kill shot, and Recently poured, which D1 keeps in `meta`.
   - #36 (two warnings before a replace clears dram history), #43 (Last third filter), and #44 (Favor last third and I feel fancy) needed only #35. All three shipped, on 11 and 12 Nov 2026.
