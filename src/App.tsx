@@ -11,6 +11,7 @@ import { MergeImportPanel } from "./components/MergeImportPanel";
 import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { KillShotSwitch, sampleKillShots } from "./components/KillShotPrototype";
 import { BackToTop } from "./components/BackToTop";
 import { applyEdit, takeDram } from "./lib/cellar";
 import { applyMerge } from "./lib/merge";
@@ -48,6 +49,7 @@ export default function App() {
   const [catalog, setCatalog] = useState<Catalog>(seed);
   /** For an answer that comes later: the shared cellar may arrive while a dialog is open. */
   const latestCatalog = useRef(catalog);
+  const sampled = useMemo(() => sampleKillShots(catalog), [catalog]);
   latestCatalog.current = catalog;
   /** Every change made here so far: true once the shared cellar has them all, false if it refused one. */
   const changesSaved = useRef(Promise.resolve(true));
@@ -271,9 +273,9 @@ export default function App() {
         />
       ) : null}
 
-      {view === "graveyard" ? <Graveyard bottles={catalog.graveyard} wheel={catalog.wheel} /> : null}
+      {view === "graveyard" ? <Graveyard bottles={sampled.graveyard} wheel={catalog.wheel} /> : null}
 
-      {view === "analytics" ? <Analytics catalog={catalog} /> : null}
+      {view === "analytics" ? <Analytics catalog={sampled} /> : null}
 
       {view === "flavor" ? <Flavor catalog={catalog} /> : null}
 
@@ -379,6 +381,7 @@ export default function App() {
         />
       ) : null}
       <BackToTop />
+      <KillShotSwitch />
     </div>
   );
 }

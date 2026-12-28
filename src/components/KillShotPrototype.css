@@ -1,0 +1,12 @@
+/* PROTOTYPE for #45. Throwaway, never merge. */
+.kill-burst { width: var(--kill-size, 24px); height: var(--kill-size, 24px); flex: none; vertical-align: middle; }
+.recent-name .kill-burst { margin-left: var(--space-4); }
+.kill-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-12); }
+.kill-mark { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--danger-text); font-size: var(--type-14); font-weight: 600; }
+.kill-finish { display: flex; align-items: center; gap: var(--space-24); }
+.kill-finish .fields { display: block; }
+.kill-finish .kill-burst { width: 72px; height: 72px; }
+.kill-finish .kill-mark { gap: var(--space-12); font-size: var(--type-16); }
+.kill-switch { position: fixed; z-index: 50; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 4px; background: #000; color: #fff; font-size: 14px; white-space: nowrap; }
+.kill-switch button { padding: 4px 12px; border: 1px solid #fff; border-radius: 4px; background: #000; color: #fff; }
+.kill-switch button[aria-pressed="true"] { background: #fff; color: #000; }
