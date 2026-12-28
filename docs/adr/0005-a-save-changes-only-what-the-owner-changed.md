@@ -8,4 +8,4 @@ The same cellar is open on several devices, and a page can be older than the sha
 
 When two devices change the same detail, the last save wins. Stopping to ask was not rejected, only put off: it needs a screen that shows both versions (#162), and with one owner the case should be rare.
 
-Letting the whole form win was rejected, because it loses changes the owner never saw. #161 applies the rule to what the page has already received. The server still stores the whole bottle it is sent, until #163.
+Letting the whole form win was rejected, because it loses changes the owner never saw. The page sends only the changes, and the server puts them on its own copy, because a page left open for days can't know what it has missed.

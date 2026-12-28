@@ -12,6 +12,7 @@ import {
   loadStoredCatalog,
   replaceCatalog,
   saveBottle,
+  saveChanges,
   saveCatalog,
   saveDram,
   saveLibraryLayout,
@@ -406,6 +407,24 @@ describe("writes", () => {
     const b = bottle("smws/1.246");
     expect(await saveBottle(b)).toBe(true);
     expect(lastRequest()).toEqual({ path: "/api/bottles/smws%2F1.246", method: "PUT", body: b });
+  });
+
+  it("saveChanges PATCHes only the changes, and says when the bottle is already in the Graveyard", async () => {
+    respondWith(204);
+    const b = bottle("smws/1.246");
+    expect(await saveChanges(b, { location: "Bar" })).toBe(true);
+    expect(lastRequest()).toEqual({ path: "/api/bottles/smws%2F1.246", method: "PATCH", body: { location: "Bar" } });
+    respondWith(409);
+    expect(await saveChanges(b, { location: "Bar" })).toBe("finished");
+    respondWith(400);
+    expect(await saveChanges(b, { location: "Bar" })).toBe(false);
+  });
+
+  it("saveChanges adds the whole bottle when the shared cellar never received it", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 })).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const b = bottle("a");
+    expect(await saveChanges(b, { location: "Bar" })).toBe(true);
+    expect(lastRequest()).toEqual({ path: "/api/bottles/a", method: "PUT", body: b });
   });
 
   it("saveDram POSTs the time to the bottle's drams, not the whole bottle", async () => {

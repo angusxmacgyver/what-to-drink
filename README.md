@@ -59,6 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **28 Dec 2026:** An Edit, a Kill or Mark open sends only what changed, so a page left open for days no longer overwrites another device's changes, and after a save the page catches up with the shared cellar. ([#163](https://github.com/angusxmacgyver/what-to-drink/issues/163))
 - **27 Dec 2026:** A kill shot shows as a burst, a bottle breaking in a crosshair: on the Recently poured line that emptied its bottle, and with the words "Kill shot" on that bottle's Graveyard row and in its Detail. ([#45](https://github.com/angusxmacgyver/what-to-drink/issues/45))
 - **27 Dec 2026:** Analytics ends with Recently poured: the latest 25 drams from the shared cellar, newest first, each with its bottle, where it sits and when it was poured, for bottles in the Graveyard too. ([#38](https://github.com/angusxmacgyver/what-to-drink/issues/38))
 - **26 Dec 2026:** Add bottle always opens a blank form, so pressing it during an Edit adds a new bottle instead of overwriting the one being edited. ([#165](https://github.com/angusxmacgyver/what-to-drink/issues/165))
