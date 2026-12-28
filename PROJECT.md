@@ -6,13 +6,13 @@
 
 **Bottle counts (as of 2 Dec 2026):** the live catalog in D1 holds 660 live bottles and 10 in the Graveyard. 614 carry a primary cask and 211 a secondary cask, and the Flavor Wheel has 8 Families. Its `importedAt` is 30 Nov 2026 21:32 UTC, so the full replace from the workbook (#28) happened before any dram could be recorded. The tracked seed `data/bottles.json` (imported 17 Nov 2026) holds 651 live and 10 Graveyard bottles, and the gitignored `data/seed.sql` is older still, with 547 bottle rows. The seed is behind the live catalog, so re-seed before relying on it for a fresh environment.
 
-**Next session (as of 25 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
+**Next session (as of 27 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
-- **Next: #38 (`ready-for-agent`).** Recently poured in Analytics, the first of the remaining dram tickets. #158, a first load that answered late and hid a change made on this device, is built on `feat/158-late-first-load`.
+- **Built: #38,** Recently poured in Analytics, on `feat/38-recently-poured`. The remaining dram tickets follow, under **Drams**. #158, a first load that answered late and hid a change made on this device, merged in #160 on 26 Dec 2026.
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
 - **Search and the filter drawer:** #142 is next (search every bottle attribute), then #32, which #142 blocks. Both are `ready-for-agent`. #53, #54, #85, #139 (the Library bar's search) and #143 (hold your place when the search or filters are cleared) are shipped. The drawer prototype is on `proto/filter-drawer`.
 - **Detail reorder (#96):** merged in #104 on 14 Dec 2026, the last of #47's first slices. #98, the Hero bottle's line and its caret, merged in #154 on 25 Dec 2026.
-- **Drams (#9):** #37 (Pour This Dram) merged in #156 on 25 Dec 2026. #39 (kill shot) merged in #157 the same day. Next come #38, #40, #41, #42, and #51. #153 (date finished uses the local day, not UTC) merged in #155 on 25 Dec 2026.
+- **Drams (#9):** #37 (Pour This Dram) merged in #156 on 25 Dec 2026. #39 (kill shot) merged in #157 the same day. #38 (Recently poured) is built on `feat/38-recently-poured`. Next come #40, #41, #42, and #51. #153 (date finished uses the local day, not UTC) merged in #155 on 25 Dec 2026.
 - **Friends' Instances:** #82, after the Places ADR for anything past House and Apartment (see **To spec**).
 - **A–Z scrubber (#106, `needs-triage`):** a follow-up to the phone Library (#107) that adds an A–Z scrubber. Grill it with the owner before any build.
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
@@ -251,8 +251,9 @@ Commit the docs, the filter redesign, and the light/dark theme as separate commi
 - Where it's from (sub-regions such as "Speyside, Lossie" roll up to their parent), top producers, age buckets, ABV buckets.
 - Peat donut: Peaty, not peaty, and untagged (no Wheel Families).
 - Flavor fingerprint radar: one axis per Family on the Flavor Wheel, in that Family's color. Each spoke is the share of bottles that carry that Family, among bottles with a Family. Open bottles are drawn over the whole cellar. A bottle with no Family is left out.
+- Recently poured (#38): the latest 25 drams, each with its bottle, location, and local time.
 
-Calculations live in tested helpers in `src/lib/analytics.ts`. Deferred: flavor-by-region heatmap, click-through from a bar to a filtered Library, Graveyard trends, and, once pour tracking exists, dram counts, kill shots, and a Just poured chart.
+Calculations live in tested helpers in `src/lib/analytics.ts`. Deferred: flavor-by-region heatmap, click-through from a bar to a filtered Library, Graveyard trends, dram counts, and kill shots.
 
 ### Milestone 5 — Color-coded flavor families
 
@@ -316,7 +317,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #35 round-trips the catalog with its dram history, keeping bottle ids. Closed, shipped 11 Nov 2026. Download bottles.json and a full replace from it carry drams, last third, kill shot, and Recently poured, which D1 keeps in `meta`.
   - #36 (two warnings before a replace clears dram history), #43 (Last third filter), and #44 (Favor last third and I feel fancy) needed only #35. All three shipped, on 11 and 12 Nov 2026.
   - #50 (graveyard bottles keep their drams) shipped on 13 Nov 2026.
-  - #37 (Pour This Dram) shipped on 25 Dec 2026. #39 (kill shot) shipped the same day. #38 (Recently poured), #40 (last third), #41 (sealed bottles), #42 (the owner's dram list), and #51 (Revive) are next. #51 needs its own request, because an ordinary save can't reopen a Graveyard bottle.
+  - #37 (Pour This Dram) shipped on 25 Dec 2026. #39 (kill shot) shipped the same day. #38 (Recently poured) is built on `feat/38-recently-poured`. #40 (last third), #41 (sealed bottles), #42 (the owner's dram list), and #51 (Revive) are next. #51 needs its own request, because an ordinary save can't reopen a Graveyard bottle.
   - #39 records the kill shot, as a Kill shot checkbox on the Pour This Dram confirmation, but shows nothing for it. #45 (`needs-triage`) is the kill-shot badge and the Graveyard treatment, which need grilling with the owner.
   - #46 is the Last Poured sash, blocked by #38, #39, and #34.
 - **#34 Finish the Last Poured sash.** `needs-triage`, and it needs owner time. The owner chose the Sash look (a copper left-edge strip with a "LAST POURED" tab), but the spacing waits on a font decision: keep Google Fonts, or serve the fonts from the app. The prototype is on the throwaway branch `prototype/last-poured-sash`, which is never merged. #46 (the sash ticket) waits on #34. The rest of #9 doesn't.

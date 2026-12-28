@@ -14,7 +14,7 @@ Live at https://what-to-drink.max-krueger.workers.dev/. A push to `main` deploys
 
 **Graveyard** is finished bottles. Browse only. They are not in the Library, so they are never picked.
 
-**Analytics** is a picture of the cellar, counted by physical bottle. It follows imports and owner edits.
+**Analytics** is a picture of the cellar, counted by physical bottle. It follows imports and owner edits. It ends with Recently poured, the latest 25 drams.
 
 **Flavor** is how the cellar tastes. It names the two most common Families and the rarest, each with its Share, over the Cellar wheel: the whole Flavor Wheel, with each Family in its own color and the parts outside it shaded by how many bottles carry them. Choosing a part lists the expressions behind it, open ones first, and where they sit. On a Phone the wheel leaves out the Descriptors, and lists them under it instead.
 
@@ -59,6 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **27 Dec 2026:** Analytics ends with Recently poured: the latest 25 drams from the shared cellar, newest first, each with its bottle, where it sits and when it was poured, for bottles in the Graveyard too. ([#38](https://github.com/angusxmacgyver/what-to-drink/issues/38))
 - **26 Dec 2026:** Add bottle always opens a blank form, so pressing it during an Edit adds a new bottle instead of overwriting the one being edited. ([#165](https://github.com/angusxmacgyver/what-to-drink/issues/165))
 - **26 Dec 2026:** Saving an Edit changes only what the owner changed, and a Kill, an Edit or an import starts from the newest cellar on the page, so a change from another device that arrived meanwhile is kept. ([#161](https://github.com/angusxmacgyver/what-to-drink/issues/161))
 - **26 Dec 2026:** A dram, kill shot, Kill, Edit or other change made while the app is still loading stays on screen and in this browser, instead of disappearing until a reload when the shared cellar answers late. ([#158](https://github.com/angusxmacgyver/what-to-drink/issues/158))
