@@ -383,6 +383,7 @@
 
 .recent-name { font-weight: 600; }
 .recent-name em { font-size: var(--type-18); }
+.recent-name .kill-burst { margin-left: var(--space-4); }
 .recent-facts { font-size: var(--type-14); font-variant-numeric: tabular-nums; color: var(--text-muted); }
 
 @media (max-width: 960px) {

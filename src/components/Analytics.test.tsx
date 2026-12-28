@@ -204,6 +204,47 @@ describe("Recently poured", () => {
     expect([colorOf(name, "font-family"), colorOf(name, "font-style"), lengthOf(name, "font-size")]).toEqual(["var(--font-serif)", "italic", 18]);
     expect(lengthOf(within(card("Recently poured")).getByText(/House shelf/), "font-size")).toBe(14);
   });
+
+  describe("a kill shot", () => {
+    const show = () => {
+      const [finished] = bottles(1, { id: "lagavulin", distillery: "Lagavulin", bottling: "16", status: "Killed", killShot: true });
+      const pour = (at: string, killShot: boolean) => ({ bottleId: finished.id, at, killShot });
+      const recentlyPoured = [pour("2026-12-26T02:14:00.000Z", true), pour("2026-12-26T01:30:00.000Z", false)];
+      render(<Analytics catalog={{ ...catalog(bottles(1)), graveyard: [finished], recentlyPoured }} />);
+      return within(card("Recently poured")).getAllByRole("listitem");
+    };
+    const burst = () => within(card("Recently poured")).getByRole("img", { name: "Kill shot" });
+
+    it("has the burst right after the expression name, and the bottle's earlier dram has none", () => {
+      const [last, earlier] = show();
+      expect(within(last).getByText("16").nextElementSibling).toBe(burst());
+      expect(within(earlier).queryByRole("img")).toBeNull();
+    });
+
+    it("says Kill shot when a pointer rests on the burst, and has no words beside it", () => {
+      const [last] = show();
+      const title = burst().querySelector(":scope > title")!;
+      expect(title).toHaveTextContent("Kill shot");
+      title.remove();
+      expect(last).not.toHaveTextContent(/kill shot/i);
+    });
+
+    it.each(WIDTHS)("draws the burst 32px square at %ipx", (width) => {
+      show();
+      expect(["width", "height"].map((side) => lengthOf(burst(), side, width))).toEqual([32, 32]);
+    });
+
+    it("draws the accent in Danger edge and the bottle in Text, each at 3:1 or better on the card", () => {
+      show();
+      const paint = (part: string, property: string) => colorOf(burst().querySelector(part)!, property);
+      expect([paint(".burst-aim path", "stroke"), paint(".burst-drops circle", "fill"), paint(".burst-cork", "fill")]).toEqual(Array(3).fill("var(--danger-edge)"));
+      expect([paint(".burst-bottle path", "stroke"), paint(".burst-shards", "fill")]).toEqual(Array(2).fill("var(--text)"));
+      const drawn = [...burst().querySelectorAll("path, rect, circle")].flatMap((part) => [colorOf(part, "stroke"), colorOf(part, "fill")]);
+      const colors = new Set(drawn.filter((color) => color && color !== "none"));
+      expect([...colors].sort()).toEqual(["var(--danger-edge)", "var(--text)"]);
+      for (const color of colors) for (const theme of THEMES) expect(contrast(theme, color!, ["var(--raised)"])).toBeGreaterThanOrEqual(3);
+    });
+  });
 });
 
 describe("corners", () => {

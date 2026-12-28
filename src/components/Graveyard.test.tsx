@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applied } from "../test/cascade";
-import { role, rulesOf } from "../test/contrast";
+import { contrast, role, rulesOf, THEMES } from "../test/contrast";
 import { appStyles } from "../test/styles";
 import { visitBottle } from "../test/visitCatalog";
 import type { Bottle } from "../types";
@@ -172,6 +172,82 @@ describe("an opened Graveyard bottle", () => {
     expect(inState(row(/Lagavulin/), ":focus-visible", "outline")).toBe("3px solid var(--focus)");
     expect(inState(row(/Lagavulin/), ":focus-visible", "position")).toBe("relative");
     expect(Number(inState(row(/Lagavulin/), ":focus-visible", "z-index"))).toBeGreaterThan(0);
+  });
+});
+
+describe("a bottle finished by a kill shot", () => {
+  const shot = { ...lagavulin, killShot: true };
+  const spoken = (element: Element) => element.textContent!.replace(/\s+/g, " ").trim();
+  const marks = (place: Element) => [...place.querySelectorAll(".kill-mark")];
+  const open = async (bottle: Bottle, phone = false) => {
+    show({ phone, bottles: [bottle] });
+    await userEvent.click(screen.getByRole("button"));
+    return document.querySelector<HTMLElement>(".detail")!;
+  };
+
+  it.each([true, false])("says so once on its row, after the expression, and a manual Kill does not (phone: %s)", (phone) => {
+    show({ phone, bottles: [shot, ardbeg] });
+    const [manual, killed] = screen.getAllByRole("button");
+    expect(spoken(killed)).toBe("Lagavulin 16 Year Kill shot Age: 16 ABV: 43% Date finished: 8/9/2026");
+    expect(killed).toHaveAccessibleName(spoken(killed));
+    expect(spoken(manual)).toBe("Ardbeg Uigeadail Age: NAS ABV: 54.2% Date finished: Unknown");
+    expect(manual.querySelector("svg")).toBeNull();
+  });
+
+  it("says so once in its Detail, before the date finished", async () => {
+    const detail = await open(shot);
+    expect(spoken(detail)).toMatch(/Kill shot ?Date finished ?8\/9\/2026$/);
+    expect(within(detail).getAllByText("Kill shot")).toHaveLength(1);
+  });
+
+  it("still says so in its Detail with no date finished", async () => {
+    const detail = await open({ ...shot, dateEmptied: "" });
+    expect(within(detail).getByText("Kill shot")).toBeVisible();
+    expect(within(detail).queryByText("Date finished")).toBeNull();
+  });
+
+  it("leaves a manually killed bottle's date finished where it was", async () => {
+    const detail = await open(lagavulin);
+    expect(within(detail).queryByText("Kill shot")).toBeNull();
+    expect(within(detail).getByText("Date finished").closest("dl")!.parentElement).toBe(detail.firstElementChild);
+  });
+
+  it.each([true, false])("has its burst beside the words, hidden from screen readers, 32px on the row and 72px in the Detail (phone: %s)", async (phone) => {
+    const detail = await open(shot, phone);
+    for (const [place, size] of [[screen.getByRole("button"), 32], [detail, 72]] as const) {
+      const [mark, ...others] = marks(place);
+      expect(others).toEqual([]);
+      const burst = mark.querySelector("svg")!;
+      expect(burst).toHaveAttribute("aria-hidden", "true");
+      for (const width of phone ? [320, ...PHONES] : WIDE) {
+        expect(["width", "height"].map((side) => px(applied(burst, side, width)))).toEqual([size, size]);
+        expect([applied(mark, "display", width), applied(mark, "white-space", width)]).toEqual(["inline-flex", "nowrap"]);
+      }
+    }
+  });
+
+  it("drops the mark whole under a long name on its row, and keeps it on one line with the date in the Detail", async () => {
+    const detail = await open(shot);
+    for (const width of [320, ...PHONES, ...WIDE]) {
+      const name = marks(screen.getByRole("button"))[0].parentElement!;
+      expect([applied(name, "display", width), applied(name, "flex-wrap", width)]).toEqual(["flex", "wrap"]);
+      const finish = marks(detail)[0].parentElement!;
+      expect([applied(finish, "display", width), applied(finish, "flex-wrap", width)]).toEqual(["flex", undefined]);
+      expect(finish).toContainElement(within(detail).getByText("Date finished"));
+    }
+  });
+
+  it("has its words in Danger text, 14px on the row and 16px in the Detail, and is clear on every fill it sits on", async () => {
+    const detail = await open(shot);
+    for (const [place, size] of [[screen.getByRole("button"), 14], [detail, 16]] as const) {
+      const [mark] = marks(place);
+      expect([applied(mark, "color", 1280), applied(mark, "font-weight", 1280), px(applied(mark, "font-size", 1280))]).toEqual(["var(--danger-text)", "600", size]);
+    }
+    for (const theme of THEMES)
+      for (const surface of ["var(--page)", "var(--row-hover)", "var(--raised)", "var(--hover)"]) {
+        expect(contrast(theme, "var(--danger-text)", [surface, "var(--page)"])).toBeGreaterThanOrEqual(4.5);
+        for (const line of ["var(--danger-edge)", "var(--text)"]) expect(contrast(theme, line, [surface, "var(--page)"])).toBeGreaterThanOrEqual(3);
+      }
   });
 });
 

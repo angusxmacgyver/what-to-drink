@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { Bottle, WheelFamily } from "../types";
 import { usePhone } from "../lib/usePhone";
 import { BottleFields, DateFinished } from "./BottleFields";
+import { KillShotMark } from "./KillShotBurst";
 
 function formatFinished(value: string): string {
   if (!value || /unknown/i.test(value)) return "Unknown";
@@ -50,7 +51,10 @@ export function Graveyard({ bottles, wheel }: { bottles: Bottle[]; wheel: WheelF
                 onClick={() => setOpen(expanded ? null : bottle.id)}
               >
                 <span className="who">
-                  <strong>{bottle.distillery}</strong> <em>{bottle.bottling}</em>
+                  <strong>{bottle.distillery}</strong>{" "}
+                  <span className="grave-name">
+                    <em>{bottle.bottling}</em> {bottle.killShot ? <KillShotMark /> : null}
+                  </span>
                 </span>{" "}
                 <span className="grave-facts">
                   <Fact label="Age" value={bottle.age == null ? "—" : bottle.age} />{" "}
@@ -61,7 +65,14 @@ export function Graveyard({ bottles, wheel }: { bottles: Bottle[]; wheel: WheelF
               {expanded ? (
                 <div className="detail">
                   <BottleFields bottle={bottle} wheel={wheel}>
-                    <DateFinished bottle={bottle} />
+                    {bottle.killShot ? (
+                      <div className="grave-finish">
+                        <KillShotMark />
+                        <DateFinished bottle={bottle} />
+                      </div>
+                    ) : (
+                      <DateFinished bottle={bottle} />
+                    )}
                   </BottleFields>
                 </div>
               ) : null}
