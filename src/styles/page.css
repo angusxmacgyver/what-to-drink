@@ -430,3 +430,20 @@ label:has(> [type="checkbox"]) {
   nav { gap: var(--space-8); }
   nav button { font-size: var(--type-14); }
 }
+
+/* The kill-shot mark. Its line widths are in the drawing's own units. */
+.kill-burst {
+  width: 32px;
+  height: 32px;
+  vertical-align: middle;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.burst-aim { stroke: var(--danger-edge); }
+.burst-bottle { stroke: var(--text); }
+.burst-shards { fill: var(--text); }
+.burst-cork,
+.burst-drops { fill: var(--danger-edge); }

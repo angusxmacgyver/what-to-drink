@@ -230,16 +230,17 @@ describe("recentLines", () => {
     const flat = bottle({ id: "flat", bottleKey: "ardbeg::10", location: "Apartment" });
     const recentlyPoured = [pour("flat", "2026-12-26T02:14:00.000Z"), pour("house", "2026-12-26T01:30:00.000Z")];
     expect(recentLines({ ...catalog([house, flat]), recentlyPoured })).toEqual([
-      { distillery: "Ardbeg", bottling: "10", location: "Apartment", at: "2026-12-26T02:14:00.000Z" },
-      { distillery: "Ardbeg", bottling: "10", location: "House shelf", at: "2026-12-26T01:30:00.000Z" },
+      { distillery: "Ardbeg", bottling: "10", location: "Apartment", at: "2026-12-26T02:14:00.000Z", killShot: false },
+      { distillery: "Ardbeg", bottling: "10", location: "House shelf", at: "2026-12-26T01:30:00.000Z", killShot: false },
     ]);
   });
 
-  it("keeps the line of a bottle that has gone to the Graveyard", () => {
+  it("keeps the lines of a bottle that has gone to the Graveyard, and says which dram was its kill shot", () => {
     const finished = bottle({ id: "gone", distillery: "Lagavulin", bottling: "16", status: "Killed", location: "Bar" });
-    const recentlyPoured = [pour("gone", "2026-12-26T02:14:00.000Z", true)];
+    const recentlyPoured = [pour("gone", "2026-12-26T02:14:00.000Z", true), pour("gone", "2026-12-26T01:30:00.000Z")];
     expect(recentLines({ ...catalog([], [finished]), recentlyPoured })).toEqual([
-      { distillery: "Lagavulin", bottling: "16", location: "Bar", at: "2026-12-26T02:14:00.000Z" },
+      { distillery: "Lagavulin", bottling: "16", location: "Bar", at: "2026-12-26T02:14:00.000Z", killShot: true },
+      { distillery: "Lagavulin", bottling: "16", location: "Bar", at: "2026-12-26T01:30:00.000Z", killShot: false },
     ]);
   });
 
