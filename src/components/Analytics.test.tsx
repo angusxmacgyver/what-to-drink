@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Bottle, Catalog, WheelFamily } from "../types";
 import { applied } from "../test/cascade";
 import { contrast, THEMES } from "../test/contrast";
@@ -164,11 +164,86 @@ describe("the flavor radar", () => {
 });
 
 describe("the charts", () => {
-  it("are counts, the Peat chart and the flavor radar, with no Descriptors", () => {
+  it("are counts, the Peat chart and the flavor radar, with no Descriptors, and Recently poured comes last", () => {
     render(<Analytics catalog={catalog(bottles(3, peaty), bottles(2, fruity))} />);
     const titles = screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent);
-    expect(titles).toEqual(["The shelf", "Where it's from", "Top producers", "Age", "ABV", "Peat", "Flavor fingerprint"]);
+    expect(titles).toEqual(["The shelf", "Where it's from", "Top producers", "Age", "ABV", "Peat", "Flavor fingerprint", "Recently poured"]);
     for (const word of ["iodine", "orange"]) expect(screen.queryByText(word)).toBeNull();
+  });
+});
+
+describe("Recently poured", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const poured = (at: string): Catalog => ({
+    ...catalog(bottles(1, { id: "ardbeg", distillery: "Ardbeg", bottling: "Uigeadail", location: "House shelf" })),
+    recentlyPoured: [{ bottleId: "ardbeg", at, killShot: false }],
+  });
+
+  it.each([
+    ["winter", "2026-12-26T02:14:00.000Z", /\b25\b.*\b(18|6):14/],
+    ["summer", "2026-07-26T02:14:00.000Z", /\b25\b.*\b(19|7):14/],
+  ])("shows the bottle, where it sits, and the time on this device, in %s", (_, at, local) => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    render(<Analytics catalog={poured(at)} />);
+    const [line, ...others] = legend("Recently poured");
+    expect(others).toEqual([]);
+    expect(line).toMatch(/^Ardbeg Uigeadail House shelf · /);
+    expect(line).toMatch(local);
+  });
+
+  it("says so when no drams are recorded, with no empty list", () => {
+    render(<Analytics catalog={catalog(bottles(1))} />);
+    expect(within(card("Recently poured")).getByText("No drams recorded yet.")).toBeVisible();
+    expect(within(card("Recently poured")).queryByRole("list")).toBeNull();
+  });
+
+  it("sets the expression in 18px serif italic and the facts in 14px", () => {
+    render(<Analytics catalog={poured("2026-12-26T02:14:00.000Z")} />);
+    const name = within(card("Recently poured")).getByText("Uigeadail");
+    expect([colorOf(name, "font-family"), colorOf(name, "font-style"), lengthOf(name, "font-size")]).toEqual(["var(--font-serif)", "italic", 18]);
+    expect(lengthOf(within(card("Recently poured")).getByText(/House shelf/), "font-size")).toBe(14);
+  });
+
+  describe("a kill shot", () => {
+    const show = () => {
+      const [finished] = bottles(1, { id: "lagavulin", distillery: "Lagavulin", bottling: "16", status: "Killed", killShot: true });
+      const pour = (at: string, killShot: boolean) => ({ bottleId: finished.id, at, killShot });
+      const recentlyPoured = [pour("2026-12-26T02:14:00.000Z", true), pour("2026-12-26T01:30:00.000Z", false)];
+      render(<Analytics catalog={{ ...catalog(bottles(1)), graveyard: [finished], recentlyPoured }} />);
+      return within(card("Recently poured")).getAllByRole("listitem");
+    };
+    const burst = () => within(card("Recently poured")).getByRole("img", { name: "Kill shot" });
+
+    it("has the burst right after the expression name, and the bottle's earlier dram has none", () => {
+      const [last, earlier] = show();
+      expect(within(last).getByText("16").nextElementSibling).toBe(burst());
+      expect(within(earlier).queryByRole("img")).toBeNull();
+    });
+
+    it("says Kill shot when a pointer rests on the burst, and has no words beside it", () => {
+      const [last] = show();
+      const title = burst().querySelector(":scope > title")!;
+      expect(title).toHaveTextContent("Kill shot");
+      title.remove();
+      expect(last).not.toHaveTextContent(/kill shot/i);
+    });
+
+    it.each(WIDTHS)("draws the burst 32px square at %ipx", (width) => {
+      show();
+      expect(["width", "height"].map((side) => lengthOf(burst(), side, width))).toEqual([32, 32]);
+    });
+
+    it("draws the accent in Danger edge and the bottle in Text, each at 3:1 or better on the card", () => {
+      show();
+      const paint = (part: string, property: string) => colorOf(burst().querySelector(part)!, property);
+      expect([paint(".burst-aim path", "stroke"), paint(".burst-drops circle", "fill"), paint(".burst-cork", "fill")]).toEqual(Array(3).fill("var(--danger-edge)"));
+      expect([paint(".burst-bottle path", "stroke"), paint(".burst-shards", "fill")]).toEqual(Array(2).fill("var(--text)"));
+      const drawn = [...burst().querySelectorAll("path, rect, circle")].flatMap((part) => [colorOf(part, "stroke"), colorOf(part, "fill")]);
+      const colors = new Set(drawn.filter((color) => color && color !== "none"));
+      expect([...colors].sort()).toEqual(["var(--danger-edge)", "var(--text)"]);
+      for (const color of colors) for (const theme of THEMES) expect(contrast(theme, color!, ["var(--raised)"])).toBeGreaterThanOrEqual(3);
+    });
   });
 });
 
@@ -179,7 +254,7 @@ describe("corners", () => {
     const cards = screen.getAllByRole("article");
     const bars = ["Where it's from", "Top producers", "Age", "ABV"].map((title) => card(title).querySelector('[style*="%"]')!);
     const rounded = [...figures, ...cards, ...bars, ...bars.map((bar) => bar.parentElement!), chart("The shelf").children[0]];
-    expect(rounded).toHaveLength(3 + 7 + 4 + 4 + 1);
+    expect(rounded).toHaveLength(3 + 8 + 4 + 4 + 1);
     for (const element of rounded) expect([element.className, lengthOf(element, "border-radius")]).toEqual([element.className, 4]);
   });
 

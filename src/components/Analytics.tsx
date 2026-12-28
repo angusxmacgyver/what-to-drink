@@ -4,6 +4,7 @@ import { cellarSummary, pct } from "../lib/analytics";
 import { BarList } from "./BarList";
 import { FlavorRadar } from "./FlavorRadar";
 import { PeatDonut } from "./PeatDonut";
+import { RecentlyPoured } from "./RecentlyPoured";
 
 type Props = {
   catalog: Catalog;
@@ -73,6 +74,8 @@ export function Analytics({ catalog }: Props) {
         <PeatDonut {...s.peat} takeaway={s.takeaways.peat} />
         <FlavorRadar spokes={s.fingerprint} takeaway={s.takeaways.fingerprint} />
       </div>
+
+      <RecentlyPoured catalog={catalog} />
     </section>
   );
 }

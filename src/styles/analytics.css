@@ -359,6 +359,33 @@
   border-radius: 0;
 }
 
+.recent-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The facts sit at the right of the name, or under it when both don't fit. */
+.recent-lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.recent-lines li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recent-name { font-weight: 600; }
+.recent-name em { font-size: var(--type-18); }
+.recent-name .kill-burst { margin-left: var(--space-4); }
+.recent-facts { font-size: var(--type-14); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+
 @media (max-width: 960px) {
   .stat-band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

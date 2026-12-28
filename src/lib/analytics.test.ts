@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bottle, Catalog, WheelFamily } from "../types";
-import { abvBucket, ageBucket, cellarSummary, flavorRadar, parentRegion, tally, topN } from "./analytics";
+import { abvBucket, ageBucket, cellarSummary, flavorRadar, parentRegion, recentLines, tally, topN } from "./analytics";
 
 let nextId = 0;
 
@@ -219,5 +219,34 @@ describe("cellarSummary", () => {
       { label: "Sweet", color: "Yellow", cellar: 0, open: 0 },
     ]);
     expect(tasted.takeaways.fingerprint).toBe("Open bottles lean Fruity: 100% vs 67% across the cellar.");
+  });
+});
+
+describe("recentLines", () => {
+  const pour = (bottleId: string, at: string, killShot = false) => ({ bottleId, at, killShot });
+
+  it("tells two bottles of one expression poured the same night apart, in the order they are kept", () => {
+    const house = bottle({ id: "house", bottleKey: "ardbeg::10", location: "House shelf" });
+    const flat = bottle({ id: "flat", bottleKey: "ardbeg::10", location: "Apartment" });
+    const recentlyPoured = [pour("flat", "2026-12-26T02:14:00.000Z"), pour("house", "2026-12-26T01:30:00.000Z")];
+    expect(recentLines({ ...catalog([house, flat]), recentlyPoured })).toEqual([
+      { distillery: "Ardbeg", bottling: "10", location: "Apartment", at: "2026-12-26T02:14:00.000Z", killShot: false },
+      { distillery: "Ardbeg", bottling: "10", location: "House shelf", at: "2026-12-26T01:30:00.000Z", killShot: false },
+    ]);
+  });
+
+  it("keeps the lines of a bottle that has gone to the Graveyard, and says which dram was its kill shot", () => {
+    const finished = bottle({ id: "gone", distillery: "Lagavulin", bottling: "16", status: "Killed", location: "Bar" });
+    const recentlyPoured = [pour("gone", "2026-12-26T02:14:00.000Z", true), pour("gone", "2026-12-26T01:30:00.000Z")];
+    expect(recentLines({ ...catalog([], [finished]), recentlyPoured })).toEqual([
+      { distillery: "Lagavulin", bottling: "16", location: "Bar", at: "2026-12-26T02:14:00.000Z", killShot: true },
+      { distillery: "Lagavulin", bottling: "16", location: "Bar", at: "2026-12-26T01:30:00.000Z", killShot: false },
+    ]);
+  });
+
+  it("says when a bottle's location is not tagged, and leaves out a line whose bottle is not in the catalog", () => {
+    const recentlyPoured = [pour("missing", "2026-12-26T02:14:00.000Z"), pour("blank", "2026-12-26T01:30:00.000Z")];
+    const lines = recentLines({ ...catalog([bottle({ id: "blank", location: "" })]), recentlyPoured });
+    expect(lines.map((line) => line.location)).toEqual(["not tagged yet"]);
   });
 });

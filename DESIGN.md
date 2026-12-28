@@ -164,7 +164,7 @@ This is new behavior, agreed in [Settle spacing, rows, cards and Detail](https:/
 ### Controls
 
 - **Navigation:** no borders. A 3px underline in the Identity color marks the current screen.
-- **Buttons:** four kinds: solid green, bordered, red-bordered for danger, and underlined text. 44px high, 4px corners. Red means the action removes or overwrites something. In a confirm dialog, Save, Unlock, Pour This Dram and "Add N bottles" are solid green; Pour This Dram turns red while its Kill shot checkbox is on; "Add bottles" is red only when the workbook also replaces the Flavor Wheel.
+- **Buttons:** four kinds: solid green, bordered, red-bordered for danger, and underlined text. 44px high, 4px corners. On a button, red means the action removes or overwrites something; elsewhere it marks an error or a [kill shot](#kill-shot). In a confirm dialog, Save, Unlock, Pour This Dram and "Add N bottles" are solid green; Pour This Dram turns red while its Kill shot checkbox is on; "Add bottles" is red only when the workbook also replaces the Flavor Wheel.
 - **Icon buttons:** 44px square and bordered.
 - **Filters:** a bordered button, 104px wide. When filters are applied, their count replaces the funnel, so the width holds.
 - **List/Grid switch:** bordered. The current view is filled with Selected.
@@ -187,12 +187,24 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - An opened bottle uses the Detail above.
 - Grouping, a Grid view and kill shots are not part of the reskin.
 
+### Kill shot
+
+Settled with the owner on 27 Dec 2026 (#45). The prototype is on the throwaway branch `prototype/kill-shot`, which is never merged.
+
+- The mark is the burst: a bottle breaking inside a crosshair. The accent is Danger edge and the bottle is Text. It keeps its full detail at every size, and it doesn't move.
+- **Recently poured:** 32px, right after the expression name, with no words. It is named "Kill shot" on hover and to screen readers.
+- **Graveyard row:** 32px with the words "Kill shot" after the expression name. Both drop under a name too long to share the line.
+- **Graveyard Detail:** 72px with the words, and Date finished beside them on one line at every width.
+- The words are Danger text, 600, at 14px on the row and 16px in the Detail. Where they show, the drawing is hidden from screen readers.
+- A manual Kill shows neither the burst nor the words.
+
 ### Analytics
 
 - The main value in each chart uses the Identity color.
 - In the Peat chart, Not peaty uses the Control edge color, with a gap in the page color between slices. Untagged uses the Text color. The legend names each slice and gives its count.
 - The radar's Open bottles line uses the Text color.
 - Labels are 14px, headline figures 32px, and corners 4px.
+- **Recently poured** is the last card, at full width. Each line has the distillery in Hanken Grotesk 600 and the expression as an expression name, not a banner's stencil. The location and local time are 14px in Muted text, at the right or under the name when both don't fit. Hairlines separate the lines.
 
 ### Cellar wheel
 

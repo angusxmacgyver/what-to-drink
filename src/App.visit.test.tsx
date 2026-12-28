@@ -93,6 +93,35 @@ describe("the navigation", () => {
   });
 });
 
+describe("Recently poured", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the shared cellar's latest 25 drams, newest first, and not this browser's", async () => {
+    const pour = (bottleId: string, minute: number) => ({
+      bottleId,
+      at: new Date(Date.UTC(2026, 11, 26, 2, minute)).toISOString(),
+      killShot: false,
+    });
+    const shared = [pour("house-sweet", 40), ...Array.from({ length: 25 }, (_, i) => pour("house-smoke", 30 - i))];
+    mockDeviceStorage();
+    localStorage.setItem("what-to-drink-catalog", JSON.stringify({ ...visitCatalog, recentlyPoured: [pour("apt-smoke", 50)] }));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...visitCatalog, recentlyPoured: shared }))));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(topNav().getByRole("button", { name: "Analytics" }));
+    const section = within(screen.getByRole("heading", { name: "Recently poured" }).closest("article")!);
+    await waitFor(() => expect(section.getAllByRole("listitem")).toHaveLength(25));
+    const lines = section.getAllByRole("listitem").map((line) => line.textContent);
+    expect(lines[0]).toMatch(/^Glendronach 12 /);
+    expect(lines.slice(1).every((line) => line!.startsWith("Ardbeg 10 "))).toBe(true);
+    const times = section.getAllByRole("listitem").map((line) => line.querySelector("time")!.dateTime);
+    expect(times).toEqual([...times].sort().reverse());
+  });
+});
+
 describe("one visit: the Library filters", () => {
   beforeEach(() => {
     mockDeviceStorage();
