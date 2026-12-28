@@ -1,8 +1,8 @@
-/** The mark for a kill shot: a bottle breaking inside a crosshair. It has no words beside it, so it says its own name. */
-export function KillShotBurst() {
+/** The drawing for a kill shot: a bottle breaking inside a crosshair. It says its own name, unless words beside it do. */
+export function KillShotBurst({ hasWords = false }: { hasWords?: boolean }) {
   return (
-    <svg className="kill-burst" viewBox="0 0 120 120" role="img">
-      <title>Kill shot</title>
+    <svg className="kill-burst" viewBox="0 0 120 120" {...(hasWords ? { "aria-hidden": true } : { role: "img" })}>
+      {hasWords ? null : <title>Kill shot</title>}
       <g className="burst-aim">
         <path d="M26 32 A44 44 0 0 1 94 32 M98 40 A44 44 0 0 1 96 83 M88 93 A44 44 0 0 1 32 93 M24 83 A44 44 0 0 1 22 40" />
         <path strokeWidth="2.4" d="M60 7 V20 M60 101 V113 M7 60 H25 M95 60 H113" />
@@ -28,5 +28,15 @@ export function KillShotBurst() {
         <circle cx="60" cy="60" r="2.6" />
       </g>
     </svg>
+  );
+}
+
+/** The burst with its words, for the Graveyard. */
+export function KillShotMark() {
+  return (
+    <span className="kill-mark">
+      <KillShotBurst hasWords />
+      Kill shot
+    </span>
   );
 }

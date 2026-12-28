@@ -234,8 +234,11 @@ describe("Recently poured", () => {
       expect(["width", "height"].map((side) => lengthOf(burst(), side, width))).toEqual([32, 32]);
     });
 
-    it("draws it in Danger edge and Text, each at 3:1 or better on the card", () => {
+    it("draws the accent in Danger edge and the bottle in Text, each at 3:1 or better on the card", () => {
       show();
+      const paint = (part: string, property: string) => colorOf(burst().querySelector(part)!, property);
+      expect([paint(".burst-aim path", "stroke"), paint(".burst-drops circle", "fill"), paint(".burst-cork", "fill")]).toEqual(Array(3).fill("var(--danger-edge)"));
+      expect([paint(".burst-bottle path", "stroke"), paint(".burst-shards", "fill")]).toEqual(Array(2).fill("var(--text)"));
       const drawn = [...burst().querySelectorAll("path, rect, circle")].flatMap((part) => [colorOf(part, "stroke"), colorOf(part, "fill")]);
       const colors = new Set(drawn.filter((color) => color && color !== "none"));
       expect([...colors].sort()).toEqual(["var(--danger-edge)", "var(--text)"]);

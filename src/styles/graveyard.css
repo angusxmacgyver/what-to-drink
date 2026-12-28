@@ -42,6 +42,35 @@
 
 .graveyard .who em { line-height: 1.25; }
 
+/* The kill-shot mark follows the expression, or drops under it whole when both don't fit. */
+.grave-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+}
+
+.kill-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--danger-text);
+  font-size: var(--type-14);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* In the Detail the mark is larger, with the date finished beside it at every width. */
+.grave-finish {
+  display: flex;
+  align-items: center;
+  gap: var(--space-24);
+}
+
+.grave-finish .kill-mark { gap: var(--space-12); font-size: var(--type-16); }
+.grave-finish .kill-burst { width: 72px; height: 72px; }
+.grave-finish .fields { display: block; }
+
 .grave-facts { display: contents; }
 
 .graveyard:not(.on-phone) .fact-label {
