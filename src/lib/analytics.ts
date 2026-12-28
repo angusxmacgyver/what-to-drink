@@ -2,6 +2,7 @@ import type { Age, Bottle, Catalog, WheelFamily } from "../types";
 import { inPictureOrder, placeTerm, sameTerm } from "./wheel";
 
 export type Entry = { label: string; count: number };
+export type RecentLine = { distillery: string; bottling: string; location: string; at: string };
 export type RadarSpoke = { label: string; color: string; cellar: number; open: number };
 
 export const AGE_BUCKETS = ["NAS", "Under 10", "10-14", "15-19", "20-24", "25+", "Unknown"];
@@ -158,3 +159,13 @@ export function cellarSummary(catalog: Catalog) {
 }
 
 export type CellarSummary = ReturnType<typeof cellarSummary>;
+
+/** Recently poured, newest first, each dram named by its bottle, in the Graveyard too. One whose bottle is not in the catalog is left out. */
+export function recentLines({ bottles, graveyard, recentlyPoured }: Catalog): RecentLine[] {
+  const byId = new Map([...bottles, ...graveyard].map((bottle) => [bottle.id, bottle]));
+  return recentlyPoured.flatMap(({ bottleId, at }) => {
+    const bottle = byId.get(bottleId);
+    if (!bottle) return [];
+    return [{ distillery: bottle.distillery, bottling: bottle.bottling, location: bottle.location || "not tagged yet", at }];
+  });
+}

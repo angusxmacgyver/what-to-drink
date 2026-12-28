@@ -193,6 +193,7 @@ The prototype breaks this screen, so build it from these rules and not from the 
 - In the Peat chart, Not peaty uses the Control edge color, with a gap in the page color between slices. Untagged uses the Text color. The legend names each slice and gives its count.
 - The radar's Open bottles line uses the Text color.
 - Labels are 14px, headline figures 32px, and corners 4px.
+- **Recently poured** is the last card, at full width. Each line has the distillery in Hanken Grotesk 600 and the expression as an expression name, not a banner's stencil. The location and local time are 14px in Muted text, at the right or under the name when both don't fit. Hairlines separate the lines.
 
 ### Cellar wheel
 
