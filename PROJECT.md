@@ -19,7 +19,7 @@
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
 - **Flavor:** grilled with the owner on 25 Dec 2026. #146, the Flavor screen with the Cellar wheel for the whole cellar, merged in #150 on 25 Dec 2026, and the Palate word cloud is gone from Analytics. #147, one Producer's Cellar wheel and Vs cellar, is built on `feat/147-producer-wheel`. Next is the flavor compare, which needs grilling and has no issue yet. See **Flavor** under **In GitHub**, and ADR 0004.
-- **Last Poured (#46):** split into #178, #179, and #180. Next is #178 (Library List), which can start immediately. #179 (Library Grid) and #180 (Graveyard bottle) are blocked by #178. #34 closed on 29 Dec 2026, and the copper sash is retired.
+- **Last Poured (#46):** #178 (Library List) is built on `feat/178-last-poured-list`, not merged. #179 (Library Grid) and #180 (Graveyard bottle) stay blocked by #178. #34 closed on 29 Dec 2026, and the copper sash is retired.
 - **Needs the owner (`needs-triage`):** #33, #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
@@ -317,7 +317,7 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #50 (graveyard bottles keep their drams) shipped on 13 Nov 2026.
   - #37 (Pour This Dram) shipped on 25 Dec 2026. #39 (kill shot) shipped the same day. #38 (Recently poured) merged in #170 on 27 Dec 2026. #40 (last third), #41 (sealed bottles), and #42 (the owner's dram list) are next. #51 (Revive) is built on `feat/51-revive-bottle`: its own owner-only request, because an ordinary save can't reopen a Graveyard bottle.
   - #39 records the kill shot, as a Kill shot checkbox on the Pour This Dram confirmation. #45 shows it: a burst on its Recently poured line, and the burst with the words "Kill shot" on the bottle's Graveyard row and in its Detail. The look was settled with the owner on 27 Dec 2026.
-  - #46 is the Last Poured sash, split into #178 (Library List), #179 (Library Grid), and #180 (Graveyard bottle). #178 can start immediately. #179 and #180 are blocked by #178. The Graveyard mark uses the row the app has today, and does not wait on #33.
+  - #46 is the Last Poured sash, split into #178 (Library List), #179 (Library Grid), and #180 (Graveyard bottle). #178 is built on `feat/178-last-poured-list`, not merged. #179 and #180 are blocked by #178. The Graveyard mark uses the row the app has today, and does not wait on #33.
 - **#34 Finish the Last Poured sash.** Closed on 29 Dec 2026. The copper left-edge strip, the font question, and the full-height opened strip are retired. The mark #46 builds is in `GLOSSARY.md`.
 
 - **Flavor.** A new screen for interactive flavor charts, while Analytics stays about counts (ADR 0004). In order: the Cellar wheel (#146 for the whole cellar, #147 for one Producer), which replaced the Palate word cloud; a flavor compare with presets, which replaces the flavor radar; then building your own two sides of the compare. The last two still need grilling and have no issues yet.

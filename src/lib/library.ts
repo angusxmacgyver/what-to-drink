@@ -1,4 +1,4 @@
-import type { Bottle, FilterState } from "../types";
+import type { Bottle, FilterState, RecentPour } from "../types";
 import { matchesAbvRange, matchesAgeRange } from "./histogram";
 import { matchesWheelTerms, optionSpelling } from "./wheel";
 
@@ -74,6 +74,20 @@ export function originLabel(region: string, country: string): string {
   const land = country.trim();
   if (place && land && place !== land) return `${place} · ${land}`;
   return place || land;
+}
+
+/**
+ * The expression that gave the newest dram, while any of its bottles remain in the Library.
+ * The newest Recently poured line is the first. A kill shot is named from the Graveyard,
+ * and the mark stays only when a bottle of that expression is still in the Library.
+ * Nothing is stored on the bottle.
+ */
+export function lastPouredKey(bottles: Bottle[], graveyard: Bottle[], recentlyPoured: RecentPour[]): string | null {
+  const newest = recentlyPoured[0];
+  if (!newest) return null;
+  const poured = [...bottles, ...graveyard].find((bottle) => bottle.id === newest.bottleId);
+  if (!poured || !bottles.some((bottle) => bottle.bottleKey === poured.bottleKey)) return null;
+  return poured.bottleKey;
 }
 
 export function groupLibrary(bottles: Bottle[]): LibraryRow[] {

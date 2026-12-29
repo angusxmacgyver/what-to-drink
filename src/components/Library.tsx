@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import type { Bottle, FilterState, WheelFamily } from "../types";
+import type { Bottle, FilterState, RecentPour, WheelFamily } from "../types";
 import { smwsThemeClass } from "../lib/colors";
 import { FANCY_PICKER_URL, stageFancyPool, stageFancyVisit } from "../lib/fancy";
 import {
   groupDistilleries,
   groupLibrary,
   heroBottle,
+  lastPouredKey,
   matchesFilters,
   originLabel,
   phoneFacts,
@@ -40,6 +41,10 @@ type Props = {
   landedId?: string | null;
   onLanded?: () => void;
   owner: boolean;
+  /** Newest first. The List works Last Poured out from the first line. */
+  recentlyPoured?: RecentPour[];
+  /** So a kill shot can still name its expression after that bottle has left the Library. */
+  graveyard?: Bottle[];
   onEdit?: (bottle: Bottle) => void;
   onKill?: (id: string) => void;
   onOpen?: (id: string) => void;
@@ -257,6 +262,15 @@ export function ExpressionDetail({
 
 const rowId = (bottleKey: string) => `library-${bottleKey}`;
 
+/** The List's vertical sash. The words are the mark; the ribbon is checked by looking. */
+function LastPouredSash() {
+  return (
+    <span className="last-poured">
+      <span className="last-poured-words">Last poured</span>
+    </span>
+  );
+}
+
 function PhoneText({ row }: { row: LibraryRow }) {
   return (
     <span className="phone-text">
@@ -275,6 +289,7 @@ function PhoneRow({
   pulsing,
   landed,
   pickedId,
+  lastPoured = false,
   onToggle,
   ...actions
 }: Actions & {
@@ -285,13 +300,15 @@ function PhoneRow({
   pulsing: boolean;
   landed: boolean;
   pickedId?: string;
+  lastPoured?: boolean;
   onToggle: () => void;
 }) {
   const name = `${row.distillery} ${row.bottling}`;
+  const heard = lastPoured ? `${name}. Last poured` : name;
   const classes = ["row", "phone-row", expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""].filter(Boolean).join(" ");
   return (
     <article id={rowId(row.bottleKey)} className={classes}>
-      <button type="button" className={expanded ? "phone-line pinned" : "phone-line"} aria-expanded={expanded} aria-label={name} title={name} onClick={onToggle}>
+      <button type="button" className={expanded ? "phone-line pinned" : "phone-line"} aria-expanded={expanded} aria-label={heard} title={name} onClick={onToggle}>
         {wheel.length ? (
           <span className="phone-wheel">
             <WheelPicture wheel={wheel} bottle={heroBottle(row.bottles)} size="small" />
@@ -299,6 +316,7 @@ function PhoneRow({
         ) : null}
         <PhoneText row={row} />
         {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
+        {lastPoured ? <LastPouredSash /> : null}
       </button>
       {expanded ? (
         <ExpressionDetail bottles={row.bottles} wheel={wheel} onFlavorsClick={onToggle} landed={landed} pickedId={pickedId} showProfile {...actions} />
@@ -353,6 +371,7 @@ function DistillerySection({
   picked,
   pulseKey,
   landedKey,
+  lastPouredKey: markedKey,
   ...actions
 }: Actions & {
   group: DistilleryGroup;
@@ -364,6 +383,7 @@ function DistillerySection({
   picked: Bottle | null;
   pulseKey: string | null;
   landedKey: string | null;
+  lastPouredKey: string | null;
 }) {
   const section = useRef<HTMLElement>(null);
   const pins = phone && group.rows.some((row) => row.bottleKey === openKey);
@@ -393,6 +413,7 @@ function DistillerySection({
           const isPicked = picked?.bottleKey === row.bottleKey;
           const pulsing = pulseKey === row.bottleKey;
           const landed = isPicked && landedKey === row.bottleKey;
+          const lastPoured = row.bottleKey === markedKey;
           if (layout === "grid" && phone) {
             return (
               <Fragment key={row.bottleKey}>
@@ -467,6 +488,7 @@ function DistillerySection({
                 pulsing={pulsing}
                 landed={landed}
                 pickedId={picked?.id}
+                lastPoured={lastPoured}
                 onToggle={() => onToggle(row.bottleKey)}
                 {...actions}
               />
@@ -500,6 +522,7 @@ function DistillerySection({
                   <span><span className="fact-label">ABV:</span> {row.abvLabel}</span>
                 </span>
                 {row.stock > 1 ? <span className="stock">×{row.stock}</span> : null}
+                {lastPoured ? <LastPouredSash /> : null}
               </button>
               {expanded ? (
                 <ExpressionDetail
@@ -542,6 +565,8 @@ export function Library({
   landedId = null,
   onLanded,
   owner,
+  recentlyPoured = [],
+  graveyard = [],
   onEdit,
   onKill,
   onOpen,
@@ -563,6 +588,7 @@ export function Library({
   const showing = (next: FilterState) => bottles.filter((b) => matchesFilters(b, next));
   const filtered = showing(filters);
   const rows = groupLibrary(filtered);
+  const markedKey = lastPouredKey(bottles, graveyard, recentlyPoured);
   const groups = groupDistilleries(rows);
   const actions = { owner, onEdit, onKill, onOpen, onPour };
   const filterCount = activeFilterCount(filters);
@@ -861,6 +887,7 @@ export function Library({
             picked={settled}
             pulseKey={pulseKey}
             landedKey={landedKey}
+            lastPouredKey={markedKey}
             {...actions}
           />
         ))}

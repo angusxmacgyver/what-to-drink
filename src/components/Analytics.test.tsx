@@ -190,6 +190,7 @@ describe("Recently poured", () => {
     expect(others).toEqual([]);
     expect(line).toMatch(/^Ardbeg Uigeadail House shelf · /);
     expect(line).toMatch(local);
+    expect(card("Recently poured")).not.toHaveTextContent("Last poured");
   });
 
   it("says so when no drams are recorded, with no empty list", () => {

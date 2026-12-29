@@ -42,6 +42,9 @@ const LETTERING = new Set([
   ".radar-label", // the Flavor radar's axis names
 ]);
 
+/** Last Poured on a short row. DESIGN.md: the words shrink until they fit, outside the scale. */
+const FITS_THE_SASH = "min(var(--type-14), calc(100cqh / 7))";
+
 const TYPE = /^var\(--type-(14|16|18|24|32|52)\)$/;
 const FONT_KEYWORDS = /^(normal|italic|oblique|small-caps|bold|bolder|lighter|\d{3})$/;
 
@@ -62,6 +65,7 @@ describe("the type scale", () => {
 
   it("sets every size in the stylesheets from the six steps, apart from lettering in a picture", () => {
     const off = sized.filter((one) => !LETTERING.has(one.selector)).filter((one) => {
+      if (one.selector === ".last-poured-words" && one.value === FITS_THE_SASH) return false;
       const size = sizeOf(one);
       return size !== undefined && !TYPE.test(size);
     });
@@ -70,6 +74,10 @@ describe("the type scale", () => {
 
   it("names lettering that the stylesheets still have", () => {
     for (const selector of LETTERING) expect(sized.some((one) => one.selector === selector)).toBe(true);
+  });
+
+  it("still shrinks the Last Poured words to the sash", () => {
+    expect(sized.some((one) => one.selector === ".last-poured-words" && one.value === FITS_THE_SASH)).toBe(true);
   });
 
   /** The Cellar wheel sizes each name by its wedge. */

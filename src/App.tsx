@@ -282,6 +282,8 @@ export default function App() {
       {view === "library" ? (
         <Library
           bottles={catalog.bottles}
+          graveyard={catalog.graveyard}
+          recentlyPoured={catalog.recentlyPoured}
           wheel={catalog.wheel}
           filters={libraryVisit.filters}
           onFilters={libraryVisit.change}
