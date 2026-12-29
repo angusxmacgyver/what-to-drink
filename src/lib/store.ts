@@ -202,6 +202,9 @@ export const saveBottle = (bottle: Bottle) => send("PUT", `/api/bottles/${encode
 export const saveDram = (id: string, at: string, finishedOn?: string) =>
   send("POST", `/api/bottles/${encodeURIComponent(id)}/drams`, { at, finishedOn });
 
+/** Returns a Graveyard bottle to The Library as Open on the server, which adds the time itself. The status tells whether it did. */
+export const reviveBottle = (id: string) => sendForStatus("POST", `/api/bottles/${encodeURIComponent(id)}/revive`, undefined);
+
 /** Without a wheel, the shared cellar keeps its Flavor Wheel. */
 export const addBottles = (bottles: Bottle[], wheel: WheelFamily[] | null = null) =>
   send("POST", "/api/bottles", wheel ? { bottles, wheel } : { bottles });

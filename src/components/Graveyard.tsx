@@ -18,7 +18,17 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-export function Graveyard({ bottles, wheel }: { bottles: Bottle[]; wheel: WheelFamily[] }) {
+export function Graveyard({
+  bottles,
+  wheel,
+  owner = false,
+  onRevive,
+}: {
+  bottles: Bottle[];
+  wheel: WheelFamily[];
+  owner?: boolean;
+  onRevive?: (id: string) => void;
+}) {
   const phone = usePhone();
   const [open, setOpen] = useState<string | null>(null);
   const sorted = [...bottles].sort((a, b) => a.distillery.localeCompare(b.distillery));
@@ -74,6 +84,13 @@ export function Graveyard({ bottles, wheel }: { bottles: Bottle[]; wheel: WheelF
                       <DateFinished bottle={bottle} />
                     )}
                   </BottleFields>
+                  {owner && onRevive ? (
+                    <div className="owner-actions">
+                      <button type="button" className="bordered" onClick={() => onRevive(bottle.id)}>
+                        Revive this bottle
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </article>
