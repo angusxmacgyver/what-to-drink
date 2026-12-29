@@ -12,11 +12,21 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Start here
+
+Before any work, read:
+
+- `PROJECT.md`: the **Next session** paragraph and **In GitHub**.
+- `GLOSSARY.md`, and any ADR in `docs/adr/` that touches the area. Use the glossary's terms in code, tests, commits and PRs.
+- `DESIGN.md`, for any UI work.
+
+If `npm` or `npx` is not on `PATH`, prepend `$HOME/.nvm/versions/node/<version>/bin`. `.claude/dev-with-node.sh` shows how.
+
 ## Working agreement
 
 These rules apply to every agent in this repo, whatever the tool. The owner reviews each step.
 
-- **A label is not a go.** `ready-for-agent` means a ticket is specified well enough to build. It does not mean start it. Work only on the ticket the owner names in the current session. If asked to "pick up the next one", propose the ticket and wait. The one exception is a spec batch, below.
+- **A label is not a go.** `ready-for-agent` means a ticket is specified well enough to build. It does not mean start it. A skill's "AFK agent" wording never overrides this. Work only on the ticket the owner names in the current session. If asked to "pick up the next one", propose the ticket and wait. The one exception is a spec batch, below.
 - **One ticket, one branch, one PR.** Name the branch `feat/<issue>-<slug>`. Never push to `main`.
 - **Work with no ticket** is only docs or chores that change no app behavior, and only when the owner asks for it in the current session. Name the branch `docs/<slug>` or `chore/<slug>`, use the matching Conventional Commit type, and leave `Closes #N` off the PR. If the change would alter what the app does, it needs a ticket.
 - **Never merge a PR, and never close or relabel an issue** unless the owner asks in the current session. Opening a PR is where you stop. Issues close from the PR's `Closes #N` when the owner merges.
@@ -24,6 +34,8 @@ These rules apply to every agent in this repo, whatever the tool. The owner revi
 - **Tests first.** Write the test that proves the behavior, watch it fail, then implement. Use `tdd` for features and bug fixes.
 - **No scope creep.** Do not fix nearby bugs or refactor unrelated code. If a step would change more than about 200 lines, stop and suggest splitting it.
 - **Atomic commits** in Conventional Commit form (`feat(filters): ...`, `docs(project): ...`). The owner approves the commit before you make it.
+- **PR bodies** say what changed, why, notes for the reviewer, and the checks you ran. End with `Closes #N`, or leave it off for work with no ticket.
+- **A rule or tool that blocks you** is a stop. Tell the owner. Do not work around it by another route (for example `gh api`).
 - **Check before you say done:** `npx tsc -b`, `npm test`, and `npm run build` all pass. Say which ones you ran.
   - **Docs-only exception:** when no changed file is part of the app, don't run them. The app is `src/`, `worker/`, `scripts/`, `data/`, `public/`, `index.html`, `schema.sql`, `wrangler.toml`, `vite.config.ts`, `package.json`, `package-lock.json` and `tsconfig*.json`. Markdown, `docs/`, `.claude/` and `.gitignore` are not. Say in the PR that the checks were skipped because nothing in the app changed. Any app file in the change brings the checks back.
   - **Keep the checks light:** `npm test` runs at most four test workers, set in `vite.config.ts`. Don't raise the limit or override it. Run the three checks one at a time. While working, run only the test files you need (`npx vitest run <file>`), and run the full suite once at the end.

@@ -43,13 +43,9 @@ The workbook tab named SMWS is only how Society bottles are captured in Excel. A
 
 ---
 
-## How an agent should start
+## Stack and hosting
 
-1. Read this file and note **Current milestone**.
-2. If a repo exists at [`~/Projects/what-to-drink`](/Users/max.krueger/Projects/what-to-drink), work there. If this chat is still in the home workspace, call `move_agent_to_root` on that path **before** any file changes.
-3. Match existing code style. Do not rebuild finished milestones.
-4. Finish only the stated milestone unless the user expands scope.
-5. When Done when is met, mark the todo complete and set **Current milestone** to N+1.
+How an agent starts is in `AGENTS.md`, under **Start here**.
 
 **Stack:** React 19 + TypeScript + Vite SPA, plus a small Worker API (`worker/index.ts`) over Cloudflare D1.
 
