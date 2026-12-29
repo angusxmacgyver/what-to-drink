@@ -6,7 +6,7 @@
 
 **Bottle counts (as of 2 Dec 2026):** the live catalog in D1 holds 660 live bottles and 10 in the Graveyard. 614 carry a primary cask and 211 a secondary cask, and the Flavor Wheel has 8 Families. Its `importedAt` is 30 Nov 2026 21:32 UTC, so the full replace from the workbook (#28) happened before any dram could be recorded. The tracked seed `data/bottles.json` (imported 17 Nov 2026) holds 651 live and 10 Graveyard bottles, and the gitignored `data/seed.sql` is older still, with 547 bottle rows. The seed is behind the live catalog, so re-seed before relying on it for a fresh environment.
 
-**Next session (as of 28 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
+**Next session (as of 29 Dec 2026).** Work one thread at a time, and only the ticket the owner names. `ready-for-agent` means buildable, not started (see `AGENTS.md`).
 
 - **Built: #38,** Recently poured in Analytics, merged in #170 on 27 Dec 2026. The remaining dram tickets follow, under **Drams**. #158, a first load that answered late and hid a change made on this device, merged in #160 on 26 Dec 2026.
 - **Reskin:** merged in [#138](https://github.com/angusxmacgyver/what-to-drink/pull/138) on 24 Dec 2026. The map is [Reskin What To Drink](https://github.com/angusxmacgyver/what-to-drink/issues/111), the spec is [#122](https://github.com/angusxmacgyver/what-to-drink/issues/122), and `DESIGN.md` records it.
@@ -19,7 +19,8 @@
 - **Phone Library (#107):** merged in #109 on 16 Dec 2026.
 - **Flavor Wheel:** done. #62 closed #31 on 6 Dec 2026, and the drawn wheel shipped as #69, #70, #71, #72, and #76.
 - **Flavor:** grilled with the owner on 25 Dec 2026. #146, the Flavor screen with the Cellar wheel for the whole cellar, merged in #150 on 25 Dec 2026, and the Palate word cloud is gone from Analytics. #147, one Producer's Cellar wheel and Vs cellar, is built on `feat/147-producer-wheel`. Next is the flavor compare, which needs grilling and has no issue yet. See **Flavor** under **In GitHub**, and ADR 0004.
-- **Needs the owner (`needs-triage`):** #33, #34 (which blocks #46), #65, and #106.
+- **Last Poured (#46):** nothing blocks it. #34 closed on 29 Dec 2026, and the copper sash is retired. #46 is `ready-for-agent`.
+- **Needs the owner (`needs-triage`):** #33, #65, and #106.
 
 **Side quest:** Fancy Picker Easter Egg is done.
 
@@ -316,8 +317,8 @@ Blocking links on GitHub are the source of truth for order. Work any open issue 
   - #50 (graveyard bottles keep their drams) shipped on 13 Nov 2026.
   - #37 (Pour This Dram) shipped on 25 Dec 2026. #39 (kill shot) shipped the same day. #38 (Recently poured) merged in #170 on 27 Dec 2026. #40 (last third), #41 (sealed bottles), and #42 (the owner's dram list) are next. #51 (Revive) is built on `feat/51-revive-bottle`: its own owner-only request, because an ordinary save can't reopen a Graveyard bottle.
   - #39 records the kill shot, as a Kill shot checkbox on the Pour This Dram confirmation. #45 shows it: a burst on its Recently poured line, and the burst with the words "Kill shot" on the bottle's Graveyard row and in its Detail. The look was settled with the owner on 27 Dec 2026.
-  - #46 is the Last Poured sash, blocked by #38, #39, and #34.
-- **#34 Finish the Last Poured sash.** `needs-triage`, and it needs owner time. The owner chose the Sash look (a copper left-edge strip with a "LAST POURED" tab), but the spacing waits on a font decision: keep Google Fonts, or serve the fonts from the app. The prototype is on the throwaway branch `prototype/last-poured-sash`, which is never merged. #46 (the sash ticket) waits on #34. The rest of #9 doesn't.
+  - #46 is the Last Poured sash. #38, #39, and #34 are closed, so nothing blocks it. It uses the Graveyard row the app has today, and does not wait on #33.
+- **#34 Finish the Last Poured sash.** Closed on 29 Dec 2026. The copper left-edge strip, the font question, and the full-height opened strip are retired. The mark #46 builds is in `GLOSSARY.md`.
 
 - **Flavor.** A new screen for interactive flavor charts, while Analytics stays about counts (ADR 0004). In order: the Cellar wheel (#146 for the whole cellar, #147 for one Producer), which replaced the Palate word cloud; a flavor compare with presets, which replaces the flavor radar; then building your own two sides of the compare. The last two still need grilling and have no issues yet.
   - **What the Cellar wheel counts.** Two switches decide it: All bottles or Open only, and Share or Vs cellar. "All" means every live bottle, open and closed. The Graveyard is never counted, and neither is a bottle with no wheel terms.

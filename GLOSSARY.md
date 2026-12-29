@@ -189,7 +189,7 @@ The 25 most recent drams, kept with the shared cellar and shown in Analytics. A 
 _Avoid_: Just poured, recent drams, history, pour log
 
 **Last Poured**:
-The mark on the expression whose bottle gave the newest dram. If that dram was a kill shot, the mark is on that bottle in the graveyard until the next dram.
+The mark on the expression that gave the newest dram. It shows in the Library while any bottle of that expression remains, open or closed, and also on the Graveyard bottle that dram emptied when the dram was a kill shot.
 _Avoid_: Last Taste, last pour, latest, most recent
 
 **Kill shot**:
@@ -201,7 +201,7 @@ A bottle whose remaining whisky is in its last third.
 _Avoid_: Low, nearly empty, running out
 
 **Graveyard**:
-A killed bottle, kept as its details, its drams, the day it was finished, and whether a kill shot finished it. It is no longer in the Library and cannot be picked.
+A killed bottle, listed on its own with its details, its drams, the day it was finished, and whether a kill shot finished it. It is no longer in the Library and cannot be picked.
 _Avoid_: Empty, fallen
 
 **Date finished**:
