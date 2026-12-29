@@ -1,5 +1,5 @@
-import { isRecentPour, isWheelFamily, type Bottle, type WheelFamily } from "../src/types";
-import { takeDram } from "../src/lib/cellar";
+import { isRecentPour, isWheelFamily, type Bottle, type RecentPour, type WheelFamily } from "../src/types";
+import { revive, takeDram } from "../src/lib/cellar";
 import { catalogJson, chunk, stamp, toRow, type BottleRow } from "../src/lib/rows";
 
 type Statement = {
@@ -163,22 +163,25 @@ const SAVE_LINES = `INSERT INTO meta (key, value) SELECT 'recentlyPoured', ?
   ON CONFLICT (key) DO UPDATE SET value = excluded.value`;
 const DRAM_TRIES = 5;
 
-// Reads the stored bottle, so a device with an older copy adds its dram to the ones already here.
-// A day finished makes the dram the kill shot, saved in the same write.
-async function recordDram(db: Db, request: Request, id: string): Promise<Response> {
-  const body = (await readBody(request)) as { at?: unknown; finishedOn?: unknown } | undefined;
-  if (!isUtcTime(body?.at)) return fail(400, "expected the UTC time the dram was poured");
-  const { at, finishedOn } = body;
-  if (finishedOn !== undefined && !isDay(finishedOn)) return fail(400, "expected the day the kill shot finished the bottle");
+type Cellar = { bottles: Bottle[]; graveyard: Bottle[]; recentlyPoured: RecentPour[] };
+
+// Reads the stored bottle, so a device with an older copy changes the bottle as it is here. `step` is a
+// cellar transition of that bottle and Recently poured alone, and null refuses it. Both are saved in one write.
+async function changeCellar(
+  db: Db,
+  id: string,
+  step: (cellar: Cellar) => Cellar | null,
+  say: { refused: string; busy: string },
+): Promise<Response> {
   for (let tries = 0; tries < DRAM_TRIES; tries += 1) {
     const stored = await db.prepare("SELECT data FROM bottles WHERE id = ?").bind(id).first<{ data: string }>();
     if (!stored) return fail(404, "no such bottle");
     const lines = (await db.prepare(`SELECT ${LINES} AS value`).first<{ value: string | null }>())?.value ?? null;
     // A bottle stored before bottles had drams has none.
     const bottle: Bottle = { drams: [], ...JSON.parse(stored.data) };
-    const cellar = { bottles: [bottle], graveyard: [], recentlyPoured: JSON.parse(lines ?? "[]") };
-    const next = takeDram(cellar, id, at, finishedOn);
-    if (!next) return fail(409, "only an Open bottle can be poured");
+    const alone = bottle.status === "Killed" ? { bottles: [], graveyard: [bottle] } : { bottles: [bottle], graveyard: [] };
+    const next = step({ ...alone, recentlyPoured: JSON.parse(lines ?? "[]") });
+    if (!next) return fail(409, say.refused);
     const row = toRow([...next.bottles, ...next.graveyard][0], new Date().toISOString());
     const [saved] = await db.batch([
       db.prepare(SAVE_DRAM).bind(row.status, row.data, row.updated_at, id, stored.data, lines),
@@ -186,8 +189,27 @@ async function recordDram(db: Db, request: Request, id: string): Promise<Respons
     ]);
     if (saved.meta.changes > 0) return respond(null, 204);
   }
-  return fail(503, "the bottle kept changing, so the dram was not recorded");
+  return fail(503, say.busy);
 }
+
+// A day finished makes the dram the kill shot, saved in the same write.
+async function recordDram(db: Db, request: Request, id: string): Promise<Response> {
+  const body = (await readBody(request)) as { at?: unknown; finishedOn?: unknown } | undefined;
+  if (!isUtcTime(body?.at)) return fail(400, "expected the UTC time the dram was poured");
+  const { at, finishedOn } = body;
+  if (finishedOn !== undefined && !isDay(finishedOn)) return fail(400, "expected the day the kill shot finished the bottle");
+  return changeCellar(db, id, (cellar) => takeDram(cellar, id, at, finishedOn), {
+    refused: "only an Open bottle can be poured",
+    busy: "the bottle kept changing, so the dram was not recorded",
+  });
+}
+
+// Returns the bottle to Open and unmarks its kill-shot line in one write, or does neither.
+const reviveBottle = (db: Db, id: string) =>
+  changeCellar(db, id, (cellar) => revive(cellar, id, new Date().toISOString()), {
+    refused: "only a bottle in the Graveyard can be revived",
+    busy: "the bottle kept changing, so it was not revived",
+  });
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -197,18 +219,20 @@ export default {
 
     const match = pathname.match(/^\/api\/bottles\/([^/]+)$/);
     const dramsMatch = pathname.match(/^\/api\/bottles\/([^/]+)\/drams$/);
+    const reviveMatch = pathname.match(/^\/api\/bottles\/([^/]+)\/revive$/);
     const ownerRoute =
       (pathname === "/api/owner" && method === "POST") ||
       (pathname === "/api/catalog" && method === "PUT") ||
       (pathname === "/api/bottles" && method === "POST") ||
       Boolean(match && (method === "PUT" || method === "PATCH")) ||
-      Boolean(dramsMatch && method === "POST");
+      Boolean((dramsMatch || reviveMatch) && method === "POST");
     if (!ownerRoute) return fail(404, "not found");
     if (!ownerAuthed(request, env)) return fail(401, "owner PIN required");
     if (pathname === "/api/owner") return respond(null, 204);
     if (pathname === "/api/catalog") return replaceCatalog(env.DB, request);
     if (pathname === "/api/bottles") return addBottles(env.DB, request);
     if (dramsMatch) return recordDram(env.DB, request, decodeURIComponent(dramsMatch[1]));
+    if (reviveMatch) return reviveBottle(env.DB, decodeURIComponent(reviveMatch[1]));
     if (match && method === "PATCH") return changeBottle(env.DB, request, decodeURIComponent(match[1]));
     if (match) return saveBottle(env.DB, request, decodeURIComponent(match[1]));
     return fail(404, "not found");

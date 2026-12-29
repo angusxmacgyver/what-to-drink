@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RECENTLY_POURED_LIMIT, type Bottle, type BottleStatus, type Catalog } from "../types";
-import { editedFields, commitDram, markKillShot, takeDram } from "./cellar";
+import { editedFields, commitDram, markKillShot, revive, takeDram } from "./cellar";
 import { visitBottle } from "../test/visitCatalog";
 
 const FIRST = "2026-12-26T01:00:00.000Z";
@@ -147,6 +147,45 @@ describe("takeDram", () => {
   it("refuses a bottle that can't be poured, either way", () => {
     expect(takeDram(cellar, "sealed", FIRST)).toBeNull();
     expect(takeDram(cellar, "sealed", FIRST, "2026-12-25")).toBeNull();
+  });
+});
+
+describe("revive", () => {
+  const DAY = "2026-12-25";
+  const THIRD = "2026-12-26T03:00:00.000Z";
+
+  it("returns a kill-shot bottle to the Library as Open, with its drams and last third, and its line stays as an ordinary dram", () => {
+    const finished = bottle("a", { drams: [FIRST], lastThird: true, location: "Shelf 2", notes: "A gift" });
+    const other = bottle("other");
+    const shot = takeDram(catalog([finished, other]), "a", SECOND, DAY)!;
+    expect(shot.graveyard[0]).toMatchObject({ killShot: true, dateEmptied: DAY });
+    const next = revive(shot, "a", THIRD)!;
+    expect(next.graveyard).toEqual([]);
+    expect(next.bottles).toEqual([
+      other,
+      { ...finished, drams: [FIRST, SECOND], status: "Open", killShot: false, dateEmptied: "", updatedAt: THIRD },
+    ]);
+    expect(next.recentlyPoured).toEqual([{ bottleId: "a", at: SECOND, killShot: false }]);
+  });
+
+  it("returns a manually killed backup as Open, even though it was sealed when it was killed", () => {
+    const backup = bottle("backup", { status: "Killed", dateEmptied: "2026-12-01", drams: [FIRST] });
+    const next = revive(catalog([bottle("a")], { graveyard: [backup] }), "backup", THIRD)!;
+    expect(next.graveyard).toEqual([]);
+    expect(next.bottles[1]).toEqual({ ...backup, status: "Open", dateEmptied: "", killShot: false, updatedAt: THIRD });
+  });
+
+  it("unmarks only that bottle's kill-shot line, and leaves another killed bottle's alone", () => {
+    const both = takeDram(takeDram(catalog([bottle("a"), bottle("b")]), "a", FIRST, DAY)!, "b", SECOND, DAY)!;
+    const lines = revive(both, "a", THIRD)!.recentlyPoured;
+    expect(lines.map((line) => [line.bottleId, line.killShot])).toEqual([["b", true], ["a", false]]);
+    expect(revive(both, "a", THIRD)!.graveyard.map((b) => b.id)).toEqual(["b"]);
+  });
+
+  it("refuses a bottle that is still in the Library, and one the cellar doesn't have", () => {
+    const cellar = catalog([bottle("live")], { graveyard: [bottle("dead", { status: "Killed" })] });
+    expect(revive(cellar, "live", THIRD)).toBeNull();
+    expect(revive(cellar, "missing", THIRD)).toBeNull();
   });
 });
 
