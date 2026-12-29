@@ -340,7 +340,13 @@ export default function App() {
       ) : null}
 
       {view === "graveyard" ? (
-        <Graveyard bottles={catalog.graveyard} wheel={catalog.wheel} owner={owner} onRevive={reviveFromGraveyard} />
+        <Graveyard
+          bottles={catalog.graveyard}
+          wheel={catalog.wheel}
+          recentlyPoured={catalog.recentlyPoured}
+          owner={owner}
+          onRevive={reviveFromGraveyard}
+        />
       ) : null}
 
       {view === "analytics" ? <Analytics catalog={catalog} /> : null}

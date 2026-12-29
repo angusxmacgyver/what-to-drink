@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { Bottle, WheelFamily } from "../types";
+import type { Bottle, RecentPour, WheelFamily } from "../types";
 import { usePhone } from "../lib/usePhone";
 import { BottleFields, DateFinished } from "./BottleFields";
 import { KillShotMark } from "./KillShotBurst";
@@ -21,17 +21,23 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 export function Graveyard({
   bottles,
   wheel,
+  recentlyPoured = [],
   owner = false,
   onRevive,
 }: {
   bottles: Bottle[];
   wheel: WheelFamily[];
+  /** Newest first, the same lines the Library uses. Nothing is saved on the bottle. */
+  recentlyPoured?: RecentPour[];
   owner?: boolean;
   onRevive?: (id: string) => void;
 }) {
   const phone = usePhone();
   const [open, setOpen] = useState<string | null>(null);
   const sorted = [...bottles].sort((a, b) => a.distillery.localeCompare(b.distillery));
+  const newest = recentlyPoured[0];
+  const lastPouredId =
+    newest?.killShot && bottles.some((bottle) => bottle.id === newest.bottleId) ? newest.bottleId : null;
 
   return (
     <section className={phone ? "panel graveyard on-phone" : "panel graveyard"}>
@@ -53,6 +59,7 @@ export function Graveyard({
         )}
         {sorted.map((bottle) => {
           const expanded = open === bottle.id;
+          const lastPoured = bottle.id === lastPouredId;
           return (
             <article key={bottle.id} className={expanded ? "row open" : "row"}>
               <button
@@ -71,6 +78,11 @@ export function Graveyard({
                   <Fact label="ABV" value={bottle.abv == null ? "—" : `${bottle.abv}%`} />{" "}
                   <Fact label="Date finished" value={formatFinished(bottle.dateEmptied)} />
                 </span>
+                {lastPoured ? (
+                  <span className="last-poured">
+                    <span className="last-poured-words">Last poured</span>
+                  </span>
+                ) : null}
               </button>
               {expanded ? (
                 <div className="detail">

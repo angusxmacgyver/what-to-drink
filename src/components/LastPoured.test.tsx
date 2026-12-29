@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bottle, FilterState, RecentPour } from "../types";
+import { revive, takeDram } from "../lib/cellar";
+import type { Bottle, Catalog, FilterState, RecentPour } from "../types";
 import { emptyFilters } from "../types";
+import { Graveyard } from "./Graveyard";
 import { Library } from "./Library";
 
 function bottle(overrides: Partial<Bottle>): Bottle {
@@ -283,5 +285,145 @@ describe("Last Poured on the Grid", () => {
     await showGrid({ recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z")] });
     expect(row(/Ten Years Old/)).toHaveAccessibleName(/Last poured/);
     expect(row(/Wee Beastie/)).not.toHaveAccessibleName(/Last poured/);
+  });
+});
+
+const panel = (name: string) => {
+  const heading = screen.getByRole("heading", { name });
+  const section = heading.closest("section");
+  if (!section) throw new Error(`${name} is missing`);
+  return section;
+};
+
+/** The Library and the Graveyard, from one catalog, the way each screen already renders. */
+const showCellar = (options?: Shown) => {
+  const { graveyard = [], recentlyPoured = [] } = options ?? {};
+  render(
+    <>
+      {library(options)}
+      <Graveyard bottles={graveyard} recentlyPoured={recentlyPoured} wheel={[]} />
+    </>,
+  );
+};
+
+const libraryRow = (name: RegExp) => within(panel("The Library")).getByRole("button", { name });
+const graveRow = (name: RegExp) => within(panel("Graveyard")).getByRole("button", { name });
+
+describe("Last Poured on the Graveyard", () => {
+  it("shows the words in the Library and on the Graveyard bottle a kill shot emptied, when a backup remains", () => {
+    const killed = bottle({ id: "killed", status: "Killed", killShot: true, dateEmptied: "2026-12-28" });
+    const backup = bottle({ id: "backup", status: "Closed", location: "Crate" });
+    showCellar({
+      bottles: [backup, beastie],
+      graveyard: [killed],
+      recentlyPoured: [pour("killed", "2026-12-28T20:00:00.000Z", true)],
+    });
+    expect(within(libraryRow(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    expect(within(graveRow(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    expect(within(libraryRow(/Wee Beastie/)).queryByText("Last poured")).toBeNull();
+  });
+
+  it("shows the words only on the Graveyard bottle when that kill shot emptied the last bottle", () => {
+    const killed = bottle({ id: "killed", status: "Killed", killShot: true, dateEmptied: "2026-12-28" });
+    showCellar({
+      bottles: [beastie],
+      graveyard: [killed],
+      recentlyPoured: [pour("killed", "2026-12-28T20:00:00.000Z", true)],
+    });
+    expect(within(panel("The Library")).queryByText("Last poured")).toBeNull();
+    expect(within(graveRow(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    expect(libraryRow(/Wee Beastie/)).toBeTruthy();
+  });
+
+  it("leaves an older Graveyard bottle of that expression with its Kill shot mark and without Last poured", () => {
+    const older = bottle({ id: "older", status: "Killed", killShot: true, dateEmptied: "2026-12-01" });
+    const newer = bottle({ id: "newer", status: "Killed", killShot: true, dateEmptied: "2026-12-28" });
+    showCellar({
+      bottles: [beastie],
+      graveyard: [older, newer],
+      recentlyPoured: [
+        pour("newer", "2026-12-28T20:00:00.000Z", true),
+        pour("older", "2026-12-01T20:00:00.000Z", true),
+      ],
+    });
+    expect(within(graveRow(/2026-12-28/)).getByText("Last poured")).toBeTruthy();
+    expect(within(graveRow(/2026-12-28/)).getByText("Kill shot")).toBeTruthy();
+    expect(within(graveRow(/2026-12-01/)).queryByText("Last poured")).toBeNull();
+    expect(within(graveRow(/2026-12-01/)).getByText("Kill shot")).toBeTruthy();
+  });
+
+  it("clears Last poured everywhere after a later dram, and keeps the Kill shot mark", () => {
+    const killed = bottle({ id: "killed", status: "Killed", killShot: true, dateEmptied: "2026-12-27" });
+    showCellar({
+      bottles: [beastie],
+      graveyard: [killed],
+      recentlyPoured: [pour("beastie", "2026-12-28T20:00:00.000Z"), pour("killed", "2026-12-27T20:00:00.000Z", true)],
+    });
+    expect(within(libraryRow(/Wee Beastie/)).getByText("Last poured")).toBeTruthy();
+    expect(within(panel("The Library")).queryByRole("button", { name: /Ten Years Old/ })).toBeNull();
+    expect(within(graveRow(/Ten Years Old/)).queryByText("Last poured")).toBeNull();
+    expect(within(graveRow(/Ten Years Old/)).getByText("Kill shot")).toBeTruthy();
+  });
+
+  it("shows Last poured only in the Library when the newest dram is ordinary", () => {
+    const killed = bottle({
+      id: "killed",
+      bottleKey: "lagavulin::16",
+      distillery: "Lagavulin",
+      bottling: "16 Year",
+      status: "Killed",
+      killShot: true,
+      dateEmptied: "2026-12-01",
+    });
+    showCellar({
+      bottles: [ten, beastie],
+      graveyard: [killed],
+      recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z"), pour("killed", "2026-12-01T20:00:00.000Z", true)],
+    });
+    expect(within(libraryRow(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    expect(within(libraryRow(/Wee Beastie/)).queryByText("Last poured")).toBeNull();
+    expect(within(graveRow(/16 Year/)).queryByText("Last poured")).toBeNull();
+    expect(within(graveRow(/16 Year/)).getByText("Kill shot")).toBeTruthy();
+  });
+
+  const cellar = (bottles: Bottle[]): Catalog => ({
+    schemaVersion: 1,
+    importedAt: "",
+    bottles,
+    graveyard: [],
+    recentlyPoured: [],
+    wheel: [],
+  });
+
+  it("leaves Last poured on the expression when that bottle is revived before any newer dram", () => {
+    const killed = takeDram(cellar([ten, beastie]), "ten", "2026-12-28T20:00:00.000Z", "2026-12-28")!;
+    const revived = revive(killed, "ten", "2026-12-28T21:00:00.000Z")!;
+    showCellar({ bottles: revived.bottles, graveyard: revived.graveyard, recentlyPoured: revived.recentlyPoured });
+    expect(within(libraryRow(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    expect(within(libraryRow(/Wee Beastie/)).queryByText("Last poured")).toBeNull();
+    expect(within(panel("Graveyard")).queryByRole("button", { name: /Ten Years Old/ })).toBeNull();
+    expect(within(panel("Graveyard")).queryByText("Last poured")).toBeNull();
+  });
+
+  it("leaves Last poured on the newer expression when a bottle is revived after that dram", () => {
+    const killed = takeDram(cellar([ten, beastie]), "ten", "2026-12-27T20:00:00.000Z", "2026-12-27")!;
+    const later = takeDram(killed, "beastie", "2026-12-28T20:00:00.000Z")!;
+    const revived = revive(later, "ten", "2026-12-28T21:00:00.000Z")!;
+    showCellar({ bottles: revived.bottles, graveyard: revived.graveyard, recentlyPoured: revived.recentlyPoured });
+    expect(within(libraryRow(/Wee Beastie/)).getByText("Last poured")).toBeTruthy();
+    expect(within(libraryRow(/Ten Years Old/)).queryByText("Last poured")).toBeNull();
+    expect(within(panel("Graveyard")).queryByText("Last poured")).toBeNull();
+  });
+
+  it("includes Last poured in that Graveyard row's accessible name, and keeps Kill shot beside the name", () => {
+    const killed = bottle({ id: "killed", status: "Killed", killShot: true, dateEmptied: "2026-12-28" });
+    showCellar({
+      bottles: [beastie],
+      graveyard: [killed],
+      recentlyPoured: [pour("killed", "2026-12-28T20:00:00.000Z", true)],
+    });
+    const marked = graveRow(/Ten Years Old/);
+    expect(marked).toHaveAccessibleName(/Last poured/);
+    expect(marked).toHaveAccessibleName(/Ten Years Old Kill shot/);
   });
 });
