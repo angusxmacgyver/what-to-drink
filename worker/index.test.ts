@@ -438,6 +438,58 @@ describe("POST /api/bottles/:id/drams", () => {
   });
 });
 
+describe("POST /api/bottles/:id/revive", () => {
+  const revive = (id: string, pin: string | null = PIN) => call("POST", `/api/bottles/${encodeURIComponent(id)}/revive`, undefined, pin);
+  const AT = "2026-11-20T01:00:00.000Z";
+  const shot = bottle({ drams: ["2026-11-01T01:00:00.000Z", AT], lastThird: true, status: "Killed", killShot: true, dateEmptied: "2026-11-20" });
+  const backup = bottle({ status: "Killed", dateEmptied: "2026-10-05", drams: [] });
+  const lines = [
+    { bottleId: shot.id, at: AT, killShot: true },
+    { bottleId: "someone-else", at: "2026-11-10T01:00:00.000Z", killShot: true },
+    { bottleId: shot.id, at: "2026-11-01T01:00:00.000Z", killShot: false },
+  ];
+  const seed = (live: Bottle[] = []) =>
+    call("PUT", "/api/catalog", { schemaVersion: 1, importedAt: "x", bottles: live, graveyard: [shot, backup], recentlyPoured: lines });
+
+  it("returns a kill-shot bottle to the Library as Open with its drams, and its line stays as an ordinary dram", async () => {
+    const other = bottle();
+    await seed([other]);
+    expect((await revive(shot.id)).status).toBe(204);
+    const catalog = await getCatalog();
+    expect(catalog.bottles).toEqual([stamped(other), stamped({ ...shot, status: "Open", killShot: false, dateEmptied: "" })]);
+    expect(catalog.graveyard).toEqual([stamped(backup)]);
+    expect(catalog.recentlyPoured).toEqual([{ ...lines[0], killShot: false }, lines[1], lines[2]]);
+  });
+
+  it("returns a manually killed backup as Open, and the bottle can be edited again", async () => {
+    await seed();
+    expect((await revive(backup.id)).status).toBe(204);
+    expect((await getCatalog()).bottles).toEqual([stamped({ ...backup, status: "Open", dateEmptied: "" })]);
+    expect((await call("PATCH", `/api/bottles/${backup.id}`, { location: "Shelf 2" })).status).toBe(204);
+    expect((await getCatalog()).bottles[0]).toMatchObject({ location: "Shelf 2", status: "Open" });
+  });
+
+  it("refuses a bottle that is in the Library, one it doesn't have, and a missing PIN, and changes nothing", async () => {
+    const live = bottle();
+    await seed([live]);
+    const before = await getCatalog();
+    expect((await revive(live.id)).status).toBe(409);
+    expect((await revive("missing")).status).toBe(404);
+    expect((await revive(shot.id, null)).status).toBe(401);
+    expect(await getCatalog()).toEqual(before);
+    expect((await revive(shot.id)).status).toBe(204);
+    expect((await revive(shot.id)).status).toBe(409);
+  });
+
+  it("revives nothing when one of its writes fails", async () => {
+    await seed();
+    const before = await getCatalog();
+    sqlite.exec("CREATE TRIGGER broken BEFORE INSERT ON meta BEGIN SELECT RAISE(ABORT, 'broken'); END");
+    await expect(revive(shot.id)).rejects.toThrow("broken");
+    expect(await getCatalog()).toEqual(before);
+  });
+});
+
 describe("POST /api/bottles", () => {
   it("adds bottles without touching existing ones", async () => {
     const existing = bottle();

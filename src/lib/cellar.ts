@@ -42,6 +42,22 @@ export function takeDram<T extends Finishable>(catalog: T, id: string, at: strin
   return poured && finishedOn !== undefined ? markKillShot(poured, id, at, finishedOn) : poured;
 }
 
+/**
+ * Returns a Graveyard bottle to the Library as Open, at this UTC time, for a mistaken Kill or kill shot. It keeps its drams and
+ * last third, and loses its day finished and kill shot. Its kill-shot line in Recently poured stays, as an ordinary dram.
+ * Null refuses it: the bottle must be in the Graveyard.
+ */
+export function revive<T extends Finishable>(catalog: T, id: string, at: string): T | null {
+  const bottle = catalog.graveyard.find((b) => b.id === id);
+  if (!bottle) return null;
+  return {
+    ...catalog,
+    bottles: [...catalog.bottles, stamp({ ...bottle, status: "Open", killShot: false, dateEmptied: "" }, at)],
+    graveyard: catalog.graveyard.filter((b) => b.id !== id),
+    recentlyPoured: catalog.recentlyPoured.map((line) => (line.bottleId === id ? { ...line, killShot: false } : line)),
+  };
+}
+
 /** Fields that would contradict each other if one came from this device and another from elsewhere. */
 const TOGETHER: (keyof Bottle)[][] = [
   ["location", "atApartment"],

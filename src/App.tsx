@@ -12,7 +12,7 @@ import { OwnerForm } from "./components/OwnerForm";
 import { OwnerLock } from "./components/OwnerLock";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { BackToTop } from "./components/BackToTop";
-import { editedFields, takeDram } from "./lib/cellar";
+import { editedFields, revive, takeDram } from "./lib/cellar";
 import { applyMerge } from "./lib/merge";
 import { consumeFancyReturn } from "./lib/fancy";
 import { localDay } from "./lib/localDay";
@@ -27,6 +27,7 @@ import {
   loadTheme,
   readCatalog,
   replaceCatalog,
+  reviveBottle,
   saveBottle,
   saveChanges,
   saveCatalog,
@@ -172,6 +173,30 @@ export default function App() {
     return Boolean(finished);
   };
 
+  /** Asks first. The shared cellar may have moved the bottle already: then its copy is kept and the owner is told. */
+  const reviveFromGraveyard = (id: string) => {
+    const bottle = catalog.graveyard.find((b) => b.id === id);
+    if (!bottle) return;
+    void ask(`Revive ${bottleName(bottle)}? It goes back to The Library as Open, with its drams.`, "Revive", false).then(
+      async (ok) => {
+        if (!ok) return;
+        const next = revive(latestCatalog.current, id, new Date().toISOString());
+        if (!next) {
+          setNotice(`${bottleName(bottle)} is not in the Graveyard, so nothing was saved.`);
+          return;
+        }
+        const pending = unsaved.current;
+        pending.others += 1;
+        show(next);
+        const status = await reviveBottle(id);
+        pending.others -= 1;
+        if (status === 409 || status === 404) setNotice(`${bottleName(bottle)} is not in the Graveyard, so nothing was saved.`);
+        else if (status < 200 || status >= 300) setNotice(DEVICE_ONLY);
+        void loadShared();
+      },
+    );
+  };
+
   const lockOwner = () => {
     setOwner(false);
     setOwnerState(false);
@@ -312,7 +337,9 @@ export default function App() {
         />
       ) : null}
 
-      {view === "graveyard" ? <Graveyard bottles={catalog.graveyard} wheel={catalog.wheel} /> : null}
+      {view === "graveyard" ? (
+        <Graveyard bottles={catalog.graveyard} wheel={catalog.wheel} owner={owner} onRevive={reviveFromGraveyard} />
+      ) : null}
 
       {view === "analytics" ? <Analytics catalog={catalog} /> : null}
 

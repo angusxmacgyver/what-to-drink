@@ -256,3 +256,28 @@ it("says so when no bottle has been finished", () => {
   expect(screen.getByText("0 fallen")).toBeTruthy();
   expect(screen.queryAllByRole("button")).toEqual([]);
 });
+
+describe("reviving a Graveyard bottle (#51)", () => {
+  const openRow = async (bottle: Bottle, owner: boolean, onRevive = vi.fn()) => {
+    render(<Graveyard bottles={[bottle]} wheel={[]} owner={owner} onRevive={onRevive} />);
+    await userEvent.click(screen.getByRole("button"));
+    return { onRevive, detail: document.querySelector<HTMLElement>(".detail")! };
+  };
+
+  it.each([
+    ["a manual Kill", lagavulin],
+    ["a kill shot", { ...lagavulin, killShot: true }],
+  ])("offers the owner Revive this bottle in the opened entry of %s", async (_, bottle) => {
+    const { detail, onRevive } = await openRow(bottle, true);
+    const revive = within(detail).getByRole("button", { name: "Revive this bottle" });
+    expect(revive).toHaveClass("bordered");
+    await userEvent.click(revive);
+    expect(onRevive).toHaveBeenCalledWith("lag");
+  });
+
+  it("leaves Revive out of the markup for a guest", async () => {
+    const { detail } = await openRow(lagavulin, false);
+    expect(within(detail).queryByRole("button", { name: "Revive this bottle" })).toBeNull();
+    expect(document.body.innerHTML).not.toContain("Revive");
+  });
+});

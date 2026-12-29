@@ -1181,3 +1181,75 @@ describe("a first load that answers late (#158)", () => {
     });
   });
 });
+
+describe("reviving a Graveyard bottle (#51)", () => {
+  const killed = visitBottle({ id: "house-smoke", distillery: "Ardbeg", bottling: "10", status: "Killed", dateEmptied: "2026-12-01", killShot: true, drams: ["2026-11-30T20:00:00.000Z"] });
+  const cellar = { ...visitCatalog, bottles: visitCatalog.bottles.filter((b) => b.id !== "house-smoke"), graveyard: [killed] };
+  const revives = () => vi.mocked(fetch).mock.calls.filter(([path]) => String(path).endsWith("/revive"));
+  const stored = () => JSON.parse(localStorage.getItem("what-to-drink-catalog")!);
+  let reviveStatus = 204;
+
+  beforeEach(() => {
+    mockDeviceStorage();
+    localStorage.setItem("what-to-drink-catalog", JSON.stringify(cellar));
+    sessionStorage.setItem("what-to-drink-owner-pin", "cellar");
+    reviveStatus = 204;
+    // The shared cellar, as the server would answer: a revive that succeeds moves the bottle back to the Library.
+    let shared = cellar;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) => {
+        if (!String(path).endsWith("/revive")) return new Response(JSON.stringify(shared));
+        if (reviveStatus === 204) {
+          const back = { ...killed, status: "Open" as const, killShot: false, dateEmptied: "" };
+          shared = { ...shared, bottles: [...shared.bottles, back], graveyard: [] };
+        }
+        return new Response(null, { status: reviveStatus });
+      }),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  async function openRevive(user: ReturnType<typeof userEvent.setup>) {
+    render(<App />);
+    await user.click(topNav().getByRole("button", { name: "Graveyard" }));
+    await user.click(screen.getByRole("button", { name: /Ardbeg/ }));
+    await user.click(screen.getByRole("button", { name: "Revive this bottle" }));
+  }
+
+  it("asks first, then sends one revive for the bottle and moves it back to The Library as Open", async () => {
+    const user = userEvent.setup();
+    await openRevive(user);
+    expect(revives()).toEqual([]);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Revive" }));
+    await waitFor(() => expect(revives()).toHaveLength(1));
+    expect(revives()[0][0]).toBe("/api/bottles/house-smoke/revive");
+    expect(revives()[0][1]).toMatchObject({ method: "POST" });
+    expect(stored().graveyard).toEqual([]);
+    expect(stored().bottles.find((b: { id: string }) => b.id === "house-smoke")).toMatchObject({ status: "Open", killShot: false, dateEmptied: "" });
+    await user.click(topNav().getByRole("button", { name: "The Library" }));
+    expect(libraryPanel().getByRole("heading", { name: "Ardbeg" })).toBeVisible();
+  });
+
+  it("sends nothing when the owner cancels the question", async () => {
+    const user = userEvent.setup();
+    await openRevive(user);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(revives()).toEqual([]);
+    expect(stored().graveyard).toHaveLength(1);
+  });
+
+  it("says the bottle is not in the Graveyard when the shared cellar already moved it, and keeps the shared copy", async () => {
+    reviveStatus = 409;
+    const user = userEvent.setup();
+    await openRevive(user);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Revive" }));
+    expect(await screen.findByText("Ardbeg 10 is not in the Graveyard, so nothing was saved.")).toBeVisible();
+    expect(screen.queryByText(/Saved on this device only/)).toBeNull();
+    await waitFor(() => expect(stored().graveyard).toHaveLength(1));
+  });
+});
