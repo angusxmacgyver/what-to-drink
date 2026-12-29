@@ -90,6 +90,7 @@ export function LibraryCard({
   where,
   cardId,
   showDistillery = true,
+  lastPoured = false,
   wheel,
 }: {
   row: LibraryRow;
@@ -101,11 +102,13 @@ export function LibraryCard({
   where?: string;
   cardId?: string;
   showDistillery?: boolean;
+  lastPoured?: boolean;
 }) {
   const shown = heroBottle(row.bottles);
   const origin = originLabel(shown.region, shown.country);
   const name = `${row.distillery} ${row.bottling}`;
   const place = where || "not tagged yet";
+  const heard = picked ? `${name}. Your dram. Bottle is at: ${place}.` : name;
   const classes = ["library-card", expanded ? "open" : "", picked ? "picked" : "", pulsing ? "pick-pulse" : ""]
     .filter(Boolean)
     .join(" ");
@@ -115,10 +118,11 @@ export function LibraryCard({
       id={cardId}
       className={classes}
       aria-expanded={expanded}
-      aria-label={picked ? `${name}. Your dram. Bottle is at: ${place}.` : name}
+      aria-label={lastPoured ? `${heard.replace(/\.$/, "")}. Last poured` : heard}
       title={name}
       onClick={onToggle}
     >
+      {lastPoured ? <LastPouredSash corner /> : null}
       {picked ? <span className="your-dram">Your dram</span> : null}
       {showDistillery ? <strong className="card-distillery">{row.distillery}</strong> : null}
       <span className="card-titlerow">
@@ -262,13 +266,14 @@ export function ExpressionDetail({
 
 const rowId = (bottleKey: string) => `library-${bottleKey}`;
 
-/** The List's vertical sash. The words are the mark; the ribbon is checked by looking. */
-function LastPouredSash() {
-  return (
+/** The List's vertical sash, or the Grid's diagonal one. The words are the mark; the ribbon is checked by looking. */
+function LastPouredSash({ corner = false }: { corner?: boolean }) {
+  const ribbon = (
     <span className="last-poured">
       <span className="last-poured-words">Last poured</span>
     </span>
   );
+  return corner ? <span className="last-poured-corner">{ribbon}</span> : ribbon;
 }
 
 function PhoneText({ row }: { row: LibraryRow }) {
@@ -332,6 +337,7 @@ function PhoneTile({
   expanded,
   picked,
   pulsing,
+  lastPoured = false,
   onToggle,
 }: {
   row: LibraryRow;
@@ -339,6 +345,7 @@ function PhoneTile({
   expanded: boolean;
   picked: boolean;
   pulsing: boolean;
+  lastPoured?: boolean;
   onToggle: () => void;
 }) {
   const name = `${row.distillery} ${row.bottling}`;
@@ -351,10 +358,11 @@ function PhoneTile({
       id={rowId(row.bottleKey)}
       className={classes}
       aria-expanded={expanded}
-      aria-label={name}
+      aria-label={lastPoured ? `${name}. Last poured` : name}
       title={name}
       onClick={onToggle}
     >
+      {lastPoured ? <LastPouredSash corner /> : null}
       <WheelPicture wheel={wheel} bottle={heroBottle(row.bottles)} size="small" />
       <em className="phone-tile-name">{row.bottling}</em>
     </button>
@@ -423,6 +431,7 @@ function DistillerySection({
                   expanded={expanded}
                   picked={isPicked}
                   pulsing={pulsing}
+                  lastPoured={lastPoured}
                   onToggle={() => onToggle(row.bottleKey)}
                 />
                 {expanded ? (
@@ -462,6 +471,7 @@ function DistillerySection({
                   pulsing={pulsing}
                   where={isPicked ? picked?.location : undefined}
                   cardId={rowId(row.bottleKey)}
+                  lastPoured={lastPoured}
                   onToggle={() => onToggle(row.bottleKey)}
                 />
                 {expanded ? (

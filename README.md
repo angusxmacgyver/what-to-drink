@@ -59,6 +59,7 @@ Work that is not built yet is listed in [PROJECT.md](PROJECT.md).
 
 What shipped, newest first. Each entry is the date the work landed on `main`.
 
+- **29 Dec 2026:** The Library Grid marks the same Last Poured expression as the List, with a diagonal sash reading "Last poured" on that expression's card and on its Phone tile. ([#179](https://github.com/angusxmacgyver/what-to-drink/issues/179))
 - **29 Dec 2026:** The Library List marks the expression that gave the newest dram with Last Poured, a sash reading "Last poured" on the right of its row and of a Phone List row, while any bottle of that expression remains. ([#178](https://github.com/angusxmacgyver/what-to-drink/issues/178))
 - **28 Dec 2026:** The owner can revive a Graveyard bottle from its entry after one confirmation: it returns to The Library as Open with its drams, and its kill shot becomes an ordinary dram. ([#51](https://github.com/angusxmacgyver/what-to-drink/issues/51))
 - **28 Dec 2026:** An Edit, a Kill or Mark open sends only what changed, so a page left open for days no longer overwrites another device's changes, and after a save the page catches up with the shared cellar. ([#163](https://github.com/angusxmacgyver/what-to-drink/issues/163))

@@ -90,7 +90,7 @@ Three open-license fonts, all served from the app. The prototype still loads the
 
 - Labels are sentence case, never uppercase or letter-spaced.
 - Numbers in rows and counts are tabular, so they line up.
-- Wheel and chart lettering scales with its picture and sits outside the scale. So do the Last Poured words when a row is too short for the label size: they shrink until they fit.
+- Wheel and chart lettering scales with its picture and sits outside the scale. So do the Last Poured words when a row or a Phone tile is too short for the label size: they shrink until they fit.
 
 ## Space and shape
 
@@ -201,17 +201,20 @@ Settled with the owner on 27 Dec 2026 (#45). The prototype is on the throwaway b
 
 ### Last Poured
 
-The List sash, settled with the owner in [#46](https://github.com/angusxmacgyver/what-to-drink/issues/46) and built for the List in [#178](https://github.com/angusxmacgyver/what-to-drink/issues/178). The Grid and the Graveyard carry the same mark later ([#179](https://github.com/angusxmacgyver/what-to-drink/issues/179), [#180](https://github.com/angusxmacgyver/what-to-drink/issues/180)). The placement prototype is throwaway and is not merged.
+The sash, settled with the owner in [#46](https://github.com/angusxmacgyver/what-to-drink/issues/46). Built for the List in [#178](https://github.com/angusxmacgyver/what-to-drink/issues/178) and for the Grid in [#179](https://github.com/angusxmacgyver/what-to-drink/issues/179). The Graveyard carries the same mark later ([#180](https://github.com/angusxmacgyver/what-to-drink/issues/180)). The placement prototype is throwaway and is not merged.
 
-Last Poured is worked out from the newest Recently poured line whenever the List is shown. The newest line is the first. Nothing is saved on the bottle or the expression. It shows on that expression's List row while any bottle of the expression remains in the Library, open or closed. The next dram moves it. Before any dram, the List shows no mark. A hidden expression takes the mark with it. Recently poured does not show it.
+Last Poured is worked out from the newest Recently poured line whenever the Library is shown. The newest line is the first. Nothing is saved on the bottle or the expression. It shows on that expression's List row, Grid card and Phone tile while any bottle of the expression remains in the Library, open or closed. The next dram moves it. Before any dram, the Library shows no mark. A hidden expression takes the mark with it. Recently poured does not show it.
 
 - **List row and Phone List row:** a vertical sash on the right. It is a thin ribbon, clipped to that edge, with a folded end and an inner line. It is filled with Identity. The words are "Last poured", sentence case, in Text on Identity, at the label size.
+- **Grid card and Phone tile:** a diagonal sash in the top-right corner. It is that same ribbon, clipped to the corner, with a folded end and an inner line, in Identity with the words in Text on Identity.
 - **A short row:** on a Phone List row, and on a List row with no Characteristics, the sash is exactly as tall as the row and the words shrink until they fit. The row does not grow, and a marked Phone row does not open a gap.
+- **A Phone tile:** the diagonal is smaller than the card's and only nicks the Wheel. The words shrink until they fit.
+- **On a card:** the diagonal stays off the Wheel and off the start of the name.
 - **Characteristics:** the sash occupies a strip at the right and the tags wrap before that strip.
-- **An opened row:** the sash stays on the header, at the header's height, and does not run down the Detail. The Detail's bottle lines do not repeat the mark.
-- The stock count stays beside the sash. "Your dram" stays at the top of a picked row and stops short of the sash. The name and the Wheel stay where they are.
+- **An opened row or card:** the sash stays on the header, at the header's height, and does not run down the Detail. The Detail's bottle lines do not repeat the mark.
+- The stock count stays beside the sash. "Your dram" stays at the top of a picked row or card and stops short of the sash. The name and the Wheel stay where they are.
 - There is no star, the words are not set in capitals, and there is no glass glyph. The flat bar is not the mark.
-- Where a row sets its own accessible name, that name includes "Last poured" while the mark is showing.
+- Where a row, card or tile sets its own accessible name, that name includes "Last poured" while the mark is showing.
 
 ### Analytics
 
@@ -313,4 +316,4 @@ Method: the viewport's height × 582 expressions ÷ the height of the list of di
 
 - **The Fancy Picker:** the Easter egg in `public/fancy` keeps its own look and fonts.
 - **Refining the owner screens:** their buttons, inputs and labels follow the rules above as part of the reskin. The file pickers, the gaps under headings and a full check in both themes and on a phone belong to a later ticket.
-- **Features not in the app yet:** the Last Poured sash on the [Grid](https://github.com/angusxmacgyver/what-to-drink/issues/179) and the [Graveyard](https://github.com/angusxmacgyver/what-to-drink/issues/180), and the [A–Z scrubber](https://github.com/angusxmacgyver/what-to-drink/issues/106). The List sash is under [Last Poured](#last-poured). Each of the rest keeps its own issue and starts from this document.
+- **Features not in the app yet:** the Last Poured sash on the [Graveyard](https://github.com/angusxmacgyver/what-to-drink/issues/180), and the [A–Z scrubber](https://github.com/angusxmacgyver/what-to-drink/issues/106). The List and Grid sash is under [Last Poured](#last-poured). Each of the rest keeps its own issue and starts from this document.

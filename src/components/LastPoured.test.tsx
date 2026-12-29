@@ -81,6 +81,11 @@ const library = ({
 
 const show = (options?: Shown) => render(library(options));
 
+const showGrid = async (options?: Shown) => {
+  show(options);
+  await userEvent.click(screen.getByRole("button", { name: "Grid" }));
+};
+
 const row = (name: RegExp) => screen.getByRole("button", { name });
 
 beforeEach(() => {
@@ -216,5 +221,67 @@ describe("Last Poured on the List", () => {
     expect(within(line).getByText("Last poured")).toBeTruthy();
     expect(line).toHaveAccessibleName(/Last poured/);
     expect(screen.getByRole("button", { name: /Wee Beastie/ })).not.toHaveAccessibleName(/Last poured/);
+  });
+});
+
+describe("Last Poured on the Grid", () => {
+  it("shows the words on the card for the expression that gave the newest dram, and on no other", async () => {
+    await showGrid({
+      recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z"), pour("beastie", "2026-12-27T20:00:00.000Z")],
+    });
+    expect(within(row(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    expect(within(row(/Wee Beastie/)).queryByText("Last poured")).toBeNull();
+  });
+
+  it("shows the words on that expression's phone tile, and on no other", async () => {
+    phone();
+    await showGrid({
+      recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z"), pour("beastie", "2026-12-27T20:00:00.000Z")],
+    });
+    expect(within(row(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    expect(within(row(/Wee Beastie/)).queryByText("Last poured")).toBeNull();
+  });
+
+  it("keeps Last poured on an opened card, and off the Detail's bottle lines", async () => {
+    const backup = bottle({ id: "backup", status: "Closed", location: "Crate" });
+    await showGrid({ bottles: [ten, backup], recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z")] });
+    await userEvent.click(row(/Ten Years Old/));
+    expect(within(row(/Ten Years Old/)).getByText("Last poured")).toBeTruthy();
+    const lines = document.querySelectorAll(".bottle-splits li");
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).not.toHaveTextContent("Last poured");
+  });
+
+  it("still shows Your dram at the top of a marked card", async () => {
+    await showGrid({ pick: ten, recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z")] });
+    const card = row(/Ten Years Old/);
+    const dram = within(card).getByText("Your dram");
+    expect(dram.compareDocumentPosition(within(card).getByText("Ten Years Old")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(card).getByText("Last poured")).toBeTruthy();
+  });
+
+  it("still shows the stock count on a marked card, with and without Your dram", async () => {
+    const backup = bottle({ id: "backup", status: "Closed", location: "Crate" });
+    const poured = [pour("ten", "2026-12-28T20:00:00.000Z")];
+    await showGrid({ bottles: [ten, backup], recentlyPoured: poured });
+    expect(within(row(/Ten Years Old/)).getByText("×2")).toBeTruthy();
+    cleanup();
+    await showGrid({ bottles: [ten, backup], pick: ten, recentlyPoured: poured });
+    const card = row(/Ten Years Old/);
+    expect(within(card).getByText("×2")).toBeTruthy();
+    expect(within(card).getByText("Your dram")).toBeTruthy();
+  });
+
+  it("includes Last poured in a marked card's accessible name", async () => {
+    await showGrid({ recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z")] });
+    expect(row(/Ten Years Old/)).toHaveAccessibleName(/Last poured/);
+    expect(row(/Wee Beastie/)).not.toHaveAccessibleName(/Last poured/);
+  });
+
+  it("includes Last poured in a marked phone tile's accessible name", async () => {
+    phone();
+    await showGrid({ recentlyPoured: [pour("ten", "2026-12-28T20:00:00.000Z")] });
+    expect(row(/Ten Years Old/)).toHaveAccessibleName(/Last poured/);
+    expect(row(/Wee Beastie/)).not.toHaveAccessibleName(/Last poured/);
   });
 });
