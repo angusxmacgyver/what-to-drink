@@ -1,16 +1,29 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(git push origin spec/*)",
+      "Bash(git push -u origin spec/*)",
+      "Bash(git push --set-upstream origin spec/*)"
+    ],
     "deny": [
       "Bash(gh pr merge *)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main)",
+      "Bash(git push *:main *)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
-      "Bash(git push origin main *)",
-      "Bash(git push origin HEAD:main *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)"
     ],
     "ask": [
-      "Bash(git push *)",
+      "Bash(git push)",
+      "Bash(git push * feat/*)",
+      "Bash(git push * docs/*)",
+      "Bash(git push * chore/*)",
       "Bash(gh issue close *)",
       "Bash(gh issue edit *)",
       "Bash(gh issue delete *)",
