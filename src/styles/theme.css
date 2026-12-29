@@ -34,6 +34,7 @@
   --text-muted: #b9b6ae;
   --text-quiet: #a5a29a;
   --identity: #c9a968;
+  --on-identity: #0c1a0e;
   --hairline: #3d3c39;
   --control-edge: #8c8a82;
   --banner: #292928;
@@ -73,6 +74,7 @@
   --text-muted: #44584d;
   --text-quiet: #50645a;
   --identity: #0b4a2f;
+  --on-identity: #ffffff;
   --hairline: #c3d3c8;
   --control-edge: #5f7a6c;
   --banner: #0b4a2f;

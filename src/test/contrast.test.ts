@@ -45,6 +45,7 @@ describe.each(THEMES)("contrast in %s, for the roles in DESIGN.md", (theme) => {
         ...on("--banner-name", "--banner"),
         ...on("--banner-count", "--banner"),
         ...on("--on-action", "--action", "--action-hover"),
+        ...on("--on-identity", "--identity"),
         ...on("--on-selected", "--selected"),
       ]),
     ).toEqual([]);
@@ -82,6 +83,7 @@ describe.each(THEMES)("contrast in %s, for the rules the app has now", (theme) =
       tooFaint(theme, TEXT, [
         ...labels.flatMap((selector) => ["var(--page)", "var(--raised)"].map((under) => from(theme, selector, "color", under))),
         ...filled.map((selector) => from(theme, selector, "color", fill(selector), "var(--page)")),
+        from(theme, ".last-poured", "color", fill(".last-poured")),
         ["the main button, hovered", declared(".roll", "color"), [fill(".roll:not(:disabled):hover")]],
         from(theme, "::placeholder", "color", "var(--raised)"),
       ]),

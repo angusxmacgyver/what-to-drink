@@ -9,6 +9,7 @@
 }
 
 .library-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -159,6 +160,7 @@
 }
 
 .phone-tile {
+  position: relative;
   min-width: 0;
   min-height: 44px;
   display: flex;
@@ -194,3 +196,65 @@
 }
 
 .phone-tile.picked { box-shadow: 0 0 0 2px var(--identity); }
+
+/* Last Poured (#179): the same thin Identity ribbon as the List, diagonal in the top-right corner.
+   The folded end points into the card. */
+.last-poured-corner {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  pointer-events: none;
+  border-top-right-radius: var(--corner);
+}
+
+/* The ribbon is centered on the corner's diagonal, so the words and the folded end both stay inside it. */
+.last-poured-corner .last-poured {
+  bottom: auto;
+  right: auto;
+  width: 128px;
+  height: var(--space-24);
+  padding: 0 0 0 var(--space-12);
+  top: calc(50% - var(--space-12));
+  left: calc(50% - 64px);
+  transform: rotate(45deg);
+  clip-path: polygon(var(--space-12) 0, 100% 0, 100% 100%, var(--space-12) 100%, 0 50%);
+}
+
+.last-poured-corner .last-poured::before {
+  inset: var(--space-4) var(--space-4) var(--space-4) var(--space-16);
+  border-bottom: 1px solid color-mix(in srgb, var(--on-identity) 70%, transparent);
+  border-left: 0;
+}
+
+.last-poured-corner .last-poured-words {
+  writing-mode: horizontal-tb;
+  font-size: var(--type-14);
+}
+
+/* The diagonal covers the top-right. The stock count ends before it, and the name starts where it did. */
+.library-card:has(.last-poured) .card-titlerow {
+  padding-right: calc(var(--space-32) + var(--space-32) + var(--space-32));
+}
+
+/* A phone tile's diagonal is smaller, so it only nicks the Wheel. The words shrink until they fit. */
+.phone-tile .last-poured-corner {
+  width: 40px;
+  height: 40px;
+}
+
+.phone-tile .last-poured-corner .last-poured {
+  width: 64px;
+  height: var(--space-16);
+  padding-left: var(--space-8);
+  top: calc(50% - var(--space-8));
+  left: calc(50% - var(--space-32));
+  right: auto;
+}
+
+.phone-tile .last-poured-corner .last-poured-words {
+  font-size: min(var(--type-14), calc(100cqw / 8));
+}

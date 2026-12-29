@@ -21,6 +21,9 @@
 
 .row-main.list-head:hover { background: none; }
 
+/* Last Poured (#180) uses the List's vertical sash. This padding is the room it occupies, so the date stays clear. */
+.graveyard .row-main.grave:has(.last-poured) { padding-right: var(--space-24); }
+
 /* The ring lies over the rows above and below, so a neighbor under the pointer cannot cover it. */
 .graveyard .row-main:focus-visible {
   position: relative;
