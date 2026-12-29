@@ -16,8 +16,9 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 These rules apply to every agent in this repo, whatever the tool. The owner reviews each step.
 
-- **A label is not a go.** `ready-for-agent` means a ticket is specified well enough to build. It does not mean start it. Work only on the ticket the owner names in the current session. If asked to "pick up the next one", propose the ticket and wait.
+- **A label is not a go.** `ready-for-agent` means a ticket is specified well enough to build. It does not mean start it. Work only on the ticket the owner names in the current session. If asked to "pick up the next one", propose the ticket and wait. The one exception is a spec batch, below.
 - **One ticket, one branch, one PR.** Name the branch `feat/<issue>-<slug>`. Never push to `main`.
+- **Work with no ticket** is only docs or chores that change no app behavior, and only when the owner asks for it in the current session. Name the branch `docs/<slug>` or `chore/<slug>`, use the matching Conventional Commit type, and leave `Closes #N` off the PR. If the change would alter what the app does, it needs a ticket.
 - **Never merge a PR, and never close or relabel an issue** unless the owner asks in the current session. Opening a PR is where you stop. Issues close from the PR's `Closes #N` when the owner merges.
 - **Stop after each step.** Summarize what changed and why it satisfies the step, run the checks, then ask: "Step X implemented. Ready to commit?" Do not start the next step.
 - **Tests first.** Write the test that proves the behavior, watch it fail, then implement. Use `tdd` for features and bug fixes.
@@ -30,14 +31,23 @@ These rules apply to every agent in this repo, whatever the tool. The owner revi
 - **Say what you did not do.** End every turn with what is finished, what is in progress, and what you left alone. Do not leave work half-done between turns without saying so.
 - **Data and secrets:** never commit `.env`, `.dev.vars`, or the owner's workbook. Never run a full replace or any write against the live D1 database.
 
+## Spec batches
+
+A spec is a parent issue with child tickets. When the owner names a spec in the current session and asks for all of it, the rules below replace the per-step stops, the commit approvals and the 200-line limit. Every other rule stands.
+
+- **Confirm first.** List the child tickets in the order you will take them, what blocks each one, and the checkpoints the spec names, or say that it names none. Wait for the owner's yes. After that, work without asking until a checkpoint or a stop.
+- **One spec branch.** Cut `spec/<issue>-<slug>` from `main`. All of the spec's work lands there. Never rewrite its history.
+- **Roles.** One manager session runs the spec. It never writes code and never reviews. For each ticket it starts an implementer subagent in its own worktree, on `feat/<issue>-<slug>` cut from the spec branch. When the implementer is done, it starts a separate reviewer subagent that runs `/code-review`, the Standards and Spec review, against the spec branch.
+- **Order.** Take one ticket at a time. Start a ticket only once every ticket that blocks it is on the spec branch.
+- **A ticket lands** once its review passes and `npx tsc -b`, `npm test` and `npm run build` pass. The manager squash-merges it onto the spec branch as one Conventional Commit that names the ticket, then pushes the spec branch without asking. It pushes no other branch.
+- **A failed review** goes back to the implementer, and a reviewer runs again. After two failed rounds on one ticket, stop and report.
+- **Stop** at each checkpoint the spec names: those are the owner's review steps. Also stop when the spec, a ticket or `DESIGN.md` doesn't answer a question, when a check fails and the fix is outside the ticket, or when the work would touch anything outside the spec's tickets. Never guess to keep going.
+- **Finish.** After the last ticket and the last checkpoint, a fresh reviewer runs `/code-review` on the whole spec branch against `main`, and its findings go back to an implementer as above. Then the manager opens one PR from the spec branch to `main` that closes the spec and each child ticket, and stops. Only the owner merges it.
+
 ## README timeline
 
 Any work that adds or changes a feature also adds an entry to the **Timeline** section of `README.md`, in the same commit as the work. If the section doesn't exist yet, create it at the end of the README. Entries are newest first. Each one gives the date the work landed on `main`, the feature in one sentence of about 200 characters using `GLOSSARY.md` terms, and the issue it closes. Leave out layout detail such as pixel sizes and every edge case; the PR and the tests hold those.
 
-## Reskin exception (ends when the reskin PR merges or closes). Applies only to tickets under the reskin spec, once the owner says go in the session.
+## Design
 
-One manager session may start subagents, each on one ticket in its own worktree and branch.
-Subagents may commit without approval. They never push, open PRs or touch issues.
-The manager should assign a new agent to review each diff, run all checks and report to the manager who merges into feat/reskin.
-The 200-line limit and per-step stops don't apply. The manager stops at each checkpoint, or when DESIGN.md doesn't answer a question.
-One final PR goes from feat/reskin to main. Only the owner merges it. All other rules stand.
+`DESIGN.md` is the language of the app: its look, its tokens and its screens. Read it before any UI change, build from it, and don't invent styling it doesn't cover. If it doesn't answer a question, stop and ask the owner. If your change makes it wrong, fix it in the same commit.
